@@ -86,6 +86,9 @@ Rules are data:
 
 - Conditions can query projections (counts, aggregates), which covers cases such as
   "teacher gets the badge after ≥3 peer reviews and ≥10 student reviews averaging ≥4".
+- `forEach: { query, args }` fans a rule out over a list returned by a query; `if`, `then`
+  and `onceKey` then also see `{{item...}}`. It turns "this path is now complete" or "this
+  course grants these three competencies" into one rule instead of one rule per object.
 - Emitted events carry `source: "rule"` and `causedBy`; rules run deterministically during
   replay, with idempotency keys so they never double-grant.
 - Only the **authoritative evaluator** may sign rule outputs (see trust model): in v1 the
@@ -155,14 +158,48 @@ in core knows a module exists.
 - **Grading is part of the projection:** an attempt event carries the raw answer and the
   projection computes the score, so a client cannot claim a pass. Flags are stored as
   salted SHA-256 hashes, never in clear.
-- **Derived events:** `catalog.exercise.passed` and `catalog.course.completed` are emitted by
-  rules (and rejected if authored), so badges and competencies can react to them later.
+- **Derived events:** `catalog.exercise.passed`, `catalog.course.completed` and
+  `catalog.path.completed` are emitted by rules (and rejected if authored), so badges and
+  competencies react to them.
 - **Unlocks:** courses and lessons take a requirement expression; courses can also be
   sequential. Requirement kinds are pluggable: the catalog answers `completed` for courses,
-  lessons, exercises and paths; competency and badge kinds will come from their modules.
+  lessons, exercises and paths, the competency module answers `competency` (a level), and
+  badges will add theirs in M4.
 - **Known limit:** quiz answers are part of the tenant's log, so a member who inspects the
   data can read them (flags are safe). Server-side grading, or graders that only publish a
   commitment, will close this once a server is allowed.
+
+## Competencies (M3)
+
+- **Per organisation:** each organisation owns its framework. **Dimensions** classify
+  competencies (IT domain, category, ECSF role profile, NICE work role...); a dimension
+  holds **values**, optionally nested (NICE category → work role). **Competencies** have
+  tags (dimension values), a parent in the skill tree, a number of levels with the
+  aptitude points needed for each, and optional prerequisites. **Mappings** link values or
+  competencies (`equivalent`, `broader`, `narrower`, `related`): the ECSF ↔ NICE crosswalk
+  is one.
+- **Frameworks are signed bundles:** `competency.framework.imported` carries a whole
+  framework in one event, so an import is atomic, replayable and editable afterwards.
+  Bundles declare what they need (`requires`), and every change to the framework is
+  checked for dangling references and parent or prerequisite cycles before it is
+  accepted. Removing a value or a dimension cascades: tags and mappings go, children
+  move up.
+- **Seeds:** ENISA ECSF v1 (12 role profiles), NICE Framework Components v2.2.0
+  (5 categories, 42 work roles, without official ids), an indicative ECSF ↔ NICE crosswalk
+  and 22 starter skills. Only the names come from ENISA and NIST; the descriptions, the
+  crosswalk and the starter skills are ours and are labelled as such.
+- **Levels:** a learner's level is the highest of the levels granted and the level their
+  aptitude points reach, capped by the competency's levels. Prerequisites lock a
+  competency: evidence still accumulates, but the level reads 0 until they are met.
+  The `competency` requirement kind returns this level, so any content can require
+  "level 2 in Reconnaissance".
+- **Alignments:** an author links a course, lesson, exercise or path to a competency with
+  a level and points. The `competency.from-alignment` rule fans out over the alignments of
+  whatever was passed or completed and emits `competency.granted` once per learner and
+  object, with the content as evidence.
+- **Manual recognition:** reviewers (`content.review`) grant levels or points to someone
+  else, with a note; managers revoke. `competency.points.adjusted` is reserved for rules,
+  and feedback consolidation (M5) will use it.
 
 ## Permissions
 
