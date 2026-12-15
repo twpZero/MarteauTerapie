@@ -78,6 +78,9 @@ export class Runtime {
     Object.entries(module.queries ?? {}).forEach(([n, q]) => this.rules.addQuery(n, q));
     module.rules?.forEach((r) => this.rules.addRule(r));
     module.guards?.forEach((g) => this.guards.push(g));
+    Object.entries(module.progress ?? {}).forEach(([k, fn]) =>
+      this.projections.registerProgress(k, fn),
+    );
     return this;
   }
 
@@ -148,7 +151,12 @@ export class Runtime {
       .slice(0, count)
       .filter((e) => e.status === 'applied')
       .map((e) => e.event);
-    return replay(this.projections.definitions(), events);
+    return replay(
+      this.projections.definitions(),
+      events,
+      undefined,
+      this.projections.progressKinds(),
+    );
   }
 
   subscribe(listener: Listener): () => void {

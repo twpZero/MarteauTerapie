@@ -1,4 +1,5 @@
 import { evaluate, failingLeaves, leaves, type Expr } from '../expr';
+import type { StateView, Subject } from '../projection/types';
 
 /**
  * A requirement leaf: "has `kind` `ref` with at least `min`".
@@ -109,4 +110,15 @@ function satisfied(req: Requirement, resolve: ProgressResolver): boolean {
   const progress = resolve(req);
   if (typeof progress === 'boolean') return progress;
   return progress >= (req.min ?? 1);
+}
+
+/** Check a requirement expression against registered progress kinds. */
+export function meets(
+  state: StateView,
+  requires: RequirementExpr | undefined,
+  subject: Subject,
+): { ok: boolean; missing: Requirement[] } {
+  if (!requires) return { ok: true, missing: [] };
+  const leaf = (r: Requirement) => satisfied(r, (req) => state.progress(req, subject));
+  return { ok: evaluate(requires, leaf), missing: failingLeaves(requires, leaf) };
 }

@@ -1,9 +1,24 @@
 import type { DomainEvent } from '../events/types';
-import type { AnyProjection, StateView } from './types';
+import type { Requirement } from '../unlock/graph';
+import type { AnyProjection, ProgressFn, StateView, Subject } from './types';
 
 export class ProjectionEngine implements StateView {
   private readonly projections = new Map<string, AnyProjection>();
   private states = new Map<string, unknown>();
+  private readonly resolvers = new Map<string, ProgressFn>();
+
+  registerProgress(kind: string, fn: ProgressFn): void {
+    if (this.resolvers.has(kind)) throw new Error(`Requirement kind already registered: ${kind}`);
+    this.resolvers.set(kind, fn);
+  }
+
+  progress(req: Requirement, subject: Subject): number | boolean {
+    return this.resolvers.get(req.kind)?.(this, subject, req) ?? false;
+  }
+
+  progressKinds(): Map<string, ProgressFn> {
+    return new Map(this.resolvers);
+  }
 
   register(projection: AnyProjection): void {
     if (this.projections.has(projection.name)) {
@@ -42,9 +57,11 @@ export function replay(
   projections: AnyProjection[],
   events: DomainEvent[],
   until?: (e: DomainEvent) => boolean,
+  resolvers: Map<string, ProgressFn> = new Map(),
 ): StateView {
   const engine = new ProjectionEngine();
   projections.forEach((p) => engine.register(p));
+  resolvers.forEach((fn, kind) => engine.registerProgress(kind, fn));
   for (const e of events) {
     if (until?.(e)) break;
     engine.apply(e);

@@ -14,7 +14,7 @@ const event: DomainEvent = {
   time: 't',
   hlc: 'h',
 };
-const state: StateView = { get: () => ({}) as never };
+const state: StateView = { get: () => ({}) as never, progress: () => false };
 
 const rule: Rule = {
   id: 'grant-recon',

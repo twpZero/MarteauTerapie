@@ -1,4 +1,5 @@
-import { UnlockGraph, type Requirement } from '.';
+import { ProjectionEngine, replay } from '../projection';
+import { meets, UnlockGraph, type Requirement } from '.';
 
 const progress: Record<string, number | boolean> = {
   'course.linux-101': true,
@@ -60,5 +61,36 @@ describe('UnlockGraph', () => {
     g.remove('b');
     g.upsert({ id: 'b' });
     expect(g.validate((r) => r.ref === 'ghost')).toEqual([]);
+  });
+});
+
+describe('pluggable requirement kinds', () => {
+  const engine = new ProjectionEngine();
+  engine.registerProgress('competency', (_s, subject, req) =>
+    subject.user === 'ana' && req.ref === 'net' ? 3 : 0,
+  );
+  engine.registerProgress('completed', (_s, subject) => subject.user === 'ana');
+  const subject = { tenant: 't', user: 'ana' };
+
+  it('evaluates expressions through registered kinds', () => {
+    const requires = {
+      all: [
+        { kind: 'competency', ref: 'net', min: 2 },
+        { kind: 'completed', ref: 'c1' },
+      ],
+    };
+    expect(meets(engine, requires, subject)).toEqual({ ok: true, missing: [] });
+    expect(meets(engine, requires, { ...subject, user: 'bob' }).missing).toHaveLength(2);
+    expect(meets(engine, undefined, subject).ok).toBe(true);
+  });
+
+  it('treats unknown kinds as unmet and refuses duplicates', () => {
+    expect(meets(engine, { kind: 'badge', ref: 'b' }, subject).ok).toBe(false);
+    expect(() => engine.registerProgress('completed', () => true)).toThrow('already registered');
+  });
+
+  it('keeps kinds when replaying', () => {
+    const view = replay([], [], undefined, engine.progressKinds());
+    expect(view.progress({ kind: 'completed', ref: 'x' }, subject)).toBe(true);
   });
 });

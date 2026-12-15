@@ -1,5 +1,5 @@
 import type { DomainEvent } from '../events/types';
-import type { AnyProjection, StateView } from '../projection/types';
+import type { AnyProjection, ProgressFn, StateView } from '../projection/types';
 import type { Query } from '../rules/engine';
 import type { Rule } from '../rules/types';
 
@@ -30,6 +30,8 @@ export interface ModuleDefinition {
   queries?: Record<string, Query>;
   rules?: Rule[];
   guards?: Guard[];
+  /** Requirement kinds this module can answer for unlocks ("completed", "badge"...). */
+  progress?: Record<string, ProgressFn>;
 }
 
 export function defineModule(m: ModuleDefinition): ModuleDefinition {
