@@ -1,0 +1,437 @@
+import {
+  defineModule,
+  defineProjection,
+  Verbs,
+  type DomainEvent,
+  type EventDraft,
+  type StateView,
+} from '@/core';
+import { GLOBAL_TENANT } from '../identity';
+
+export const ROLES = ['owner', 'admin', 'teacher', 'student'] as const;
+export type Role = (typeof ROLES)[number];
+
+/**
+ * Internal members belong to the organisation (staff, enrolled students).
+ * External members are partners or outside learners: they only see content
+ * classified as external or explicitly shared with them.
+ */
+export type Affiliation = 'internal' | 'external';
+
+export interface Member {
+  userId: string;
+  roles: Role[];
+  affiliation: Affiliation;
+  joinedAt: string;
+}
+
+export interface Invite {
+  code: string;
+  roles: Role[];
+  affiliation: Affiliation;
+  createdBy: string;
+  expiresAt?: string;
+  maxUses: number;
+  uses: number;
+  revoked: boolean;
+}
+
+export interface Tenant {
+  id: string;
+  name: string;
+  createdBy: string;
+  createdAt: string;
+  members: Record<string, Member>;
+  invites: Record<string, Invite>;
+}
+
+export interface TenancyState {
+  tenants: Record<string, Tenant>;
+}
+
+/** What each role may do. Data, so it can become editable per tenant later. */
+export const CAPABILITIES = {
+  'tenant.manage': ['owner', 'admin'],
+  'members.invite': ['owner', 'admin', 'teacher'],
+  'groups.manage': ['owner', 'admin', 'teacher'],
+  'content.author': ['owner', 'admin', 'teacher'],
+  'content.review': ['owner', 'admin', 'teacher'],
+  'access.manage': ['owner', 'admin'],
+} as const satisfies Record<string, readonly Role[]>;
+export type Capability = keyof typeof CAPABILITIES;
+
+export const TENANCY = 'tenancy';
+export const tenancyOf = (state: StateView) => state.get<TenancyState>(TENANCY);
+
+export function memberOf(state: StateView, tenant: string, userId: string): Member | undefined {
+  return tenancyOf(state).tenants[tenant]?.members[userId];
+}
+
+export function can(
+  state: StateView,
+  tenant: string,
+  userId: string,
+  capability: Capability,
+): boolean {
+  const member = memberOf(state, tenant, userId);
+  const allowed: readonly Role[] = CAPABILITIES[capability];
+  return !!member && member.roles.some((r) => allowed.includes(r));
+}
+
+/** Tenants a user belongs to. */
+export function tenantsOf(state: StateView, userId: string): Tenant[] {
+  return Object.values(tenancyOf(state).tenants).filter((t) => t.members[userId]);
+}
+
+export function inviteUsable(invite: Invite | undefined, at: string): invite is Invite {
+  return (
+    !!invite &&
+    !invite.revoked &&
+    invite.uses < invite.maxUses &&
+    (!invite.expiresAt || at < invite.expiresAt)
+  );
+}
+
+// ---- payloads -------------------------------------------------------------
+
+interface NamePayload {
+  name: string;
+}
+interface InvitePayload {
+  code: string;
+  roles: Role[];
+  affiliation: Affiliation;
+  expiresAt?: string;
+  maxUses: number;
+}
+interface JoinPayload {
+  code: string;
+}
+interface RolesPayload {
+  roles: Role[];
+}
+interface AffiliationPayload {
+  affiliation: Affiliation;
+}
+
+// ---- projection -----------------------------------------------------------
+
+const updateTenant = (s: TenancyState, id: string, f: (t: Tenant) => Tenant): TenancyState => {
+  const t = s.tenants[id];
+  return t ? { tenants: { ...s.tenants, [id]: f(t) } } : s;
+};
+const updateMember = (t: Tenant, userId: string, f: (m: Member) => Member): Tenant => {
+  const m = t.members[userId];
+  return m ? { ...t, members: { ...t.members, [userId]: f(m) } } : t;
+};
+
+export const tenancyProjection = defineProjection<TenancyState>({
+  name: TENANCY,
+  initial: () => ({ tenants: {} }),
+  apply: (s, e) => {
+    const id = e.context.tenant;
+    switch (e.type) {
+      case 'tenancy.tenant.created':
+        return {
+          tenants: {
+            ...s.tenants,
+            [id]: {
+              id,
+              name: (e.payload as NamePayload).name.trim(),
+              createdBy: e.actor,
+              createdAt: e.time,
+              members: {
+                [e.actor]: {
+                  userId: e.actor,
+                  roles: ['owner'],
+                  affiliation: 'internal',
+                  joinedAt: e.time,
+                },
+              },
+              invites: {},
+            },
+          },
+        };
+      case 'tenancy.tenant.renamed':
+        return updateTenant(s, id, (t) => ({ ...t, name: (e.payload as NamePayload).name.trim() }));
+      case 'tenancy.invite.created': {
+        const p = e.payload as InvitePayload;
+        return updateTenant(s, id, (t) => ({
+          ...t,
+          invites: {
+            ...t.invites,
+            [p.code]: {
+              code: p.code,
+              roles: p.roles,
+              affiliation: p.affiliation,
+              createdBy: e.actor,
+              ...(p.expiresAt ? { expiresAt: p.expiresAt } : {}),
+              maxUses: p.maxUses,
+              uses: 0,
+              revoked: false,
+            },
+          },
+        }));
+      }
+      case 'tenancy.invite.revoked':
+        return updateTenant(s, id, (t) => {
+          const invite = t.invites[e.object.id];
+          return invite
+            ? { ...t, invites: { ...t.invites, [invite.code]: { ...invite, revoked: true } } }
+            : t;
+        });
+      case 'tenancy.member.joined': {
+        const { code } = e.payload as JoinPayload;
+        return updateTenant(s, id, (t) => {
+          const invite = t.invites[code];
+          if (!invite) return t;
+          return {
+            ...t,
+            invites: { ...t.invites, [code]: { ...invite, uses: invite.uses + 1 } },
+            members: {
+              ...t.members,
+              [e.actor]: {
+                userId: e.actor,
+                roles: invite.roles,
+                affiliation: invite.affiliation,
+                joinedAt: e.time,
+              },
+            },
+          };
+        });
+      }
+      case 'tenancy.member.rolesChanged':
+        return updateTenant(s, id, (t) =>
+          updateMember(t, e.object.id, (m) => ({ ...m, roles: (e.payload as RolesPayload).roles })),
+        );
+      case 'tenancy.member.affiliationChanged':
+        return updateTenant(s, id, (t) =>
+          updateMember(t, e.object.id, (m) => ({
+            ...m,
+            affiliation: (e.payload as AffiliationPayload).affiliation,
+          })),
+        );
+      case 'tenancy.member.removed':
+        return updateTenant(s, id, (t) => {
+          const { [e.object.id]: _removed, ...members } = t.members;
+          return { ...t, members };
+        });
+      default:
+        return s;
+    }
+  },
+});
+
+// ---- validation and authorization ----------------------------------------
+
+const nameErrors = (p: unknown): string[] => {
+  const name = (p as { name?: unknown }).name;
+  if (typeof name !== 'string' || !name.trim()) return ['name is required'];
+  return name.trim().length > 80 ? ['name must be at most 80 characters'] : [];
+};
+const rolesErrors = (roles: unknown): string[] =>
+  Array.isArray(roles) && roles.length > 0 && roles.every((r) => ROLES.includes(r as Role))
+    ? []
+    : [`roles must be a non-empty list of ${ROLES.join(', ')}`];
+const affiliationErrors = (a: unknown): string[] =>
+  a === 'internal' || a === 'external' ? [] : ['affiliation must be internal or external'];
+const CODE = /^[A-Za-z0-9_-]{8,64}$/;
+
+const tenantOf = (e: DomainEvent, state: StateView) => tenancyOf(state).tenants[e.context.tenant];
+const owners = (t: Tenant) => Object.values(t.members).filter((m) => m.roles.includes('owner'));
+
+/** Changing someone's roles: managers only; owner role is granted/removed by owners; keep one owner. */
+function mayChangeRoles(e: DomainEvent, state: StateView): boolean {
+  const t = tenantOf(e, state);
+  const target = t?.members[e.object.id];
+  if (!t || !target || !can(state, t.id, e.actor, 'tenant.manage')) return false;
+  const next = (e.payload as RolesPayload).roles;
+  const touchesOwner = target.roles.includes('owner') !== next.includes('owner');
+  if (touchesOwner && !t.members[e.actor]?.roles.includes('owner')) return false;
+  if (target.roles.includes('owner') && !next.includes('owner') && owners(t).length === 1)
+    return false;
+  return true;
+}
+
+export const tenancyModule = defineModule({
+  id: 'tenancy',
+  eventTypes: {
+    'tenancy.tenant.created': {
+      verb: Verbs.created,
+      validate: nameErrors,
+      authorize: (e, state) =>
+        e.context.tenant !== GLOBAL_TENANT &&
+        e.object.id === e.context.tenant &&
+        !tenantOf(e, state),
+    },
+    'tenancy.tenant.renamed': {
+      verb: Verbs.updated,
+      validate: nameErrors,
+      authorize: (e, state) => can(state, e.context.tenant, e.actor, 'tenant.manage'),
+    },
+    'tenancy.invite.created': {
+      verb: Verbs.created,
+      validate: (p) => {
+        const v = p as Partial<InvitePayload>;
+        return [
+          ...(typeof v.code === 'string' && CODE.test(v.code)
+            ? []
+            : ['code must be 8-64 letters, digits, - or _']),
+          ...rolesErrors(v.roles),
+          ...(v.roles?.includes('owner') ? ['owner cannot be granted by invite'] : []),
+          ...affiliationErrors(v.affiliation),
+          ...(Number.isInteger(v.maxUses) && v.maxUses! > 0
+            ? []
+            : ['maxUses must be a positive integer']),
+        ];
+      },
+      authorize: (e, state) => {
+        const t = tenantOf(e, state);
+        const p = e.payload as InvitePayload;
+        if (!t || t.invites[p.code]) return false;
+        if (can(state, t.id, e.actor, 'tenant.manage')) return true;
+        // Teachers may invite students only.
+        return can(state, t.id, e.actor, 'members.invite') && p.roles.every((r) => r === 'student');
+      },
+    },
+    'tenancy.invite.revoked': {
+      verb: Verbs.deleted,
+      authorize: (e, state) => {
+        const invite = tenantOf(e, state)?.invites[e.object.id];
+        return (
+          !!invite &&
+          (invite.createdBy === e.actor || can(state, e.context.tenant, e.actor, 'tenant.manage'))
+        );
+      },
+    },
+    'tenancy.member.joined': {
+      verb: Verbs.joined,
+      validate: (p) => (typeof (p as JoinPayload).code === 'string' ? [] : ['code is required']),
+      authorize: (e, state) => {
+        const t = tenantOf(e, state);
+        return (
+          !!t &&
+          !t.members[e.actor] &&
+          e.object.id === t.id &&
+          inviteUsable(t.invites[(e.payload as JoinPayload).code], e.time)
+        );
+      },
+    },
+    'tenancy.member.rolesChanged': {
+      verb: Verbs.updated,
+      validate: (p) => rolesErrors((p as RolesPayload).roles),
+      authorize: mayChangeRoles,
+    },
+    'tenancy.member.affiliationChanged': {
+      verb: Verbs.updated,
+      validate: (p) => affiliationErrors((p as AffiliationPayload).affiliation),
+      authorize: (e, state) =>
+        !!memberOf(state, e.context.tenant, e.object.id) &&
+        can(state, e.context.tenant, e.actor, 'tenant.manage'),
+    },
+    'tenancy.member.removed': {
+      verb: Verbs.deleted,
+      authorize: (e, state) => {
+        const t = tenantOf(e, state);
+        const target = t?.members[e.object.id];
+        if (!t || !target) return false;
+        if (target.roles.includes('owner') && owners(t).length === 1) return false;
+        if (target.roles.includes('owner') && e.actor !== e.object.id) {
+          return !!t.members[e.actor]?.roles.includes('owner');
+        }
+        return e.actor === e.object.id || can(state, t.id, e.actor, 'tenant.manage');
+      },
+    },
+  },
+  projections: [tenancyProjection],
+  queries: {
+    'tenancy.hasRole': (state, args) =>
+      !!memberOf(state, String(args.tenant), String(args.user))?.roles.includes(args.role as Role),
+  },
+  guards: [
+    // Inside an organisation, only its members may act (except to create it or join it).
+    (e, state) => {
+      if (e.context.tenant === GLOBAL_TENANT) return undefined;
+      if (e.type === 'tenancy.tenant.created' || e.type === 'tenancy.member.joined')
+        return undefined;
+      if (!tenantOf(e, state)) return `unknown organisation ${e.context.tenant}`;
+      return memberOf(state, e.context.tenant, e.actor) ? undefined : `${e.actor} is not a member`;
+    },
+  ],
+});
+
+// ---- drafts ---------------------------------------------------------------
+
+const ctx = (tenant: string) => ({ tenant, scope: { kind: 'tenant' as const } });
+
+export const tenancyDrafts = {
+  create: (actor: string, tenant: string, name: string): EventDraft => ({
+    type: 'tenancy.tenant.created',
+    actor,
+    object: { kind: 'tenant', id: tenant },
+    context: ctx(tenant),
+    payload: { name },
+  }),
+  rename: (actor: string, tenant: string, name: string): EventDraft => ({
+    type: 'tenancy.tenant.renamed',
+    actor,
+    object: { kind: 'tenant', id: tenant },
+    context: ctx(tenant),
+    payload: { name },
+  }),
+  invite: (
+    actor: string,
+    tenant: string,
+    invite: {
+      code: string;
+      roles: Role[];
+      affiliation: Affiliation;
+      maxUses?: number;
+      expiresAt?: string;
+    },
+  ): EventDraft => ({
+    type: 'tenancy.invite.created',
+    actor,
+    object: { kind: 'invite', id: invite.code },
+    context: ctx(tenant),
+    payload: { maxUses: 1, ...invite },
+  }),
+  revokeInvite: (actor: string, tenant: string, code: string): EventDraft => ({
+    type: 'tenancy.invite.revoked',
+    actor,
+    object: { kind: 'invite', id: code },
+    context: ctx(tenant),
+  }),
+  join: (actor: string, tenant: string, code: string): EventDraft => ({
+    type: 'tenancy.member.joined',
+    actor,
+    object: { kind: 'tenant', id: tenant },
+    context: ctx(tenant),
+    payload: { code },
+  }),
+  setRoles: (actor: string, tenant: string, userId: string, roles: Role[]): EventDraft => ({
+    type: 'tenancy.member.rolesChanged',
+    actor,
+    object: { kind: 'user', id: userId },
+    context: ctx(tenant),
+    payload: { roles },
+  }),
+  setAffiliation: (
+    actor: string,
+    tenant: string,
+    userId: string,
+    affiliation: Affiliation,
+  ): EventDraft => ({
+    type: 'tenancy.member.affiliationChanged',
+    actor,
+    object: { kind: 'user', id: userId },
+    context: ctx(tenant),
+    payload: { affiliation },
+  }),
+  remove: (actor: string, tenant: string, userId: string): EventDraft => ({
+    type: 'tenancy.member.removed',
+    actor,
+    object: { kind: 'user', id: userId },
+    context: ctx(tenant),
+  }),
+};

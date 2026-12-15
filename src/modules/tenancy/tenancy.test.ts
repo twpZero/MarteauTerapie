@@ -1,0 +1,321 @@
+import { harness } from '../testing/harness';
+import { GLOBAL_TENANT } from '../identity';
+import { can, memberOf, tenancyDrafts as d, tenancyModule, tenancyOf, tenantsOf } from '.';
+
+async function setup() {
+  const h = await harness([tenancyModule]);
+  await h.user('olga'); // owner
+  await h.user('adam'); // admin
+  await h.user('tom'); // teacher
+  await h.user('sara'); // student
+  await h.user('eve'); // outsider
+  const run = h.runtime;
+  await run.dispatch(d.create('olga', 'acme', 'ACME Academy'));
+  await run.dispatch(
+    d.invite('olga', 'acme', { code: 'admin-code-1', roles: ['admin'], affiliation: 'internal' }),
+  );
+  await run.dispatch(d.join('adam', 'acme', 'admin-code-1'));
+  await run.dispatch(
+    d.invite('adam', 'acme', { code: 'teacher-code', roles: ['teacher'], affiliation: 'internal' }),
+  );
+  await run.dispatch(d.join('tom', 'acme', 'teacher-code'));
+  await run.dispatch(
+    d.invite('tom', 'acme', {
+      code: 'student-code',
+      roles: ['student'],
+      affiliation: 'external',
+      maxUses: 2,
+    }),
+  );
+  await run.dispatch(d.join('sara', 'acme', 'student-code'));
+  return h;
+}
+
+describe('tenancy module', () => {
+  it('creates an organisation with its creator as owner', async () => {
+    const h = await setup();
+    const acme = tenancyOf(h.runtime.state).tenants.acme!;
+    expect(acme.name).toBe('ACME Academy');
+    expect(acme.members.olga).toMatchObject({ roles: ['owner'], affiliation: 'internal' });
+    expect(memberOf(h.runtime.state, 'acme', 'tom')?.roles).toEqual(['teacher']);
+    expect(memberOf(h.runtime.state, 'acme', 'sara')).toMatchObject({
+      roles: ['student'],
+      affiliation: 'external',
+    });
+    expect(tenantsOf(h.runtime.state, 'sara').map((t) => t.id)).toEqual(['acme']);
+    expect(tenantsOf(h.runtime.state, 'eve')).toEqual([]);
+  });
+
+  it('checks capabilities by role', async () => {
+    const h = await setup();
+    const s = h.runtime.state;
+    expect(can(s, 'acme', 'adam', 'tenant.manage')).toBe(true);
+    expect(can(s, 'acme', 'tom', 'tenant.manage')).toBe(false);
+    expect(can(s, 'acme', 'tom', 'groups.manage')).toBe(true);
+    expect(can(s, 'acme', 'sara', 'content.author')).toBe(false);
+    expect(can(s, 'acme', 'eve', 'groups.manage')).toBe(false);
+  });
+
+  it('refuses bad organisation ids, duplicates and bad names', async () => {
+    const h = await setup();
+    await expect(h.runtime.dispatch(d.create('eve', GLOBAL_TENANT, 'X'))).rejects.toThrow(
+      'Not allowed',
+    );
+    await expect(h.runtime.dispatch(d.create('eve', 'acme', 'Steal'))).rejects.toThrow(
+      'Not allowed',
+    );
+    await expect(h.runtime.dispatch(d.create('eve', 'evil', ' '))).rejects.toThrow(
+      'name is required',
+    );
+    await expect(h.runtime.dispatch(d.create('eve', 'evil', 'x'.repeat(81)))).rejects.toThrow(
+      'at most 80',
+    );
+  });
+
+  it('only lets managers rename', async () => {
+    const h = await setup();
+    await expect(h.runtime.dispatch(d.rename('tom', 'acme', 'Mine'))).rejects.toThrow(
+      'Not allowed',
+    );
+    await h.runtime.dispatch(d.rename('adam', 'acme', 'ACME Cyber Academy'));
+    expect(tenancyOf(h.runtime.state).tenants.acme?.name).toBe('ACME Cyber Academy');
+  });
+
+  it('keeps outsiders out of the organisation', async () => {
+    const h = await setup();
+    await expect(h.runtime.dispatch(d.rename('eve', 'acme', 'x'))).rejects.toThrow(
+      'eve is not a member',
+    );
+    await expect(h.runtime.dispatch(d.rename('eve', 'nowhere', 'x'))).rejects.toThrow(
+      'unknown organisation nowhere',
+    );
+  });
+
+  describe('invites', () => {
+    it('lets teachers invite students only', async () => {
+      const h = await setup();
+      await expect(
+        h.runtime.dispatch(
+          d.invite('tom', 'acme', {
+            code: 'sneaky-teacher',
+            roles: ['teacher'],
+            affiliation: 'internal',
+          }),
+        ),
+      ).rejects.toThrow('Not allowed');
+      await expect(
+        h.runtime.dispatch(
+          d.invite('sara', 'acme', {
+            code: 'student-made',
+            roles: ['student'],
+            affiliation: 'internal',
+          }),
+        ),
+      ).rejects.toThrow('Not allowed');
+    });
+
+    it('validates invite payloads', async () => {
+      const h = await setup();
+      await expect(
+        h.runtime.dispatch(
+          d.invite('olga', 'acme', {
+            code: 'short',
+            roles: ['owner'],
+            affiliation: 'x' as never,
+            maxUses: 0,
+          }),
+        ),
+      ).rejects.toThrow(/code must be.*owner cannot.*affiliation.*maxUses/);
+      await expect(
+        h.runtime.dispatch(
+          d.invite('olga', 'acme', { code: 'empty-roles', roles: [], affiliation: 'internal' }),
+        ),
+      ).rejects.toThrow('roles must be');
+      await expect(
+        h.runtime.dispatch(
+          d.invite('olga', 'acme', {
+            code: 'teacher-code',
+            roles: ['student'],
+            affiliation: 'internal',
+          }),
+        ),
+      ).rejects.toThrow('Not allowed'); // code already used
+    });
+
+    it('enforces uses, revocation and expiry', async () => {
+      const h = await setup();
+      await h.user('sam');
+      await h.user('zoe');
+      await h.runtime.dispatch(d.join('sam', 'acme', 'student-code')); // 2nd and last use
+      await expect(h.runtime.dispatch(d.join('zoe', 'acme', 'student-code'))).rejects.toThrow(
+        'Not allowed',
+      );
+
+      await h.runtime.dispatch(
+        d.invite('olga', 'acme', {
+          code: 'revoked-code',
+          roles: ['student'],
+          affiliation: 'internal',
+        }),
+      );
+      await h.runtime.dispatch(d.revokeInvite('olga', 'acme', 'revoked-code'));
+      await expect(h.runtime.dispatch(d.join('zoe', 'acme', 'revoked-code'))).rejects.toThrow(
+        'Not allowed',
+      );
+
+      const soon = new Date(Date.UTC(2026, 0, 2)).toISOString();
+      await h.runtime.dispatch(
+        d.invite('olga', 'acme', {
+          code: 'expiring-code',
+          roles: ['student'],
+          affiliation: 'internal',
+          expiresAt: soon,
+        }),
+      );
+      h.advance(2 * 24 * 3600 * 1000);
+      await expect(h.runtime.dispatch(d.join('zoe', 'acme', 'expiring-code'))).rejects.toThrow(
+        'Not allowed',
+      );
+      await expect(h.runtime.dispatch(d.join('zoe', 'acme', 'no-such-code'))).rejects.toThrow(
+        'Not allowed',
+      );
+      await expect(
+        h.runtime.dispatch({ ...d.join('zoe', 'acme', 'x'), payload: {} }),
+      ).rejects.toThrow('code is required');
+    });
+
+    it('lets only the creator or a manager revoke', async () => {
+      const h = await setup();
+      await h.runtime.dispatch(
+        d.invite('tom', 'acme', {
+          code: 'tom-invite',
+          roles: ['student'],
+          affiliation: 'internal',
+        }),
+      );
+      await expect(
+        h.runtime.dispatch(d.revokeInvite('sara', 'acme', 'tom-invite')),
+      ).rejects.toThrow('Not allowed');
+      await expect(
+        h.runtime.dispatch(d.revokeInvite('tom', 'acme', 'ghost-invite')),
+      ).rejects.toThrow('Not allowed');
+      await h.runtime.dispatch(d.revokeInvite('tom', 'acme', 'tom-invite'));
+      expect(tenancyOf(h.runtime.state).tenants.acme?.invites['tom-invite']?.revoked).toBe(true);
+    });
+
+    it('refuses joining twice', async () => {
+      const h = await setup();
+      await expect(h.runtime.dispatch(d.join('sara', 'acme', 'student-code'))).rejects.toThrow(
+        'Not allowed',
+      );
+    });
+  });
+
+  describe('roles and membership', () => {
+    it('lets managers change roles but keeps owner changes to owners', async () => {
+      const h = await setup();
+      await h.runtime.dispatch(d.setRoles('adam', 'acme', 'sara', ['student', 'teacher']));
+      expect(memberOf(h.runtime.state, 'acme', 'sara')?.roles).toEqual(['student', 'teacher']);
+      await expect(
+        h.runtime.dispatch(d.setRoles('adam', 'acme', 'tom', ['owner'])),
+      ).rejects.toThrow('Not allowed');
+      await expect(
+        h.runtime.dispatch(d.setRoles('tom', 'acme', 'sara', ['admin'])),
+      ).rejects.toThrow('Not allowed');
+      await expect(
+        h.runtime.dispatch(d.setRoles('adam', 'acme', 'eve', ['student'])),
+      ).rejects.toThrow('Not allowed');
+      await expect(
+        h.runtime.dispatch(d.setRoles('adam', 'acme', 'tom', ['wizard' as never])),
+      ).rejects.toThrow('roles must be');
+      await h.runtime.dispatch(d.setRoles('olga', 'acme', 'adam', ['admin', 'owner']));
+      expect(memberOf(h.runtime.state, 'acme', 'adam')?.roles).toContain('owner');
+    });
+
+    it('always keeps at least one owner', async () => {
+      const h = await setup();
+      await expect(
+        h.runtime.dispatch(d.setRoles('olga', 'acme', 'olga', ['admin'])),
+      ).rejects.toThrow('Not allowed');
+      await expect(h.runtime.dispatch(d.remove('olga', 'acme', 'olga'))).rejects.toThrow(
+        'Not allowed',
+      );
+      await h.runtime.dispatch(d.setRoles('olga', 'acme', 'adam', ['owner']));
+      await expect(h.runtime.dispatch(d.remove('tom', 'acme', 'adam'))).rejects.toThrow(
+        'Not allowed',
+      );
+      await h.runtime.dispatch(d.setRoles('adam', 'acme', 'olga', ['teacher']));
+      expect(memberOf(h.runtime.state, 'acme', 'olga')?.roles).toEqual(['teacher']);
+    });
+
+    it('lets an owner remove another owner, but not an admin', async () => {
+      const h = await setup();
+      await h.user('otto');
+      await h.runtime.dispatch(
+        d.invite('olga', 'acme', {
+          code: 'otto-invite',
+          roles: ['teacher'],
+          affiliation: 'internal',
+        }),
+      );
+      await h.runtime.dispatch(d.join('otto', 'acme', 'otto-invite'));
+      await h.runtime.dispatch(d.setRoles('olga', 'acme', 'otto', ['owner']));
+      await expect(h.runtime.dispatch(d.remove('adam', 'acme', 'otto'))).rejects.toThrow(
+        'Not allowed',
+      );
+      await h.runtime.dispatch(d.remove('olga', 'acme', 'otto'));
+      expect(memberOf(h.runtime.state, 'acme', 'otto')).toBeUndefined();
+    });
+
+    it('lets members leave and managers remove', async () => {
+      const h = await setup();
+      await expect(h.runtime.dispatch(d.remove('sara', 'acme', 'tom'))).rejects.toThrow(
+        'Not allowed',
+      );
+      await h.runtime.dispatch(d.remove('sara', 'acme', 'sara'));
+      await h.runtime.dispatch(d.remove('adam', 'acme', 'tom'));
+      await expect(h.runtime.dispatch(d.remove('adam', 'acme', 'tom'))).rejects.toThrow(
+        'Not allowed',
+      );
+      expect(Object.keys(tenancyOf(h.runtime.state).tenants.acme!.members).sort()).toEqual([
+        'adam',
+        'olga',
+      ]);
+    });
+
+    it('changes affiliation', async () => {
+      const h = await setup();
+      await h.runtime.dispatch(d.setAffiliation('adam', 'acme', 'sara', 'internal'));
+      expect(memberOf(h.runtime.state, 'acme', 'sara')?.affiliation).toBe('internal');
+      await expect(
+        h.runtime.dispatch(d.setAffiliation('tom', 'acme', 'sara', 'external')),
+      ).rejects.toThrow('Not allowed');
+      await expect(
+        h.runtime.dispatch(d.setAffiliation('adam', 'acme', 'sara', 'alien' as never)),
+      ).rejects.toThrow('affiliation must be');
+    });
+  });
+
+  it('answers hasRole for rules', async () => {
+    const h = await setup();
+    const rule = {
+      id: 'teachers-only',
+      when: { type: 'tenancy.tenant.renamed', 'payload.name': 'By admin' },
+      if: {
+        query: 'tenancy.hasRole',
+        args: { tenant: '{{event.context.tenant}}', user: '{{event.actor}}', role: 'admin' },
+        eq: true,
+      },
+      then: [
+        {
+          type: 'tenancy.tenant.renamed',
+          object: { kind: 'tenant', id: 'acme' },
+          payload: { name: 'Renamed by rule' },
+        },
+      ],
+    };
+    await h.runtime.setRule(rule);
+    await h.runtime.dispatch(d.rename('adam', 'acme', 'By admin'));
+    expect(tenancyOf(h.runtime.state).tenants.acme?.name).toBe('Renamed by rule');
+  });
+});
