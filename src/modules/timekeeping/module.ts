@@ -22,12 +22,9 @@ export function timeErrors(p: unknown): string[] {
   const t = (p ?? {}) as Partial<Record<keyof TimePayload, unknown>>;
   const errors: string[] = [];
   if (!ACTIVITIES.includes(t.activity as never)) errors.push('activity');
-  for (const field of ['course', 'lesson', 'exercise'] as const) {
-    if (t[field] !== undefined && !isRef(t[field])) errors.push(field);
-  }
-  if (t.activity !== 'range' && (t.course === undefined || t.lesson === undefined)) {
-    errors.push('a lesson or lab needs its course and lesson');
-  }
+  if (!isRef(t.course)) errors.push('course');
+  if (!isRef(t.lesson)) errors.push('lesson');
+  if (t.exercise !== undefined && !isRef(t.exercise)) errors.push('exercise');
   if (t.activity === 'lab' && t.exercise === undefined) errors.push('a lab needs its exercise');
   if (!isInstant(t.start)) errors.push('start');
   if (!isInstant(t.end)) errors.push('end');

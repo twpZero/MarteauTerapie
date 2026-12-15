@@ -124,14 +124,11 @@ describe('timekeeping: records', () => {
     expect(timeErrors({ ...ok, active: 0 })).toContain('active');
     expect(timeErrors({ ...ok, start: 'yesterday' })).toContain('start');
     expect(timeErrors({ ...ok, activity: 'nap' })).toContain('activity');
-    expect(timeErrors({ ...ok, lesson: undefined })).toContain(
-      'a lesson or lab needs its course and lesson',
-    );
+    expect(timeErrors({ ...ok, lesson: undefined })).toContain('lesson');
     expect(timeErrors({ ...ok, activity: 'lab' })).toContain('a lab needs its exercise');
     expect(timeErrors({ ...ok, course: 'a b' })).toContain('course');
     expect(timeErrors({ ...ok, end: at('07', '09:30'), active: 600 })).toContain('span');
     expect(timeErrors(null)).toContain('activity');
-    expect(timeErrors({ activity: 'range', start: ok.start, end: ok.end, active: 60 })).toEqual([]);
   });
 });
 
@@ -153,14 +150,7 @@ describe('timekeeping: hours', () => {
         exercise: 'x-lab',
       }),
     );
-    await h.run(
-      d.record('sara', 'acme', {
-        activity: 'range',
-        start: at('07', '18:00'),
-        end: at('07', '18:10'),
-        active: 600,
-      }),
-    );
+    await h.run(d.record('sara', 'acme', { ...lesson('07', '18:00', '18:10', 600), lesson: 'l2' }));
     await h.run(c.completeLesson('sara', 'acme', 'web-101', 'l1'));
     await h.run(c.completeLesson('sara', 'acme', 'web-101', 'l2'));
     // Two hours in a room: arrived 15 minutes late and left 15 minutes early.
@@ -181,37 +171,37 @@ describe('timekeeping: hours', () => {
     await h.run(cl.cancel('tom', 'acme', 'off', 'Snow'));
 
     const time = learnerTime(h.s(), 'acme', 'sara');
-    expect(time.active).toEqual({ lesson: 1620, lab: 300, range: 600 });
+    expect(time.active).toEqual({ lesson: 2220, lab: 300 });
     expect(time.live).toBe(90);
     expect(time.days).toEqual(['2026-01-05', '2026-01-06', '2026-01-07', '2026-01-08']);
     const [course] = time.courses;
     expect(course).toMatchObject({
       course: 'web-101',
       title: 'Web basics',
-      active: 1920,
+      active: 2520,
       lab: 300,
       standard: 30,
-      measured: 12,
+      measured: 22,
       live: 90,
-      realised: 132,
+      realised: 142,
       untimed: 1,
       first: '2026-01-05',
       last: '2026-01-08',
     });
     expect(course!.lessons.map((l) => [l.lesson, l.standard, l.credited])).toEqual([
       ['l1', 30, 30],
-      ['l2', undefined, 12],
+      ['l2', undefined, 22],
     ]);
     expect(course!.sessions.map((a) => [a.session.id, a.minutes])).toEqual([
       ['room', 90],
       ['web', 0],
     ]);
-    expect(time.realised).toBe(132);
+    expect(time.realised).toBe(142);
     expect(modalityOf(course!)).toBe('mixed');
 
     // Over a period that holds only the lecture
     const sixth = learnerTime(h.s(), 'acme', 'sara', { from: '2026-01-06', to: '2026-01-06' });
-    expect(sixth.active).toEqual({ lesson: 0, lab: 0, range: 0 });
+    expect(sixth.active).toEqual({ lesson: 0, lab: 0 });
     expect(sixth.courses[0]).toMatchObject({ standard: 0, live: 90, realised: 90 });
     expect(modalityOf(sixth.courses[0]!)).toBe('inPerson');
 

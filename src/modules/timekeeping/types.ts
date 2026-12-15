@@ -1,8 +1,5 @@
-/**
- * Where learning time was spent: a lesson (reading, quizzes, games), a lab inside a lesson,
- * or the practice range, which belongs to no course.
- */
-export const ACTIVITIES = ['lesson', 'lab', 'range'] as const;
+/** Where learning time was spent: a lesson (reading, quizzes, games) or a lab in it. */
+export const ACTIVITIES = ['lesson', 'lab'] as const;
 export type ActivityKind = (typeof ACTIVITIES)[number];
 
 /**
@@ -12,8 +9,9 @@ export type ActivityKind = (typeof ACTIVITIES)[number];
  */
 export interface TimePayload {
   activity: ActivityKind;
-  course?: string;
-  lesson?: string;
+  course: string;
+  lesson: string;
+  /** The lab, for lab time. */
   exercise?: string;
   /** First and last moment of activity (ISO 8601). */
   start: string;

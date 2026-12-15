@@ -187,7 +187,7 @@ export function learnerTime(
   const progress = progressOf(state, tenant, learner);
   const sessions = sessionsAttended(state, tenant, learner, period);
   const ids = new Set<string>();
-  records.forEach((r) => r.course && ids.add(r.course));
+  records.forEach((r) => ids.add(r.course));
   sessions.forEach((a) => a.session.course && ids.add(a.session.course));
   for (const [lesson, at] of Object.entries(progress.lessons)) {
     const course = catalog.lessons[lesson]?.course;
@@ -200,7 +200,7 @@ export function learnerTime(
   const outside = sessions
     .filter((a) => !a.session.course || !ids.has(a.session.course))
     .reduce((n, a) => n + a.minutes, 0);
-  const active = { lesson: 0, lab: 0, range: 0 };
+  const active = { lesson: 0, lab: 0 };
   records.forEach((r) => (active[r.activity] += r.active));
   const days = new Set(records.map((r) => dayIn(state, tenant, r.start)));
   sessions
