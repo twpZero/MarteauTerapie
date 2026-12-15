@@ -409,6 +409,8 @@ export const en = {
   'trigger.competency.points.adjusted': 'aptitude points change',
   'trigger.recognition.badge.awarded': 'a badge is earned',
   'trigger.recognition.level.reached': 'a level is reached',
+  'trigger.feedback.review.submitted': 'a review is received',
+  'trigger.feedback.course.rated': 'a course is rated',
   'um.title': 'Unlock map',
   'um.intro':
     'What each item requires, and what it unlocks. Edit requirements where the item is edited.',
@@ -837,6 +839,8 @@ export const fr: Record<MessageKey, string> = {
   'trigger.competency.points.adjusted': 'les points d’aptitude changent',
   'trigger.recognition.badge.awarded': 'un badge est obtenu',
   'trigger.recognition.level.reached': 'un niveau est atteint',
+  'trigger.feedback.review.submitted': 'un avis est reçu',
+  'trigger.feedback.course.rated': 'un cours est noté',
   'um.title': 'Carte des déblocages',
   'um.intro':
     'Ce que chaque élément demande, et ce qu’il débloque. Les conditions se modifient sur chaque élément.',

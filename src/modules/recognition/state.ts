@@ -41,6 +41,8 @@ export const TRIGGERS = {
   'competency.points.adjusted': 'payload.user',
   'recognition.badge.awarded': 'payload.user',
   'recognition.level.reached': 'payload.user',
+  'feedback.review.submitted': 'payload.user',
+  'feedback.course.rated': 'payload.user',
 } as const satisfies Record<string, 'actor' | 'payload.user'>;
 export type Trigger = keyof typeof TRIGGERS;
 export const isTrigger = (type: string): type is Trigger => type in TRIGGERS;
