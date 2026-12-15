@@ -58,6 +58,7 @@ export const CAPABILITIES = {
   'content.review': ['owner', 'admin', 'teacher'],
   'access.manage': ['owner', 'admin'],
   'competencies.manage': ['owner', 'admin', 'teacher'],
+  'recognition.manage': ['owner', 'admin', 'teacher'],
 } as const satisfies Record<string, readonly Role[]>;
 export type Capability = keyof typeof CAPABILITIES;
 
