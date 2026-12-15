@@ -50,6 +50,15 @@ const ManageRecognitionPage = lazy(() =>
 const UnlockMapPage = lazy(() =>
   import('@/ui/recognition/UnlockMapPage').then((m) => ({ default: m.UnlockMapPage })),
 );
+const FeedbackPage = lazy(() =>
+  import('@/ui/feedback/FeedbackPage').then((m) => ({ default: m.FeedbackPage })),
+);
+const NewRequestPage = lazy(() =>
+  import('@/ui/feedback/NewRequestPage').then((m) => ({ default: m.NewRequestPage })),
+);
+const RequestPage = lazy(() =>
+  import('@/ui/feedback/RequestPage').then((m) => ({ default: m.RequestPage })),
+);
 const ManagePage = lazy(() =>
   import('@/ui/competency/ManagePage').then((m) => ({ default: m.ManagePage })),
 );
@@ -83,6 +92,9 @@ const routes = [
       { path: 'badges/manage', element: org(<ManageRecognitionPage />) },
       { path: 'badges/:badgeId', element: org(<BadgePage />) },
       { path: 'unlocks', element: org(<UnlockMapPage />) },
+      { path: 'feedback', element: org(<FeedbackPage />) },
+      { path: 'feedback/new', element: org(<NewRequestPage />) },
+      { path: 'feedback/:requestId', element: org(<RequestPage />) },
       { path: '*', element: <NotFound /> },
     ],
   },

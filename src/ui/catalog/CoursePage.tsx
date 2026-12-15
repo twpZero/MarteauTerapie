@@ -14,6 +14,7 @@ import { useRuntimeState } from '../runtime/RuntimeProvider';
 import { useOrg } from '../session/RequireOrg';
 import { NotFound } from '../common/NotFound';
 import { RequirementList } from '../requirements/RequirementList';
+import { CourseRatingPanel, CourseScore } from '../feedback/CourseRating';
 
 export function CoursePage() {
   const { t } = useI18n();
@@ -46,6 +47,7 @@ export function CoursePage() {
       </p>
       <h1>{course.title}</h1>
       {course.summary && <p className="lead">{course.summary}</p>}
+      <CourseScore courseId={course.id} />
       {summary.completed && <p className="tag">{t('course.completedOn')}</p>}
       <RequirementList missing={status.missing} />
       <div className="inline">
@@ -78,6 +80,7 @@ export function CoursePage() {
           ))}
         </ol>
       )}
+      <CourseRatingPanel courseId={course.id} />
     </section>
   );
 }

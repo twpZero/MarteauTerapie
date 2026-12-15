@@ -1,6 +1,7 @@
 import type { DomainEvent } from '@/core';
 import { catalogOf } from '@/modules/catalog';
 import { tenantOf as competenciesOf } from '@/modules/competency';
+import { tenantFeedback } from '@/modules/feedback';
 import { tenantRecognition } from '@/modules/recognition';
 import { useDisplayNames } from '../common/names';
 import { useI18n } from '../i18n/I18nProvider';
@@ -16,6 +17,10 @@ const DESCRIBED = [
   'competency.granted',
   'recognition.badge.awarded',
   'recognition.level.reached',
+  'feedback.review.submitted',
+  'feedback.course.rated',
+  'feedback.request.closed',
+  'competency.points.adjusted',
 ] as const;
 type Described = (typeof DESCRIBED)[number];
 const described = (type: string): type is Described => DESCRIBED.includes(type as Described);
@@ -29,6 +34,7 @@ export function useDescribeEvent(): (e: DomainEvent) => string {
     const cat = catalogOf(r.state);
     const skills = competenciesOf(r.state, tenantId).competencies;
     const rec = tenantRecognition(r.state, tenantId);
+    const requests = tenantFeedback(r.state, tenantId).requests;
     return (e: DomainEvent): { name: string; step?: string } => {
       const id = e.object.id;
       switch (e.object.kind) {
@@ -42,6 +48,8 @@ export function useDescribeEvent(): (e: DomainEvent) => string {
           return { name: cat.paths[id]?.title ?? id };
         case 'competency':
           return { name: skills[id]?.name ?? id };
+        case 'feedbackRequest':
+          return { name: requests[id]?.title ?? id };
         case 'badge':
           return { name: rec.badges[id]?.name ?? id };
         case 'track': {

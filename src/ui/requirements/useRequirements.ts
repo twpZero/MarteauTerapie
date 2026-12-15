@@ -26,7 +26,17 @@ export interface KindSpec {
   min: boolean;
 }
 
-export const COUNTERS = ['courses', 'lessons', 'paths', 'competencies', 'badges'] as const;
+export const COUNTERS = [
+  'courses',
+  'lessons',
+  'paths',
+  'competencies',
+  'badges',
+  'reviewsFromPeers',
+  'reviewsFromLearners',
+  'reviewsFromTeachers',
+  'rating',
+] as const;
 
 const byLabel = (a: RefOption, b: RefOption) => a.label.localeCompare(b.label);
 
