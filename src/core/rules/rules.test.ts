@@ -85,6 +85,8 @@ describe('RulesEngine', () => {
     expect(engine.evaluate(event, state)).toHaveLength(1);
     expect(engine.evaluate({ ...event, id: 'e3', actor: 'bob' }, state)).toHaveLength(0);
     expect(() => engine.addQuery('reviews', () => 0)).toThrow('already registered');
+    expect(engine.query('reviews', state, { user: 'alice' })).toBe(3);
+    expect(engine.query('ghost', state)).toBeUndefined();
   });
 
   it('treats unknown queries as false and reports them on validation', () => {

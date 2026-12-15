@@ -31,6 +31,11 @@ export class RulesEngine {
     this.queries.set(name, query);
   }
 
+  /** Run a named query (undefined when unknown). */
+  query(name: string, state: StateView, args: Record<string, unknown> = {}): unknown {
+    return this.queries.get(name)?.(state, args);
+  }
+
   list(): Rule[] {
     return [...this.rules.values()];
   }
