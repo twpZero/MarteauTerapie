@@ -56,7 +56,10 @@ export function useDescribeEvent(): (e: DomainEvent) => string {
   return (e) => {
     if (!described(e.type)) return t('ev.other', { actor: person(e.actor), type: e.type });
     const { name, step } = names(e);
-    const user = person(String((e.payload as { user?: string }).user ?? e.actor));
+    const userId = String((e.payload as { user?: string }).user ?? e.actor);
+    const user = person(userId);
+    if (e.type === 'recognition.badge.awarded' && userId !== e.actor && !e.context.rule)
+      return t('ev.recognition.badge.given', { actor: person(e.actor), user, name });
     return t(`ev.${e.type}`, { actor: person(e.actor), user, name, step: step ?? '' });
   };
 }
