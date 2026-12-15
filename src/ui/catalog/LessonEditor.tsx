@@ -17,6 +17,7 @@ import { useAction } from '../common/useAction';
 import { useI18n } from '../i18n/I18nProvider';
 import { useRuntimeState } from '../runtime/RuntimeProvider';
 import { AlignmentPanel } from '../competency/AlignmentPanel';
+import { RequirementBuilder } from '../requirements/RequirementBuilder';
 import { useOrg } from '../session/RequireOrg';
 
 export function LessonEditor() {
@@ -37,9 +38,10 @@ function Editor({ lesson }: { lesson: Lesson }) {
   const { tenantId, userId, dispatch } = useOrg();
   const [title, setTitle] = useState(lesson.title);
   const [blocks, setBlocks] = useState<Block[]>(lesson.blocks);
+  const [requires, setRequires] = useState(lesson.requires ?? null);
   const [saved, setSaved] = useState(false);
   const save = useAction(async () => {
-    await dispatch(c.updateLesson(userId, tenantId, lesson.id, { title, blocks }));
+    await dispatch(c.updateLesson(userId, tenantId, lesson.id, { title, blocks, requires }));
     setSaved(true);
   });
 
@@ -83,6 +85,15 @@ function Editor({ lesson }: { lesson: Lesson }) {
             maxLength={120}
           />
         </label>
+        <RequirementBuilder
+          legend={t('editor.requires')}
+          value={requires}
+          onChange={(r) => {
+            setSaved(false);
+            setRequires(r);
+          }}
+          exclude={lesson.id}
+        />
         <h2>{t('editor.blocks')}</h2>
         {blocks.map((block, i) => (
           <fieldset key={block.id} className="card stack">

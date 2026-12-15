@@ -18,7 +18,7 @@ import { useRuntimeState } from '../runtime/RuntimeProvider';
 import { useOrg } from '../session/RequireOrg';
 import { BlockView } from './BlockView';
 import { ExercisePlayer } from './ExercisePlayer';
-import { RequirementList } from './RequirementList';
+import { RequirementList } from '../requirements/RequirementList';
 
 export function LessonPage() {
   const { t } = useI18n();

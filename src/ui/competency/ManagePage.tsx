@@ -1,6 +1,5 @@
 import { useState, type FormEvent } from 'react';
 import { Link } from 'react-router-dom';
-import type { Requirement } from '@/core';
 import {
   competencyDrafts as d,
   defaultThresholds,
@@ -13,7 +12,6 @@ import {
   type TenantCompetencies,
 } from '@/modules/competency';
 import { can } from '@/modules/tenancy';
-import { allOf, flatRequirements } from '../catalog/requirements';
 import { ErrorText } from '../common/ErrorText';
 import { newId } from '../common/ids';
 import { NotFound } from '../common/NotFound';
@@ -22,7 +20,7 @@ import { useI18n } from '../i18n/I18nProvider';
 import { useRuntimeState } from '../runtime/RuntimeProvider';
 import { useOrg } from '../session/RequireOrg';
 import { activeCompetencies, useFramework } from './common';
-import { SkillRequirementsField } from './SkillRequirementsField';
+import { RequirementBuilder } from '../requirements/RequirementBuilder';
 
 export function ManagePage() {
   const { t } = useI18n();
@@ -180,13 +178,9 @@ function CompetencyForm({ competency, onDone }: { competency?: Competency; onDon
     (competency?.thresholds ?? defaultThresholds(3)).join(', '),
   );
   const [tags, setTags] = useState(competency?.tags ?? []);
-  const flat = flatRequirements(competency?.requires);
-  const [skills, setSkills] = useState<Requirement[]>(
-    (flat ?? []).filter((r) => r.kind === 'competency'),
-  );
+  const [requires, setRequires] = useState(competency?.requires ?? null);
   const save = useAction(async () => {
     const id = competency?.id ?? newId('skill');
-    const others = (flat ?? []).filter((r) => r.kind !== 'competency');
     await dispatch(
       d.save(userId, tenantId, {
         id,
@@ -196,7 +190,7 @@ function CompetencyForm({ competency, onDone }: { competency?: Competency; onDon
         levels,
         thresholds: parseThresholds(thresholds),
         tags,
-        ...(flat ? { requires: allOf([...others, ...skills]) } : {}),
+        requires,
       }),
     );
     onDone();
@@ -266,16 +260,12 @@ function CompetencyForm({ competency, onDone }: { competency?: Competency; onDon
           onChange={setTags}
         />
       ))}
-      {flat ? (
-        <SkillRequirementsField
-          legend={t('manage.prerequisites')}
-          value={skills}
-          onChange={setSkills}
-          exclude={competency?.id}
-        />
-      ) : (
-        <p className="hint">{t('editor.complexRequires')}</p>
-      )}
+      <RequirementBuilder
+        legend={t('editor.requires')}
+        value={requires}
+        onChange={setRequires}
+        exclude={competency?.id}
+      />
       <div className="inline">
         <button type="submit" disabled={save.pending}>
           {t('common.save')}

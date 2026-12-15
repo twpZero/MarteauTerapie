@@ -13,7 +13,7 @@ import { useI18n } from '../i18n/I18nProvider';
 import { useRuntimeState } from '../runtime/RuntimeProvider';
 import { useOrg } from '../session/RequireOrg';
 import { NotFound } from '../common/NotFound';
-import { RequirementList } from './RequirementList';
+import { RequirementList } from '../requirements/RequirementList';
 
 export function CoursePage() {
   const { t } = useI18n();

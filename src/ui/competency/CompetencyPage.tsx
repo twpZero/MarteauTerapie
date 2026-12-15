@@ -11,7 +11,7 @@ import {
   type MappingRef,
 } from '@/modules/competency';
 import { can } from '@/modules/tenancy';
-import { RequirementList } from '../catalog/RequirementList';
+import { RequirementList } from '../requirements/RequirementList';
 import { ErrorText } from '../common/ErrorText';
 import { useDisplayNames } from '../common/names';
 import { NotFound } from '../common/NotFound';
