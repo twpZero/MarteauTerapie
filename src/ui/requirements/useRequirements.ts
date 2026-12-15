@@ -36,6 +36,8 @@ export const COUNTERS = [
   'reviewsFromLearners',
   'reviewsFromTeachers',
   'rating',
+  'xp',
+  'streak',
 ] as const;
 
 const byLabel = (a: RefOption, b: RefOption) => a.label.localeCompare(b.label);

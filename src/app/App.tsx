@@ -59,6 +59,12 @@ const NewRequestPage = lazy(() =>
 const RequestPage = lazy(() =>
   import('@/ui/feedback/RequestPage').then((m) => ({ default: m.RequestPage })),
 );
+const RewardsPage = lazy(() =>
+  import('@/ui/gamification/RewardsPage').then((m) => ({ default: m.RewardsPage })),
+);
+const ManageGamePage = lazy(() =>
+  import('@/ui/gamification/ManageGamePage').then((m) => ({ default: m.ManageGamePage })),
+);
 const ManagePage = lazy(() =>
   import('@/ui/competency/ManagePage').then((m) => ({ default: m.ManagePage })),
 );
@@ -93,6 +99,8 @@ const routes = [
       { path: 'badges/:badgeId', element: org(<BadgePage />) },
       { path: 'unlocks', element: org(<UnlockMapPage />) },
       { path: 'feedback', element: org(<FeedbackPage />) },
+      { path: 'rewards', element: org(<RewardsPage />) },
+      { path: 'rewards/manage', element: org(<ManageGamePage />) },
       { path: 'feedback/new', element: org(<NewRequestPage />) },
       { path: 'feedback/:requestId', element: org(<RequestPage />) },
       { path: '*', element: <NotFound /> },
