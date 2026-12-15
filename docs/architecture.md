@@ -121,7 +121,7 @@ Evaluated against projections; cycles are rejected when content is saved.
 | recognition  | badges, level tracks, milestones, organisation rules, award explanations                                     |
 | feedback     | feedback requests, reviews, course ratings, consolidation into aptitude points                               |
 | gamification | XP, coins, streaks and freezes, avatar and shop, opt-in leaderboard                                          |
-| range        | cyber range connector interface; mock range; lab sessions emit events                                        |
+| range        | lab exercises and objectives, range connector port, practice range, connected ranges                         |
 
 Each module exports a `ModuleDefinition`: event types (with schemas), commands,
 projections, default rules, and seed data. The app registers modules at startup; nothing
@@ -308,20 +308,45 @@ in core knows a module exists.
   data, and data syncs only while a peer that has it is online. Signatures still prevent
   forgery. Fine for a pilot; the relay plus group keys close the gap.
 
-## Cyber range
+## Cyber range (M7)
+
+See [ADR 5](adr/0005-range-connector-port.md) and [the range API](range-api.md).
 
 ```ts
 interface RangeConnector {
-  listScenarios(): Promise<Scenario[]>;
-  startLab(scenarioId, userId): Promise<LabSession>;
-  getStatus(sessionId): Promise<LabStatus>;
-  submit(sessionId, objectiveId, answer): Promise<ObjectiveResult>;
-  stopLab(sessionId): Promise<void>;
+  listScenarios(): Promise<ScenarioSummary[]>;
+  getScenario(id): Promise<Scenario>;
+  startLab({ scenario, tenant, user, minutes }): Promise<LabSession>;
+  status(session): Promise<LabSession>;
+  exec?(session, command): Promise<string>;
+  check(session, objective, answer?): Promise<CheckResult>;
+  stopLab(session): Promise<void>;
 }
 ```
 
-Every call emits events (`range.lab.started`, `range.objective.passed`...), so range
-activity feeds the same rules and badges. v1 ships `MockRangeConnector`.
+- **Labs are exercises.** A teacher adds a scenario to a lesson; the exercise (kind `lab`)
+  copies its briefing and objectives, and sets the share of points needed to pass and a
+  time limit. Lessons with a lab cannot be completed until the lab passes, and
+  competencies aligned with the exercise are granted as usual.
+- **Objectives:** a flag (checked by the platform from a salted hash) or a check by the
+  range ("the process is stopped"), whose verdict is recorded. A hint halves the points
+  of its objective but never blocks a pass. Progress is kept per learner and exercise,
+  across lab sessions, so an expired or lost lab costs time, not work.
+- **Events:** the learner authors `range.lab.started`, `range.objective.submitted`,
+  `range.hint.revealed` and `range.lab.stopped`; submissions are refused once the lab is
+  stopped or past its time limit (event time, so replay agrees). The rule
+  `range.objective-passed` derives `range.objective.passed`, and `range.lab-passed`
+  derives `catalog.exercise.passed` with the score once enough points are met.
+  `runtime.explain` shows the chain submission → objective → exercise → lesson.
+- **Practice range:** `MockRangeConnector` runs three scenarios (web recon, SSH brute
+  force triage, crypto miner containment) on simulated machines: a read-only file system,
+  `ls`/`cd`/`cat`/`grep`/`head`/`tail`/`wc`/`sort`/`uniq` with pipes, and scripted tools
+  (`nmap`, `curl`, `ps`, `kill`, `ss`, `iptables`) whose output can depend on what the
+  learner already did. Sessions live in the page.
+- **Own ranges:** admins (`range.manage`) connect ranges that follow the HTTP contract,
+  test them and turn them on or off. A lab only starts on an enabled range.
+- **Rewards and badges:** meeting an objective earns XP and coins, lab work keeps a
+  streak alive, and `objectives` and `labs` counters are available as badge criteria.
 
 ## Adapters
 
