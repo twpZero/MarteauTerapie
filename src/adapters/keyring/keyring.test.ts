@@ -144,6 +144,7 @@ describe('keyring', () => {
     const { h, device, settle, devices } = await setup();
     for (const u of ['tom', 'sara']) await device(u);
     await settle('tom', 'sara', 'tom');
+    await h.runtime.reopen(); // the setup device catches up too
     const ring = keyringOf(h.runtime.state, 'acme');
     const [staffKeyId] = ring.order;
     const saraBox = Object.keys(ring.boxes).find((b) => ring.boxes[b] === 'sara')!;

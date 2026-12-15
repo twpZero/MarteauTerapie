@@ -65,6 +65,7 @@ export class Runtime {
   private vault: PayloadVault | undefined;
   private readonly listeners = new Set<Listener>();
   private entries: LogEntry[] = [];
+  private changes = 0;
   private lastApplied: DomainEvent | undefined;
   private unsubscribe: (() => void) | undefined;
   private queue: Promise<void> = Promise.resolve();
@@ -151,6 +152,11 @@ export class Runtime {
     await this.opts.store.append([event]);
     await this.queue;
     return event;
+  }
+
+  /** Counts processing rounds: changes even when a rebuild leaves the log the same length. */
+  get version(): number {
+    return this.changes;
   }
 
   /** Full log: authored and derived events with their status, in processing order. */
@@ -358,6 +364,8 @@ export class Runtime {
   }
 
   private emit(entries: LogEntry[]): void {
-    if (entries.length) this.listeners.forEach((l) => l(entries));
+    if (!entries.length) return;
+    this.changes += 1;
+    this.listeners.forEach((l) => l(entries));
   }
 }

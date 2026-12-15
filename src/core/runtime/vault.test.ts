@@ -89,7 +89,9 @@ describe('private payloads', () => {
 
     // ... until the key reaches it
     otherVault.hold(sara);
+    const before = other.version;
     await other.reopen();
+    expect(other.version).toBeGreaterThan(before); // same log length, new state
     expect(notes(other)).toEqual({ sara: 'late twice' });
   });
 
