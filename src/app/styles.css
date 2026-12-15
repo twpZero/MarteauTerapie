@@ -1,0 +1,154 @@
+:root {
+  color-scheme: light dark;
+  --bg: #0f1419;
+  --surface: #1a2129;
+  --text: #e6edf3;
+  --muted: #9aa7b4;
+  --accent: #3fb68b;
+  --border: #2d3742;
+  font-family:
+    system-ui,
+    -apple-system,
+    'Segoe UI',
+    Roboto,
+    sans-serif;
+  line-height: 1.5;
+  background: var(--bg);
+  color: var(--text);
+}
+
+@media (prefers-color-scheme: light) {
+  :root {
+    --bg: #f6f8fa;
+    --surface: #ffffff;
+    --text: #1f2328;
+    --muted: #59636e;
+    --accent: #1a7f5a;
+    --border: #d1d9e0;
+  }
+}
+
+* {
+  box-sizing: border-box;
+}
+body {
+  margin: 0;
+}
+a {
+  color: var(--accent);
+}
+code,
+pre {
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 0.875rem;
+}
+
+.skip-link {
+  position: absolute;
+  left: -999px;
+}
+.skip-link:focus {
+  left: 1rem;
+  top: 1rem;
+  background: var(--surface);
+  padding: 0.5rem;
+}
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+.shell__header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 1.5rem;
+  padding: 0.75rem 1.5rem;
+  background: var(--surface);
+  border-bottom: 1px solid var(--border);
+}
+.brand {
+  display: flex;
+  flex-direction: column;
+}
+.brand__name {
+  font-weight: 700;
+}
+.brand__tagline {
+  font-size: 0.8rem;
+  color: var(--muted);
+}
+.shell__header nav {
+  display: flex;
+  gap: 1rem;
+  flex: 1;
+}
+.shell__header nav a {
+  text-decoration: none;
+  color: var(--muted);
+  padding: 0.25rem 0;
+}
+.shell__header nav a.active {
+  color: var(--text);
+  border-bottom: 2px solid var(--accent);
+}
+.locale select {
+  background: var(--bg);
+  color: var(--text);
+  border: 1px solid var(--border);
+  padding: 0.25rem;
+}
+
+.shell__main {
+  max-width: 72rem;
+  margin: 0 auto;
+  padding: 2rem 1.5rem;
+}
+.lead {
+  color: var(--muted);
+  max-width: 48rem;
+}
+
+.replay {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  margin: 1rem 0;
+}
+.replay input {
+  width: 100%;
+  accent-color: var(--accent);
+}
+
+.log {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.9rem;
+}
+.log th,
+.log td {
+  text-align: left;
+  padding: 0.4rem 0.6rem;
+  border-bottom: 1px solid var(--border);
+}
+.log tr.is-future {
+  opacity: 0.35;
+}
+.tag {
+  margin-left: 0.5rem;
+  font-size: 0.7rem;
+  padding: 0 0.4rem;
+  border-radius: 0.5rem;
+  background: var(--accent);
+  color: var(--bg);
+}
+.state {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  padding: 1rem;
+  overflow: auto;
+}
