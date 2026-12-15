@@ -2,6 +2,7 @@ import type { DomainEvent, ObjectRef } from '@/core';
 import { catalogOf } from '@/modules/catalog';
 import { tenantOf as competenciesOf } from '@/modules/competency';
 import { tenantFeedback } from '@/modules/feedback';
+import type { LabSpec } from '@/modules/range';
 import { tenantRecognition } from '@/modules/recognition';
 import { useDisplayNames } from '../common/names';
 import { useI18n } from '../i18n/I18nProvider';
@@ -22,6 +23,7 @@ const DESCRIBED = [
   'feedback.request.closed',
   'competency.points.adjusted',
   'gamification.reward.granted',
+  'range.objective.passed',
 ] as const;
 type Described = (typeof DESCRIBED)[number];
 const described = (type: string): type is Described => DESCRIBED.includes(type as Described);
@@ -48,6 +50,14 @@ export function useNameOf(): (
           return { name: cat.exercises[id]?.title ?? id };
         case 'path':
           return { name: cat.paths[id]?.title ?? id };
+        case 'objective': {
+          // "<exercise>/<objective>": the objective's title within its lab.
+          const [exercise = '', objective] = id.split('/');
+          const x = cat.exercises[exercise];
+          const spec = x?.kind === 'lab' ? (x.spec as LabSpec) : undefined;
+          const o = spec?.objectives.find((y) => y.id === objective);
+          return { name: o ? `${x!.title}: ${o.title}` : id };
+        }
         case 'competency':
           return { name: skills[id]?.name ?? id };
         case 'feedbackRequest':

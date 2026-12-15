@@ -14,6 +14,7 @@ import { ErrorText } from '../common/ErrorText';
 import { newId } from '../common/ids';
 import { NotFound } from '../common/NotFound';
 import { useAction } from '../common/useAction';
+import { LabBuilder } from '../range/LabBuilder';
 import { useI18n } from '../i18n/I18nProvider';
 import { useRuntimeState } from '../runtime/RuntimeProvider';
 import { AlignmentPanel } from '../competency/AlignmentPanel';
@@ -192,7 +193,7 @@ function Exercises({ lesson }: { lesson: Lesson }) {
   const exercises = useRuntimeState((r) =>
     lesson.exercises.map((id) => exerciseOf(r.state, tenantId, id)!),
   );
-  const [adding, setAdding] = useState<'quiz' | 'flag' | null>(null);
+  const [adding, setAdding] = useState<'quiz' | 'flag' | 'lab' | null>(null);
   const remove = useAction(dispatch);
   return (
     <section className="stack" aria-labelledby="exercises-title">
@@ -221,9 +222,13 @@ function Exercises({ lesson }: { lesson: Lesson }) {
         <button type="button" className="secondary" onClick={() => setAdding('flag')}>
           {t('editor.addFlag')}
         </button>
+        <button type="button" className="secondary" onClick={() => setAdding('lab')}>
+          {t('lab.add')}
+        </button>
       </div>
       {adding === 'quiz' && <QuizBuilder lesson={lesson} onDone={() => setAdding(null)} />}
       {adding === 'flag' && <FlagBuilder lesson={lesson} onDone={() => setAdding(null)} />}
+      {adding === 'lab' && <LabBuilder lesson={lesson} onDone={() => setAdding(null)} />}
     </section>
   );
 }

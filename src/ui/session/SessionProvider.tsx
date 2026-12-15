@@ -3,6 +3,7 @@ import { generateSigningIdentity, type SigningIdentity } from '@/core';
 import { identityOf, registerUser, type UserProfile } from '@/modules/identity';
 import { tenantsOf, type Tenant } from '@/modules/tenancy';
 import { newId } from '../common/ids';
+import type { RangeServices } from '../range/RangesProvider';
 import { useRuntime, useRuntimeState } from '../runtime/RuntimeProvider';
 
 /** Device services the UI needs; the app wires real adapters, tests wire fakes. */
@@ -16,6 +17,7 @@ export interface DeviceServices {
     get<T>(key: string): T | undefined;
     set(key: string, value: unknown): Promise<void>;
   };
+  ranges: RangeServices;
 }
 
 interface Session {

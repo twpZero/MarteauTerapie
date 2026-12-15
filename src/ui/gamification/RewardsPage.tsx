@@ -298,6 +298,7 @@ const REASONS: Record<string, MessageKey> = {
   'recognition.level.reached': 'game.reason.recognition.level.reached',
   'feedback.review.submitted': 'game.reason.feedback.review.submitted',
   'feedback.course.rated': 'game.reason.feedback.course.rated',
+  'range.objective.passed': 'game.reason.range.objective.passed',
 };
 
 function History({ rewards }: { rewards: RewardRecord[] }) {

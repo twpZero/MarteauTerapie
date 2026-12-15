@@ -289,7 +289,8 @@ export function bestStreak(state: StateView, tenant: string, user: string): numb
 /** Reward an event is worth for its subject, if any (for the reward rules). */
 export function rewardFor(state: StateView, tenant: string, type: string, user: string): Reward[] {
   const { settings } = tenantGame(state, tenant);
-  const r = settings.rewards[type];
+  // Kinds of reward added after the settings were saved get their default amounts.
+  const r = settings.rewards[type] ?? DEFAULT_SETTINGS.rewards[type];
   if (!settings.enabled || !r || r.xp + r.coins <= 0 || !memberOf(state, tenant, user)) return [];
   return [{ xp: r.xp, coins: r.coins }];
 }

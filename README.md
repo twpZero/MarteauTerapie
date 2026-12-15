@@ -14,8 +14,9 @@ learning paths, prerequisites), **M3** (competency framework with ECSF and NICE 
 skill tree, levels from content and teachers, skill prerequisites), **M4** (badges,
 level tracks, milestones, organisation rules, award explanations, unlock map), **M5**
 (feedback requests, peer, learner and teacher reviews, course ratings, aptitude points
-from feedback) and **M6** (XP, coins, streaks and freezes, avatar and shop, opt-in
-leaderboard) are done. See
+from feedback), **M6** (XP, coins, streaks and freezes, avatar and shop, opt-in
+leaderboard) and **M7** (cyber range labs with a practice range, a simulated terminal and
+an HTTP connector for your own range) are done. See
 [docs/roadmap.md](docs/roadmap.md).
 
 ## Getting started

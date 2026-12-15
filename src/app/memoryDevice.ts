@@ -1,4 +1,5 @@
 import type { SigningIdentity } from '@/core';
+import { HttpRangeConnector, MockRangeConnector } from '@/adapters/range';
 import type { DeviceServices } from '@/ui/session/SessionProvider';
 
 /** Device services kept in memory (tests, private browsing fallback). */
@@ -14,6 +15,10 @@ export function memoryDevice(): DeviceServices {
     settings: {
       get: <T>(k: string) => settings.get(k) as T | undefined,
       set: async (k, v) => void (v === undefined ? settings.delete(k) : settings.set(k, v)),
+    },
+    ranges: {
+      builtin: [new MockRangeConnector({ delay: 0 })],
+      connect: (config) => new HttpRangeConnector(config),
     },
   };
 }

@@ -10,6 +10,7 @@ export const Verbs = {
   failed: adl('failed'),
   answered: adl('answered'),
   experienced: adl('experienced'),
+  terminated: adl('terminated'),
   commented: adl('commented'),
   created: 'http://activitystrea.ms/schema/1.0/create',
   updated: 'http://activitystrea.ms/schema/1.0/update',

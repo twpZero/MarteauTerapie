@@ -40,9 +40,10 @@ export default tseslint.config(
               from: { element: { type: 'module' } },
               allow: { to: { element: { types: ['core', 'module'] } } },
             },
+            // Adapters implement ports that core and modules declare (e.g. a range connector).
             {
               from: { element: { type: 'adapter' } },
-              allow: { to: { element: { types: ['core', 'adapter'] } } },
+              allow: { to: { element: { types: ['core', 'module', 'adapter'] } } },
             },
             {
               from: { element: { type: 'ui' } },
