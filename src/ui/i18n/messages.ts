@@ -411,6 +411,7 @@ export const en = {
   'trigger.recognition.level.reached': 'a level is reached',
   'trigger.feedback.review.submitted': 'a review is received',
   'trigger.feedback.course.rated': 'a course is rated',
+  'trigger.gamification.reward.granted': 'XP is earned for the first time',
   'um.title': 'Unlock map',
   'um.intro':
     'What each item requires, and what it unlocks. Edit requirements where the item is edited.',
@@ -940,6 +941,7 @@ export const fr: Record<MessageKey, string> = {
   'trigger.recognition.level.reached': 'un niveau est atteint',
   'trigger.feedback.review.submitted': 'un avis est reçu',
   'trigger.feedback.course.rated': 'un cours est noté',
+  'trigger.gamification.reward.granted': 'de l’XP est gagnée pour la première fois',
   'um.title': 'Carte des déblocages',
   'um.intro':
     'Ce que chaque élément demande, et ce qu’il débloque. Les conditions se modifient sur chaque élément.',
