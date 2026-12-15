@@ -8,6 +8,7 @@ import { useSession } from '../session/SessionProvider';
 import { SyncChip } from '../sync/SyncChip';
 import { CredentialSigner } from '../credentials/CredentialSigner';
 import { useRuntimeState } from '../runtime/RuntimeProvider';
+import { hasStats, statsScope } from '@/modules/stats';
 import { can } from '@/modules/tenancy';
 
 const NEW_PROFILE = '__new__';
@@ -22,6 +23,9 @@ export function Shell() {
   const verifying = useMatch('/verify');
   const integrations = useRuntimeState((r) =>
     user && tenant ? can(r.state, tenant.id, user.id, 'credentials.issue') : false,
+  );
+  const stats = useRuntimeState((r) =>
+    user && tenant ? hasStats(statsScope(r.state, tenant.id, user.id)) : false,
   );
   return (
     <div className="shell">
@@ -40,6 +44,7 @@ export function Shell() {
             </NavLink>
             {tenant && <NavLink to="/catalog">{t('nav.catalog')}</NavLink>}
             {tenant && <NavLink to="/sessions">{t('nav.sessions')}</NavLink>}
+            {stats && <NavLink to="/stats">{t('nav.stats')}</NavLink>}
             {tenant && <NavLink to="/labs">{t('nav.labs')}</NavLink>}
             {tenant && <NavLink to="/competencies">{t('nav.skills')}</NavLink>}
             {tenant && <NavLink to="/badges">{t('nav.badges')}</NavLink>}

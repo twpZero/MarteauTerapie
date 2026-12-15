@@ -14,10 +14,12 @@ import {
   coursesOfGroup,
   groupStats,
   hasStats,
+  learnerReport,
   learnerStats,
   learnersInScope,
   mean,
   median,
+  overview,
   statsModule,
   statsScope,
 } from '.';
@@ -288,6 +290,31 @@ describe('stats: KPIs', () => {
       atRisk: 1,
     });
     expect(groupStats(h.s(), 'acme', 'nope', soon)).toBeUndefined();
+  });
+
+  it('gives an overview of a scope, and a learner as far as it reaches', async () => {
+    const h = await setup();
+    const all = overview(h.s(), 'acme', statsScope(h.s(), 'acme', 'olga'), soon);
+    expect(all.summary).toMatchObject({ learners: 3, attendanceRate: 0.5, atRisk: 1 });
+    expect(all.groups.map((g) => [g.group.id, g.summary.learners])).toEqual([['blue', 2]]);
+    expect(all.courses.map((c) => [c.course, c.learners, c.completed])).toEqual([
+      ['web-101', 2, 1],
+    ]);
+
+    await h.run(groupDrafts.addMember('olga', 'acme', 'blue', 'xena', 'viewer'));
+    const xena = statsScope(h.s(), 'acme', 'xena');
+    expect(overview(h.s(), 'acme', xena, soon).summary.learners).toBe(2);
+    const sam = learnerReport(h.s(), 'acme', xena, 'sam', soon)!;
+    expect(sam.attendance.map((a) => [a.session.id, a.record?.status])).toEqual([
+      ['s03', 'absent'],
+      ['s02', 'absent'],
+      ['s01', 'absent'],
+    ]);
+    expect(sam.stats.courses.map((c) => c.course)).toEqual(['web-101']);
+    expect(learnerReport(h.s(), 'acme', xena, 'tina', soon)).toBeUndefined();
+    expect(
+      learnerReport(h.s(), 'acme', statsScope(h.s(), 'acme', 'olga'), 'sara', soon)?.evaluations,
+    ).toEqual([]);
   });
 
   it('computes means and medians', () => {

@@ -93,6 +93,18 @@ const RubricsPage = lazy(() =>
 const AttendancePage = lazy(() =>
   import('@/ui/classroom/AttendancePage').then((m) => ({ default: m.AttendancePage })),
 );
+const StatsPage = lazy(() =>
+  import('@/ui/stats/StatsPage').then((m) => ({ default: m.StatsPage })),
+);
+const GroupStatsPage = lazy(() =>
+  import('@/ui/stats/GroupStatsPage').then((m) => ({ default: m.GroupStatsPage })),
+);
+const CourseStatsPage = lazy(() =>
+  import('@/ui/stats/CourseStatsPage').then((m) => ({ default: m.CourseStatsPage })),
+);
+const LearnerStatsPage = lazy(() =>
+  import('@/ui/stats/LearnerStatsPage').then((m) => ({ default: m.LearnerStatsPage })),
+);
 const ManagePage = lazy(() =>
   import('@/ui/competency/ManagePage').then((m) => ({ default: m.ManagePage })),
 );
@@ -143,6 +155,10 @@ const routes = [
       { path: 'sessions/:sessionId', element: org(<SessionPage />) },
       { path: 'rubrics', element: org(<RubricsPage />) },
       { path: 'attendance', element: org(<AttendancePage />) },
+      { path: 'stats', element: org(<StatsPage />) },
+      { path: 'stats/groups/:groupId', element: org(<GroupStatsPage />) },
+      { path: 'stats/courses/:courseId', element: org(<CourseStatsPage />) },
+      { path: 'stats/learners/:learnerId', element: org(<LearnerStatsPage />) },
       { path: 'feedback/new', element: org(<NewRequestPage />) },
       { path: 'feedback/:requestId', element: org(<RequestPage />) },
       { path: '*', element: <NotFound /> },
