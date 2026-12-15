@@ -1,0 +1,476 @@
+import {
+  defineProjection,
+  leaves,
+  meets,
+  type DomainEvent,
+  type ObjectRef,
+  type RequirementExpr,
+  type StateView,
+} from '@/core';
+import type {
+  Alignment,
+  Competency,
+  CompetencyInput,
+  CompetencyState,
+  DimensionInput,
+  Evidence,
+  FrameworkBundle,
+  MappingInput,
+  MappingRef,
+  Standing,
+  TenantCompetencies,
+  ValueInput,
+} from './types';
+
+export const COMPETENCY = 'competency';
+export const competencyOf = (state: StateView) => state.get<CompetencyState>(COMPETENCY);
+
+export const emptyTenant = (): TenantCompetencies => ({
+  frameworks: {},
+  dimensions: {},
+  values: {},
+  competencies: {},
+  mappings: {},
+  alignments: {},
+  learners: {},
+});
+const EMPTY_TENANT = emptyTenant();
+const EMPTY_STANDING: Standing = { granted: 0, points: 0, evidence: [] };
+
+export function tenantOf(state: StateView, tenant: string): TenantCompetencies {
+  return competencyOf(state).tenants[tenant] ?? EMPTY_TENANT;
+}
+
+/** Default aptitude points per level: 10, 30, 60, 100... */
+export const defaultThresholds = (levels: number) =>
+  Array.from({ length: levels }, (_, i) => ((i + 1) * (i + 2) * 10) / 2);
+
+export const alignmentId = (target: ObjectRef, competency: string) =>
+  `${target.kind}:${target.id}:${competency}`;
+
+// ---- pure updates, shared by the projection and by import validation -----------
+
+function without<T>(record: Record<string, T>, ids: Iterable<string>): Record<string, T> {
+  const drop = new Set(ids);
+  return Object.fromEntries(Object.entries(record).filter(([id]) => !drop.has(id)));
+}
+
+export function saveDimension(t: TenantCompetencies, d: DimensionInput, source?: string) {
+  const previous = t.dimensions[d.id];
+  const dimension = {
+    id: d.id,
+    name: d.name.trim(),
+    description: d.description?.trim() ?? '',
+    ...((source ?? previous?.source) ? { source: source ?? previous?.source } : {}),
+  };
+  return { ...t, dimensions: { ...t.dimensions, [d.id]: dimension } };
+}
+
+export function saveValue(t: TenantCompetencies, v: ValueInput, source?: string) {
+  const previous = t.values[v.id];
+  const parent = v.parent === undefined ? previous?.parent : (v.parent ?? undefined);
+  const value = {
+    id: v.id,
+    dimension: v.dimension,
+    label: v.label.trim(),
+    description: v.description?.trim() ?? '',
+    ...(parent ? { parent } : {}),
+    ...((source ?? previous?.source) ? { source: source ?? previous?.source } : {}),
+  };
+  return { ...t, values: { ...t.values, [v.id]: value } };
+}
+
+export function saveCompetency(t: TenantCompetencies, c: CompetencyInput, source?: string) {
+  const previous = t.competencies[c.id];
+  const levels = c.levels ?? previous?.levels ?? 3;
+  const thresholds =
+    c.thresholds ??
+    (previous && previous.levels === levels ? previous.thresholds : defaultThresholds(levels));
+  const parent = c.parent === undefined ? previous?.parent : (c.parent ?? undefined);
+  const requires = c.requires === undefined ? previous?.requires : (c.requires ?? undefined);
+  const competency: Competency = {
+    id: c.id,
+    name: c.name.trim(),
+    description: c.description?.trim() ?? previous?.description ?? '',
+    tags: c.tags ?? previous?.tags ?? [],
+    levels,
+    thresholds,
+    archived: previous?.archived ?? false,
+    ...(parent ? { parent } : {}),
+    ...(requires ? { requires } : {}),
+    ...((source ?? previous?.source) ? { source: source ?? previous?.source } : {}),
+  };
+  return { ...t, competencies: { ...t.competencies, [c.id]: competency } };
+}
+
+export function saveMapping(t: TenantCompetencies, m: MappingInput, source?: string) {
+  const previous = t.mappings[m.id];
+  const mapping = {
+    id: m.id,
+    from: m.from,
+    to: m.to,
+    relation: m.relation,
+    note: m.note?.trim() ?? '',
+    ...((source ?? previous?.source) ? { source: source ?? previous?.source } : {}),
+  };
+  return { ...t, mappings: { ...t.mappings, [m.id]: mapping } };
+}
+
+const refersTo = (ref: MappingRef, kind: MappingRef['kind'], ids: Set<string>) =>
+  ref.kind === kind && ids.has(ref.id);
+
+/** Remove values (and their dimension's tags and mappings); children move up. */
+export function removeValues(t: TenantCompetencies, ids: string[]): TenantCompetencies {
+  const gone = new Set(ids);
+  const values = Object.fromEntries(
+    Object.entries(without(t.values, gone)).map(([id, v]) => {
+      if (!v.parent || !gone.has(v.parent)) return [id, v];
+      let parent: string | undefined = v.parent;
+      while (parent && gone.has(parent)) parent = t.values[parent]?.parent;
+      const { parent: _old, ...rest } = v;
+      return [id, parent ? { ...rest, parent } : rest];
+    }),
+  );
+  const competencies = Object.fromEntries(
+    Object.entries(t.competencies).map(([id, c]) => [
+      id,
+      c.tags.some((tag) => gone.has(tag))
+        ? { ...c, tags: c.tags.filter((tag) => !gone.has(tag)) }
+        : c,
+    ]),
+  );
+  const mappings = Object.fromEntries(
+    Object.entries(t.mappings).filter(
+      ([, m]) => !refersTo(m.from, 'value', gone) && !refersTo(m.to, 'value', gone),
+    ),
+  );
+  return { ...t, values, competencies, mappings };
+}
+
+export function importBundle(
+  t: TenantCompetencies,
+  b: FrameworkBundle,
+  e: Pick<DomainEvent, 'actor' | 'time'>,
+): TenantCompetencies {
+  let next: TenantCompetencies = {
+    ...t,
+    frameworks: {
+      ...t.frameworks,
+      [b.id]: {
+        id: b.id,
+        name: b.name,
+        version: b.version,
+        ...(b.url ? { url: b.url } : {}),
+        ...(b.license ? { license: b.license } : {}),
+        ...(b.note ? { note: b.note } : {}),
+        importedAt: e.time,
+        importedBy: e.actor,
+      },
+    },
+  };
+  for (const d of b.dimensions ?? []) next = saveDimension(next, d, b.id);
+  for (const v of b.values ?? []) next = saveValue(next, v, b.id);
+  for (const c of b.competencies ?? []) next = saveCompetency(next, c, b.id);
+  for (const m of b.mappings ?? []) next = saveMapping(next, m, b.id);
+  return next;
+}
+
+// ---- integrity -----------------------------------------------------------------
+
+/** Walks `next(id)` from `start`; true when it comes back to `start`. */
+function loops(start: string, next: (id: string) => string[]): boolean {
+  const seen = new Set<string>();
+  const stack = next(start);
+  while (stack.length) {
+    const id = stack.pop()!;
+    if (id === start) return true;
+    if (seen.has(id)) continue;
+    seen.add(id);
+    stack.push(...next(id));
+  }
+  return false;
+}
+
+const requiredCompetencies = (r: RequirementExpr | undefined) =>
+  r ? leaves(r).flatMap((l) => (l.kind === 'competency' ? [l.ref] : [])) : [];
+
+export function refExists(t: TenantCompetencies, ref: MappingRef): boolean {
+  return ref.kind === 'value' ? !!t.values[ref.id] : !!t.competencies[ref.id];
+}
+
+/** Problems with the organisation's framework (dangling references, cycles). */
+export function integrityErrors(t: TenantCompetencies): string[] {
+  const errors: string[] = [];
+  for (const v of Object.values(t.values)) {
+    if (!t.dimensions[v.dimension]) errors.push(`${v.id}: unknown dimension ${v.dimension}`);
+    if (v.parent) {
+      const parent = t.values[v.parent];
+      if (!parent) errors.push(`${v.id}: unknown parent ${v.parent}`);
+      else if (parent.dimension !== v.dimension)
+        errors.push(`${v.id}: parent in another dimension`);
+      else if (loops(v.id, (id) => [t.values[id]?.parent ?? ''].filter(Boolean)))
+        errors.push(`${v.id}: parent cycle`);
+    }
+  }
+  for (const c of Object.values(t.competencies)) {
+    for (const tag of c.tags) if (!t.values[tag]) errors.push(`${c.id}: unknown tag ${tag}`);
+    if (c.parent && !t.competencies[c.parent]) errors.push(`${c.id}: unknown parent ${c.parent}`);
+    if (c.parent && loops(c.id, (id) => [t.competencies[id]?.parent ?? ''].filter(Boolean)))
+      errors.push(`${c.id}: parent cycle`);
+    for (const r of requiredCompetencies(c.requires)) {
+      if (!t.competencies[r]) errors.push(`${c.id}: requires unknown ${r}`);
+    }
+    if (loops(c.id, (id) => requiredCompetencies(t.competencies[id]?.requires)))
+      errors.push(`${c.id}: requirement cycle`);
+  }
+  for (const m of Object.values(t.mappings)) {
+    if (!refExists(t, m.from) || !refExists(t, m.to)) errors.push(`${m.id}: dangling mapping`);
+    if (m.from.kind === m.to.kind && m.from.id === m.to.id) errors.push(`${m.id}: maps to itself`);
+  }
+  return errors;
+}
+
+// ---- projection ----------------------------------------------------------------
+
+function inTenant(
+  s: CompetencyState,
+  tenant: string,
+  f: (t: TenantCompetencies) => TenantCompetencies,
+): CompetencyState {
+  return { tenants: { ...s.tenants, [tenant]: f(s.tenants[tenant] ?? emptyTenant()) } };
+}
+
+function updateStanding(
+  t: TenantCompetencies,
+  user: string,
+  competency: string,
+  f: (s: Standing) => Standing,
+): TenantCompetencies {
+  const mine = t.learners[user] ?? {};
+  return {
+    ...t,
+    learners: {
+      ...t.learners,
+      [user]: { ...mine, [competency]: f(mine[competency] ?? EMPTY_STANDING) },
+    },
+  };
+}
+
+const evidenceOf = (e: DomainEvent, kind: Evidence['kind'], extra: Partial<Evidence>) => ({
+  event: e.id,
+  kind,
+  by: e.actor,
+  source: e.context.source ?? 'user',
+  time: e.time,
+  ...extra,
+});
+
+const positive = (n: unknown) => (typeof n === 'number' && n > 0 ? Math.floor(n) : 0);
+
+export const competencyProjection = defineProjection<CompetencyState>({
+  name: COMPETENCY,
+  initial: () => ({ tenants: {} }),
+  apply: (s, e) => {
+    const id = e.object.id;
+    const tenant = e.context.tenant;
+    const p = e.payload as Record<string, unknown>;
+    switch (e.type) {
+      case 'competency.framework.imported':
+        return inTenant(s, tenant, (t) =>
+          importBundle(t, { ...(p as unknown as FrameworkBundle), id }, e),
+        );
+      case 'competency.dimension.saved':
+        return inTenant(s, tenant, (t) =>
+          saveDimension(t, { ...(p as unknown as DimensionInput), id }),
+        );
+      case 'competency.dimension.removed':
+        return inTenant(s, tenant, (t) => {
+          const values = Object.values(t.values).filter((v) => v.dimension === id);
+          const next = removeValues(
+            t,
+            values.map((v) => v.id),
+          );
+          return { ...next, dimensions: without(next.dimensions, [id]) };
+        });
+      case 'competency.value.saved':
+        return inTenant(s, tenant, (t) => saveValue(t, { ...(p as unknown as ValueInput), id }));
+      case 'competency.value.removed':
+        return inTenant(s, tenant, (t) => removeValues(t, [id]));
+      case 'competency.definition.saved':
+        return inTenant(s, tenant, (t) =>
+          saveCompetency(t, { ...(p as unknown as CompetencyInput), id }),
+        );
+      case 'competency.definition.archived':
+      case 'competency.definition.restored':
+        return inTenant(s, tenant, (t) => {
+          const c = t.competencies[id];
+          if (!c) return t;
+          const archived = e.type === 'competency.definition.archived';
+          return { ...t, competencies: { ...t.competencies, [id]: { ...c, archived } } };
+        });
+      case 'competency.mapping.saved':
+        return inTenant(s, tenant, (t) =>
+          saveMapping(t, { ...(p as unknown as MappingInput), id }),
+        );
+      case 'competency.mapping.removed':
+        return inTenant(s, tenant, (t) => ({ ...t, mappings: without(t.mappings, [id]) }));
+      case 'competency.alignment.saved': {
+        const a = p as unknown as Omit<Alignment, 'id'>;
+        return inTenant(s, tenant, (t) => ({
+          ...t,
+          alignments: {
+            ...t.alignments,
+            [id]: {
+              id,
+              target: a.target,
+              competency: a.competency,
+              level: positive(a.level),
+              points: positive(a.points),
+            },
+          },
+        }));
+      }
+      case 'competency.alignment.removed':
+        return inTenant(s, tenant, (t) => ({ ...t, alignments: without(t.alignments, [id]) }));
+      case 'competency.granted': {
+        const level = positive(p.level);
+        const points = positive(p.points);
+        const object = p.evidence as ObjectRef | undefined;
+        const note = typeof p.note === 'string' && p.note ? p.note : undefined;
+        return inTenant(s, tenant, (t) =>
+          updateStanding(t, String(p.user), id, (st) => ({
+            granted: Math.max(st.granted, level),
+            points: st.points + points,
+            evidence: [
+              ...st.evidence,
+              evidenceOf(e, 'grant', {
+                ...(level ? { level } : {}),
+                ...(points ? { points } : {}),
+                ...(note ? { note } : {}),
+                ...(object?.kind ? { object } : {}),
+              }),
+            ],
+          })),
+        );
+      }
+      case 'competency.points.adjusted': {
+        const delta = typeof p.delta === 'number' ? Math.trunc(p.delta) : 0;
+        const note = typeof p.reason === 'string' ? p.reason : undefined;
+        return inTenant(s, tenant, (t) =>
+          updateStanding(t, String(p.user), id, (st) => ({
+            ...st,
+            points: Math.max(0, st.points + delta),
+            evidence: [
+              ...st.evidence,
+              evidenceOf(e, 'points', { points: delta, ...(note ? { note } : {}) }),
+            ],
+          })),
+        );
+      }
+      case 'competency.revoked': {
+        const note = typeof p.note === 'string' && p.note ? p.note : undefined;
+        return inTenant(s, tenant, (t) =>
+          updateStanding(t, String(p.user), id, (st) => ({
+            granted: 0,
+            points: 0,
+            evidence: [...st.evidence, evidenceOf(e, 'revoke', note ? { note } : {})],
+          })),
+        );
+      }
+      default:
+        return s;
+    }
+  },
+});
+
+// ---- selectors -----------------------------------------------------------------
+
+export function competencyById(
+  state: StateView,
+  tenant: string,
+  id: string,
+): Competency | undefined {
+  return tenantOf(state, tenant).competencies[id];
+}
+
+export function standingOf(
+  state: StateView,
+  tenant: string,
+  user: string,
+  competency: string,
+): Standing {
+  return tenantOf(state, tenant).learners[user]?.[competency] ?? EMPTY_STANDING;
+}
+
+export interface LevelInfo {
+  level: number;
+  /** Level without prerequisites (what the evidence alone gives) */
+  earned: number;
+  points: number;
+  levels: number;
+  locked: boolean;
+  missing: { kind: string; ref: string; min?: number }[];
+  /** Points needed for the next level, when there is one */
+  nextAt?: number;
+}
+
+const EVALUATING = new Set<string>();
+
+export function levelInfo(
+  state: StateView,
+  tenant: string,
+  user: string,
+  competency: string,
+): LevelInfo {
+  const c = competencyById(state, tenant, competency);
+  const st = standingOf(state, tenant, user, competency);
+  if (!c) return { level: 0, earned: 0, points: st.points, levels: 0, locked: false, missing: [] };
+  const fromPoints = c.thresholds.filter((x) => st.points >= x).length;
+  const earned = Math.min(c.levels, Math.max(st.granted, fromPoints));
+  // Requirement cycles are refused when saving; the guard keeps a bad import from looping.
+  const key = `${tenant}|${user}|${competency}`;
+  let status = { ok: true, missing: [] as LevelInfo['missing'] };
+  if (c.requires && !EVALUATING.has(key)) {
+    EVALUATING.add(key);
+    try {
+      status = meets(state, c.requires, { tenant, user });
+    } finally {
+      EVALUATING.delete(key);
+    }
+  }
+  const nextAt = c.thresholds[fromPoints];
+  return {
+    level: status.ok ? earned : 0,
+    earned,
+    points: st.points,
+    levels: c.levels,
+    locked: !status.ok,
+    missing: status.missing,
+    ...(nextAt !== undefined ? { nextAt } : {}),
+  };
+}
+
+export const levelOf = (state: StateView, tenant: string, user: string, competency: string) =>
+  levelInfo(state, tenant, user, competency).level;
+
+export function alignmentsFor(state: StateView, tenant: string, target: ObjectRef): Alignment[] {
+  const t = tenantOf(state, tenant);
+  return Object.values(t.alignments)
+    .filter(
+      (a) =>
+        a.target.kind === target.kind &&
+        a.target.id === target.id &&
+        t.competencies[a.competency] &&
+        !t.competencies[a.competency]!.archived,
+    )
+    .sort((a, b) => a.competency.localeCompare(b.competency));
+}
+
+/** Competencies where the user reached at least `min` levels. */
+export function competenciesReached(state: StateView, tenant: string, user: string, min = 1) {
+  const t = tenantOf(state, tenant);
+  return Object.keys(t.learners[user] ?? {}).filter(
+    (c) =>
+      t.competencies[c] && !t.competencies[c].archived && levelOf(state, tenant, user, c) >= min,
+  );
+}

@@ -1,0 +1,404 @@
+import type { EventDraft } from '@/core';
+import { accessDrafts, accessModule } from '../access';
+import { catalogDrafts as c, catalogModule, flagSpec } from '../catalog';
+import { groupDrafts, groupsModule } from '../groups';
+import { acme } from '../testing/org';
+import {
+  alignmentsFor,
+  competencyDrafts as d,
+  competencyModule,
+  defaultThresholds,
+  ecsfFramework,
+  ecsfNiceMapping,
+  emptyTenant,
+  importBundle,
+  integrityErrors,
+  levelInfo,
+  levelOf,
+  niceFramework,
+  SEED_FRAMEWORKS,
+  standingOf,
+  starterSkills,
+  tenantOf,
+} from '.';
+
+async function setup() {
+  const h = await acme([groupsModule, accessModule, catalogModule, competencyModule]);
+  const run = (draft: EventDraft) => h.runtime.dispatch(draft);
+  const s = () => h.runtime.state;
+  const t = () => tenantOf(s(), 'acme');
+  const derived = (type: string) =>
+    h.runtime
+      .log()
+      .filter((e) => e.event.type === type && e.status === 'applied' && e.derived)
+      .map((e) => e.event);
+  return { ...h, run, s, t, derived };
+}
+type H = Awaited<ReturnType<typeof setup>>;
+
+async function seeded() {
+  const h = await setup();
+  for (const f of SEED_FRAMEWORKS) await h.run(d.importFramework('olga', 'acme', f));
+  return h;
+}
+
+/** tom's course "web-101": one lesson "l1" with a flag exercise "x1", shared with sara. */
+async function withCourse(h: H) {
+  await h.run(groupDrafts.create('tom', 'acme', 'blue', 'Blue team'));
+  await h.run(groupDrafts.addMember('tom', 'acme', 'blue', 'sara'));
+  await h.run(
+    c.createCourse('tom', 'acme', 'web-101', { title: 'Web', classification: 'internal' }),
+  );
+  await h.run(c.createLesson('tom', 'acme', 'web-101', 'l1', 'Recon'));
+  await h.run(
+    c.createExercise('tom', 'acme', 'l1', 'x1', {
+      title: 'Flag',
+      kind: 'flag',
+      spec: flagSpec('Find it', 'FLAG{x}', 'salt-salt'),
+    }),
+  );
+  await h.run(c.publishCourse('tom', 'acme', 'web-101'));
+  await h.run(
+    accessDrafts.grant(
+      'tom',
+      'acme',
+      { kind: 'course', id: 'web-101' },
+      { to: { kind: 'group', id: 'blue' }, permission: 'view' },
+    ),
+  );
+}
+
+const course = { kind: 'course', id: 'web-101' };
+const exercise = { kind: 'exercise', id: 'x1' };
+
+describe('competency: seed frameworks', () => {
+  it('ships consistent ECSF, NICE, crosswalk and starter bundles', () => {
+    let t = emptyTenant();
+    for (const f of SEED_FRAMEWORKS) t = importBundle(t, f, { actor: 'x', time: 't' });
+    expect(integrityErrors(t)).toEqual([]);
+    expect(ecsfFramework.values).toHaveLength(12);
+    const nice = niceFramework.values ?? [];
+    expect(nice.filter((v) => !v.parent)).toHaveLength(5);
+    expect(nice.filter((v) => v.parent)).toHaveLength(42);
+    expect(new Set(nice.map((v) => v.id)).size).toBe(nice.length);
+    expect(ecsfNiceMapping.mappings?.length).toBeGreaterThan(12);
+    expect(starterSkills.competencies?.length).toBeGreaterThan(15);
+    expect(Object.values(t.values).every((v) => v.source)).toBe(true);
+  });
+
+  it('imports in dependency order, for managers only, and re-imports idempotently', async () => {
+    const h = await setup();
+    await expect(h.run(d.importFramework('olga', 'acme', starterSkills))).rejects.toThrow(
+      'Not allowed',
+    );
+    await expect(h.run(d.importFramework('sara', 'acme', ecsfFramework))).rejects.toThrow(
+      'Not allowed',
+    );
+    for (const f of SEED_FRAMEWORKS) await h.run(d.importFramework('tom', 'acme', f));
+    const before = h.t();
+    await h.run(d.importFramework('tom', 'acme', starterSkills));
+    expect(Object.keys(h.t().competencies)).toEqual(Object.keys(before.competencies));
+    expect(Object.keys(h.t().frameworks)).toEqual(['ecsf', 'nice', 'ecsf-nice', 'starter']);
+    expect(h.t().frameworks.starter).toMatchObject({ importedBy: 'tom', version: '2026.1' });
+    // Another organisation starts empty.
+    expect(tenantOf(h.s(), 'other').competencies).toEqual({});
+  });
+
+  it('rejects malformed or inconsistent bundles', async () => {
+    const h = await setup();
+    await expect(
+      h.run(
+        d.importFramework('olga', 'acme', { ...ecsfFramework, values: [{ id: 'v' }] } as never),
+      ),
+    ).rejects.toThrow('values[0]: dimension is required');
+    await expect(
+      h.run(
+        d.importFramework('olga', 'acme', {
+          id: 'bad',
+          name: 'Bad',
+          version: '1',
+          values: [{ id: 'v', dimension: 'ghost', label: 'V' }],
+        }),
+      ),
+    ).rejects.toThrow('Not allowed');
+    await expect(
+      h.run(
+        d.importFramework('olga', 'acme', {
+          id: 'bad',
+          name: 'Bad',
+          version: '1',
+          mappings: 3,
+        } as never),
+      ),
+    ).rejects.toThrow('mappings must be a list');
+  });
+});
+
+describe('competency: editing the framework', () => {
+  it('keeps tags, parents and requirements consistent', async () => {
+    const h = await seeded();
+    await h.run(d.saveDimension('tom', 'acme', { id: 'tooling', name: 'Tooling' }));
+    await h.run(
+      d.saveValue('tom', 'acme', { id: 'tool.burp', dimension: 'tooling', label: 'Burp' }),
+    );
+    await h.run(
+      d.save('tom', 'acme', {
+        id: 'burp-mastery',
+        name: 'Burp mastery',
+        parent: 'web-testing',
+        tags: ['tool.burp'],
+        levels: 2,
+        thresholds: [5, 20],
+        requires: { kind: 'competency', ref: 'web-testing' },
+      }),
+    );
+    expect(h.t().competencies['burp-mastery']).toMatchObject({
+      parent: 'web-testing',
+      tags: ['tool.burp'],
+      thresholds: [5, 20],
+      archived: false,
+    });
+    // Updates keep what they do not mention.
+    await h.run(d.save('tom', 'acme', { id: 'burp-mastery', name: 'Burp Suite mastery' }));
+    expect(h.t().competencies['burp-mastery']).toMatchObject({
+      name: 'Burp Suite mastery',
+      thresholds: [5, 20],
+      parent: 'web-testing',
+    });
+
+    const refused = [
+      d.save('tom', 'acme', { id: 'x', name: 'X', tags: ['ghost'] }),
+      d.save('tom', 'acme', { id: 'web-testing', name: 'Web', parent: 'burp-mastery' }),
+      d.save('tom', 'acme', {
+        id: 'web-testing',
+        name: 'Web',
+        requires: { kind: 'competency', ref: 'burp-mastery' },
+      }),
+      d.save('sara', 'acme', { id: 'x', name: 'X' }),
+      d.saveValue('tom', 'acme', { id: 'v', dimension: 'ghost', label: 'V' }),
+      d.saveValue('tom', 'acme', {
+        id: 'v',
+        dimension: 'tooling',
+        label: 'V',
+        parent: 'domain.web',
+      }),
+      d.saveMapping('tom', 'acme', {
+        id: 'm',
+        from: { kind: 'competency', id: 'linux' },
+        to: { kind: 'competency', id: 'linux' },
+        relation: 'related',
+      }),
+      d.removeValue('tom', 'acme', 'ghost'),
+    ];
+    for (const draft of refused) await expect(h.run(draft)).rejects.toThrow('Not allowed');
+    await expect(
+      h.run(d.save('tom', 'acme', { id: 'x', name: 'X', levels: 2, thresholds: [5] })),
+    ).rejects.toThrow('thresholds must be ascending');
+    await expect(
+      h.run(
+        d.saveMapping('tom', 'acme', {
+          id: 'm',
+          from: { kind: 'competency', id: 'linux' },
+          to: { kind: 'competency', id: 'windows' },
+          relation: 'cousin' as never,
+        }),
+      ),
+    ).rejects.toThrow('unknown relation');
+
+    await h.run(
+      d.saveMapping('tom', 'acme', {
+        id: 'm1',
+        from: { kind: 'value', id: 'tool.burp' },
+        to: { kind: 'competency', id: 'web-testing' },
+        relation: 'narrower',
+        note: 'Tool used for it',
+      }),
+    );
+    expect(h.t().mappings.m1).toMatchObject({ relation: 'narrower', note: 'Tool used for it' });
+    await h.run(d.removeMapping('tom', 'acme', 'm1'));
+    expect(h.t().mappings.m1).toBeUndefined();
+  });
+
+  it('cascades removals and moves children up', async () => {
+    const h = await seeded();
+    expect(h.t().values['nice.incident-response']?.parent).toBe('nice.pd');
+    await h.run(d.removeValue('olga', 'acme', 'nice.pd'));
+    expect(h.t().values['nice.incident-response']?.parent).toBeUndefined();
+    await h.run(d.removeValue('olga', 'acme', 'nice.incident-response'));
+    expect(h.t().competencies['incident-handling']?.tags).not.toContain('nice.incident-response');
+    expect(Object.values(h.t().mappings).some((m) => m.to.id === 'nice.incident-response')).toBe(
+      false,
+    );
+
+    await h.run(d.removeDimension('olga', 'acme', 'ecsf'));
+    expect(Object.values(h.t().values).some((v) => v.dimension === 'ecsf')).toBe(false);
+    expect(h.t().dimensions.ecsf).toBeUndefined();
+    expect(Object.values(h.t().mappings).some((m) => m.from.id.startsWith('ecsf.'))).toBe(false);
+    expect(integrityErrors(h.t())).toEqual([]);
+  });
+
+  it('archives and restores competencies', async () => {
+    const h = await seeded();
+    await h.run(d.archive('tom', 'acme', 'osint'));
+    expect(h.t().competencies.osint?.archived).toBe(true);
+    await expect(h.run(d.archive('tom', 'acme', 'osint'))).rejects.toThrow('Not allowed');
+    await expect(h.run(d.grant('tom', 'acme', 'osint', 'sara', { level: 1 }))).rejects.toThrow(
+      'Not allowed',
+    );
+    await h.run(d.restore('tom', 'acme', 'osint'));
+    expect(h.t().competencies.osint?.archived).toBe(false);
+    await expect(h.run(d.restore('tom', 'acme', 'osint'))).rejects.toThrow('Not allowed');
+  });
+});
+
+describe('competency: levels', () => {
+  it('derives levels from grants and aptitude points', async () => {
+    const h = await seeded();
+    expect(defaultThresholds(3)).toEqual([10, 30, 60]);
+    await h.run(d.grant('tom', 'acme', 'networking', 'sara', { points: 15, note: 'Lab 1' }));
+    expect(levelInfo(h.s(), 'acme', 'sara', 'networking')).toMatchObject({
+      level: 1,
+      points: 15,
+      nextAt: 30,
+      locked: false,
+    });
+    await h.run(d.grant('tina', 'acme', 'networking', 'sara', { level: 3 }));
+    expect(levelOf(h.s(), 'acme', 'sara', 'networking')).toBe(3);
+    expect(standingOf(h.s(), 'acme', 'sara', 'networking').evidence).toMatchObject([
+      { kind: 'grant', by: 'tom', points: 15, note: 'Lab 1', source: 'user' },
+      { kind: 'grant', by: 'tina', level: 3 },
+    ]);
+
+    const refused = [
+      d.grant('sara', 'acme', 'networking', 'sam', { level: 1 }), // students do not review
+      d.grant('tom', 'acme', 'networking', 'tom', { level: 1 }), // not to oneself
+      d.grant('tom', 'acme', 'networking', 'eve', { level: 1 }), // not a member
+      d.grant('tom', 'acme', 'networking', 'sara', { level: 4 }), // above max level
+      d.grant('tom', 'acme', 'ghost', 'sara', { level: 1 }),
+      d.revoke('sara', 'acme', 'networking', 'sam'),
+    ];
+    for (const draft of refused) await expect(h.run(draft)).rejects.toThrow('Not allowed');
+    await expect(h.run(d.grant('tom', 'acme', 'networking', 'sara', {}))).rejects.toThrow(
+      'a grant gives a level or points',
+    );
+    await expect(
+      h.run({
+        ...d.grant('tom', 'acme', 'networking', 'sara', { points: 1 }),
+        type: 'competency.points.adjusted',
+      }),
+    ).rejects.toThrow('Not allowed');
+
+    await h.run(d.revoke('olga', 'acme', 'networking', 'sara', 'Cheated on the lab'));
+    expect(levelInfo(h.s(), 'acme', 'sara', 'networking')).toMatchObject({ level: 0, points: 0 });
+    expect(standingOf(h.s(), 'acme', 'sara', 'networking').evidence).toHaveLength(3);
+    expect(levelInfo(h.s(), 'acme', 'sara', 'ghost')).toMatchObject({ level: 0, levels: 0 });
+  });
+
+  it('locks a competency until its prerequisites are met', async () => {
+    const h = await seeded();
+    await h.run(d.grant('tom', 'acme', 'exploitation', 'sara', { level: 2 }));
+    expect(levelInfo(h.s(), 'acme', 'sara', 'exploitation')).toMatchObject({
+      level: 0,
+      earned: 2,
+      locked: true,
+      missing: [
+        { kind: 'competency', ref: 'recon', min: 1 },
+        { kind: 'competency', ref: 'linux', min: 1 },
+      ],
+    });
+    await h.run(d.grant('tom', 'acme', 'linux', 'sara', { level: 1 }));
+    await h.run(d.grant('tom', 'acme', 'recon', 'sara', { level: 1 }));
+    // recon is itself locked behind networking
+    expect(levelOf(h.s(), 'acme', 'sara', 'exploitation')).toBe(0);
+    await h.run(d.grant('tom', 'acme', 'networking', 'sara', { level: 1 }));
+    expect(levelOf(h.s(), 'acme', 'sara', 'exploitation')).toBe(2);
+    expect(
+      h
+        .s()
+        .progress(
+          { kind: 'competency', ref: 'exploitation', min: 2 },
+          { tenant: 'acme', user: 'sara' },
+        ),
+    ).toBe(2);
+  });
+});
+
+describe('competency: alignments', () => {
+  it('grants competencies when aligned content is finished, once per learner', async () => {
+    const h = await seeded();
+    await withCourse(h);
+    await h.run(d.align('tom', 'acme', course, 'web-testing', { level: 1, points: 0 }));
+    await h.run(d.align('tom', 'acme', exercise, 'recon', { level: 0, points: 12 }));
+    expect(alignmentsFor(h.s(), 'acme', course).map((a) => a.competency)).toEqual(['web-testing']);
+
+    const refused = [
+      d.align('tina', 'acme', course, 'recon', { level: 1, points: 0 }), // cannot edit the course
+      d.align('tom', 'acme', course, 'recon', { level: 9, points: 0 }), // above max level
+      d.align('tom', 'acme', course, 'ghost', { level: 1, points: 0 }),
+      {
+        ...d.align('tom', 'acme', course, 'recon', { level: 1, points: 0 }),
+        object: { kind: 'alignment', id: 'x' },
+      },
+      d.unalign('tina', 'acme', course, 'web-testing'),
+    ];
+    for (const draft of refused) await expect(h.run(draft)).rejects.toThrow('Not allowed');
+    await expect(
+      h.run(d.align('tom', 'acme', course, 'recon', { level: 0, points: 0 })),
+    ).rejects.toThrow('an alignment grants a level or points');
+
+    await h.run(c.attempt('sara', 'acme', 'x1', { flag: 'FLAG{x}' }));
+    await h.run(c.attempt('sara', 'acme', 'x1', { flag: 'FLAG{x}' }));
+    expect(standingOf(h.s(), 'acme', 'sara', 'recon').points).toBe(12);
+    await h.run(c.completeLesson('sara', 'acme', 'web-101', 'l1'));
+    expect(levelOf(h.s(), 'acme', 'sara', 'web-testing')).toBe(1);
+
+    const grants = h.derived('competency.granted');
+    expect(grants.map((e) => [e.object.id, e.actor, e.payload])).toEqual([
+      ['recon', 'sara', { user: 'sara', level: 0, points: 12, evidence: exercise }],
+      ['web-testing', 'sara', { user: 'sara', level: 1, points: 0, evidence: course }],
+    ]);
+    expect(standingOf(h.s(), 'acme', 'sara', 'web-testing').evidence[0]).toMatchObject({
+      source: 'rule',
+      object: course,
+    });
+    expect(h.runtime.explain(grants[1]!.id).map((e) => e.type)).toContain(
+      'catalog.course.completed',
+    );
+
+    // Archived competencies are skipped; removed alignments stop granting.
+    await h.run(d.archive('tom', 'acme', 'web-testing'));
+    expect(alignmentsFor(h.s(), 'acme', course)).toEqual([]);
+    await h.run(d.unalign('olga', 'acme', exercise, 'recon'));
+    expect(h.t().alignments).not.toHaveProperty('exercise:x1:recon');
+  });
+
+  it('lets content require a competency level', async () => {
+    const h = await seeded();
+    await withCourse(h);
+    await h.run(
+      c.updateCourse('tom', 'acme', 'web-101', {
+        title: 'Web',
+        requires: { kind: 'competency', ref: 'networking', min: 2 },
+      }),
+    );
+    await expect(h.run(c.attempt('sara', 'acme', 'x1', { flag: 'FLAG{x}' }))).rejects.toThrow(
+      'Not allowed',
+    );
+    await h.run(d.grant('tom', 'acme', 'networking', 'sara', { points: 30 }));
+    await h.run(c.attempt('sara', 'acme', 'x1', { flag: 'FLAG{x}' }));
+    expect(h.runtime.log().at(-1)?.status).toBe('applied');
+  });
+
+  it('answers the rule queries', async () => {
+    const h = await seeded();
+    await h.run(d.grant('tom', 'acme', 'networking', 'sara', { level: 2 }));
+    await h.run(d.grant('tom', 'acme', 'linux', 'sara', { level: 1 }));
+    const q = (name: string, args: Record<string, unknown>) =>
+      h.runtime.rules.query(name, h.s(), args);
+    expect(q('competency.level', { tenant: 'acme', user: 'sara', competency: 'networking' })).toBe(
+      2,
+    );
+    expect(q('competency.count', { tenant: 'acme', user: 'sara' })).toBe(2);
+    expect(q('competency.count', { tenant: 'acme', user: 'sara', min: 2 })).toBe(1);
+  });
+});
