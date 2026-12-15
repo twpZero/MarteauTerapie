@@ -1,4 +1,4 @@
-import type { DomainEvent } from '@/core';
+import type { DomainEvent, ObjectRef } from '@/core';
 import { catalogOf } from '@/modules/catalog';
 import { tenantOf as competenciesOf } from '@/modules/competency';
 import { tenantFeedback } from '@/modules/feedback';
@@ -21,23 +21,25 @@ const DESCRIBED = [
   'feedback.course.rated',
   'feedback.request.closed',
   'competency.points.adjusted',
+  'gamification.reward.granted',
 ] as const;
 type Described = (typeof DESCRIBED)[number];
 const described = (type: string): type is Described => DESCRIBED.includes(type as Described);
 
-/** One line per event for award explanations ("Sara completed the course “Web”"). */
-export function useDescribeEvent(): (e: DomainEvent) => string {
-  const { t } = useI18n();
+/** Name of anything an event can be about (a course, a badge, a feedback request...). */
+export function useNameOf(): (
+  object: ObjectRef,
+  payload?: unknown,
+) => { name: string; step?: string } {
   const { tenantId } = useOrg();
-  const person = useDisplayNames();
-  const names = useRuntimeState((r) => {
+  return useRuntimeState((r) => {
     const cat = catalogOf(r.state);
     const skills = competenciesOf(r.state, tenantId).competencies;
     const rec = tenantRecognition(r.state, tenantId);
     const requests = tenantFeedback(r.state, tenantId).requests;
-    return (e: DomainEvent): { name: string; step?: string } => {
-      const id = e.object.id;
-      switch (e.object.kind) {
+    return (object: ObjectRef, payload?: unknown): { name: string; step?: string } => {
+      const id = object.id;
+      switch (object.kind) {
         case 'course':
           return { name: cat.courses[id]?.title ?? id };
         case 'lesson':
@@ -53,7 +55,7 @@ export function useDescribeEvent(): (e: DomainEvent) => string {
         case 'badge':
           return { name: rec.badges[id]?.name ?? id };
         case 'track': {
-          const step = Number((e.payload as { step?: number }).step);
+          const step = Number((payload as { step?: number } | undefined)?.step);
           return { name: rec.tracks[id]?.name ?? id, step: rec.tracks[id]?.steps[step - 1]?.name };
         }
         default:
@@ -61,11 +63,22 @@ export function useDescribeEvent(): (e: DomainEvent) => string {
       }
     };
   });
+}
+
+/** One line per event for award explanations ("Sara completed the course “Web”"). */
+export function useDescribeEvent(): (e: DomainEvent) => string {
+  const { t } = useI18n();
+  const person = useDisplayNames();
+  const nameOf = useNameOf();
   return (e) => {
     if (!described(e.type)) return t('ev.other', { actor: person(e.actor), type: e.type });
-    const { name, step } = names(e);
+    const { name, step } = nameOf(e.object, e.payload);
     const userId = String((e.payload as { user?: string }).user ?? e.actor);
     const user = person(userId);
+    if (e.type === 'gamification.reward.granted') {
+      const p = e.payload as { xp?: number; coins?: number };
+      return t('ev.gamification.reward.granted', { user, xp: p.xp ?? 0, coins: p.coins ?? 0 });
+    }
     if (e.type === 'recognition.badge.awarded' && userId !== e.actor && !e.context.rule)
       return t('ev.recognition.badge.given', { actor: person(e.actor), user, name });
     return t(`ev.${e.type}`, { actor: person(e.actor), user, name, step: step ?? '' });

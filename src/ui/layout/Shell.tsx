@@ -1,6 +1,7 @@
 import { NavLink, Outlet } from 'react-router-dom';
 import { useI18n } from '../i18n/I18nProvider';
 import type { Locale } from '../i18n/messages';
+import { GameChip } from '../gamification/GameChip';
 import { usePageViews } from '../runtime/usePageViews';
 import { Onboarding } from '../session/Onboarding';
 import { useSession } from '../session/SessionProvider';
@@ -36,6 +37,7 @@ export function Shell() {
           </nav>
         )}
         <div className="shell__controls">
+          {user && tenant && <GameChip tenantId={tenant.id} userId={user.id} />}
           {myTenants.length > 1 && (
             <label>
               <span className="visually-hidden">{t('nav.organisationSwitch')}</span>
