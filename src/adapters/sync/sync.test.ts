@@ -17,11 +17,15 @@ import {
   type ConnectionFactory,
 } from '.';
 
+/** Like the IndexedDB settings: a value is readable once it has been written. */
 function settings() {
   const map = new Map<string, unknown>();
   return {
     get: <T>(k: string) => map.get(k) as T | undefined,
-    set: async (k: string, v: unknown) => void map.set(k, v),
+    set: async (k: string, v: unknown) => {
+      await new Promise((r) => setTimeout(r, 0));
+      map.set(k, v);
+    },
   };
 }
 
@@ -195,5 +199,12 @@ describe('sync manager', () => {
     expect(b.sync.status('acme').link).toBe('live');
     a.sync.stop();
     b.sync.stop();
+  });
+
+  it('keeps every key when organisations are enabled together', async () => {
+    const a = await device(memoryConnections(), 'a');
+    const keys = await Promise.all([a.sync.enable('acme'), a.sync.enable('globex')]);
+    expect([a.sync.keyFor('acme'), a.sync.keyFor('globex')]).toEqual(keys);
+    a.sync.stop();
   });
 });

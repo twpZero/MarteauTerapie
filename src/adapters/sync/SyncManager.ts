@@ -49,9 +49,12 @@ export class SyncManager {
   private readonly listeners = new Set<() => void>();
   private readonly snapshots = new Map<string, TenantSync>();
   private presence: Omit<PresenceState, 'device'> = {};
+  /** Kept here as well: settings only show a value once it is written to disk. */
+  private orgKeys: Record<string, string>;
   readonly device: string;
 
   constructor(private readonly opts: SyncManagerOptions) {
+    this.orgKeys = opts.settings.get<Record<string, string>>(KEYS) ?? {};
     this.device = opts.settings.get<string>(DEVICE) ?? crypto.randomUUID();
     if (!opts.settings.get<string>(DEVICE)) void opts.settings.set(DEVICE, this.device);
   }
@@ -79,7 +82,8 @@ export class SyncManager {
     const raw = key ?? current ?? (await exportSymmetricKey(await generateSymmetricKey(tenant)));
     if (current !== raw) {
       if (current) this.close(tenant);
-      await this.opts.settings.set(KEYS, { ...this.keys(), [tenant]: raw });
+      this.orgKeys = { ...this.orgKeys, [tenant]: raw };
+      await this.opts.settings.set(KEYS, this.orgKeys);
     }
     await this.connect(tenant);
     return raw;
@@ -125,7 +129,7 @@ export class SyncManager {
   }
 
   private keys(): Record<string, string> {
-    return this.opts.settings.get<Record<string, string>>(KEYS) ?? {};
+    return this.orgKeys;
   }
 
   private state(): PresenceState {
