@@ -15,10 +15,10 @@ export default tseslint.config(
     settings: {
       'import/resolver': { typescript: true },
       'boundaries/elements': [
-        { type: 'core', pattern: 'src/core/*' },
+        { type: 'core', pattern: 'src/core' },
         { type: 'module', pattern: 'src/modules/*', capture: ['name'] },
-        { type: 'ui', pattern: 'src/ui/*' },
-        { type: 'app', pattern: 'src/app/*' },
+        { type: 'ui', pattern: 'src/ui' },
+        { type: 'app', pattern: 'src/app' },
       ],
     },
     rules: {
@@ -58,7 +58,11 @@ export default tseslint.config(
     rules: {
       'no-restricted-imports': [
         'error',
-        { patterns: [{ group: ['react', 'react-*', 'react/*'], message: 'core must stay framework free' }] },
+        {
+          patterns: [
+            { group: ['react', 'react-*', 'react/*'], message: 'core must stay framework free' },
+          ],
+        },
       ],
     },
   },
