@@ -125,6 +125,7 @@ Evaluated against projections; cycles are rejected when content is saved.
 | keyring      | device box keys, the staff key and learners' keys for private records                                        |
 | classroom    | live sessions, attendance, rubrics and evaluations, the organisation's video server                          |
 | stats        | learning activity per learner, and statistics by course, group, learner and organisation (read-only)         |
+| trainers     | trainer programme: teaching skills and stars, micro-badges, grades, ranks, logbook, plan, seasons            |
 
 Each module exports a `ModuleDefinition`: event types (with schemas), commands,
 projections, default rules, and seed data. The app registers modules at startup; nothing
@@ -327,6 +328,10 @@ in core knows a module exists.
   and the learner concerned only. See [ADR 8](adr/0008-private-records-and-live-sessions.md).
   A group's stats viewers also receive its learners' keys (M12,
   [ADR 9](adr/0009-statistics-and-stats-viewers.md)).
+- **Coaching records (M13):** a trainer's logbook, observations, assessments and plan are
+  sealed with a coaching key of their own, held by the trainer, their coaches and the
+  managers of the programme, and never escrowed. See
+  [ADR 10](adr/0010-trainer-programme.md).
 - **Honest limit of v1:** without a server, anyone holding the organisation key can read
   its other data, and data syncs only while a peer that has it is online. Signatures still
   prevent forgery. Fine for a pilot; a relay plus group keys and key rotation close the
@@ -442,6 +447,26 @@ See [ADR 9](adr/0009-statistics-and-stats-viewers.md).
 - Pages: Statistics (key figures, daily activity, groups, courses, learners who need
   attention), a group (completion matrix, sessions), a course (where learners stop,
   exercises, learners) and a learner. Every table exports to CSV.
+
+## Trainer programme (M13)
+
+See [ADR 10](adr/0010-trainer-programme.md).
+
+- `modules/trainers`: the framework is one signed bundle (stars, sixteen skills with a
+  sentence per star, 48 micro-badges, grades and the star profile each asks for, rank
+  themes, achievements), imported with `trainers.framework.imported`. The cyber trainer
+  framework ships in French and English (`seed/`).
+- Public in the organisation: enrolment and coaches, the profile (rank shown by choice),
+  micro-badges, achievements, grades and seasons. Sealed with the trainer's coaching key:
+  the weekly logbook, observed sessions, assessments and the plan.
+- Stars are derived: three observed sessions at a level, by someone other than the
+  trainer, two audiences from three stars; an assessment sets a baseline. Grades are
+  awarded by a manager at an exam, and the page shows which checks are met.
+- Micro-badges are claimed by the trainer (automatic ones), or confirmed by a peer or a
+  coach as the badge asks. No rule depends on sealed data, and no page ranks people.
+- Pages: Trainers (team, seasons, recent wins, enrolment), a trainer (rank ring with a PNG
+  download, grade, stars, micro-badges, achievements, logbook, plan race) and the
+  framework.
 
 ## Path to a backend (no domain refactor)
 
