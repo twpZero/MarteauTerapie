@@ -77,6 +77,7 @@ export class Runtime {
     module.projections?.forEach((p) => this.projections.register(p));
     Object.entries(module.queries ?? {}).forEach(([n, q]) => this.rules.addQuery(n, q));
     module.rules?.forEach((r) => this.rules.addRule(r));
+    module.ruleSources?.forEach((source) => this.rules.addSource(source));
     module.guards?.forEach((g) => this.guards.push(g));
     Object.entries(module.progress ?? {}).forEach(([k, fn]) =>
       this.projections.registerProgress(k, fn),

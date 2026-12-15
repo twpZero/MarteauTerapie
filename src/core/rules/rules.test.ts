@@ -147,4 +147,14 @@ describe('RulesEngine', () => {
     expect(engine.evaluate(event, state)).toHaveLength(0);
     expect(engine.evaluate({ ...event, id: 'e6' }, state)[0]?.drafts).toHaveLength(2);
   });
+
+  it('reads extra rules from state', () => {
+    const engine = new RulesEngine();
+    let stored: Rule[] = [];
+    engine.addSource(() => stored);
+    expect(engine.evaluate(event, state)).toHaveLength(0);
+    stored = [{ ...rule, id: 'tenant:t:custom' }];
+    expect(engine.active(state).map((r) => r.id)).toEqual(['tenant:t:custom']);
+    expect(engine.evaluate(event, state)[0]?.drafts[0]?.context.rule).toBe('tenant:t:custom');
+  });
 });

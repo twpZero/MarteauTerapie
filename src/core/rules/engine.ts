@@ -8,6 +8,12 @@ import type { ConditionLeaf, EmitSpec, Rule } from './types';
 /** Named query over projections, usable in rule conditions. */
 export type Query = (state: StateView, args: Record<string, unknown>) => unknown;
 
+/**
+ * Rules that live in state (authored as events, e.g. by an organisation), read at each
+ * evaluation. Replay stays deterministic: a rule applies from the event that defined it.
+ */
+export type RuleSource = (state: StateView) => readonly Rule[];
+
 export interface RuleOutput {
   rule: Rule;
   drafts: EventDraft[];
@@ -16,6 +22,7 @@ export interface RuleOutput {
 export class RulesEngine {
   private readonly rules = new Map<string, Rule>();
   private readonly queries = new Map<string, Query>();
+  private readonly sources: RuleSource[] = [];
   private fired = new Set<string>();
 
   addRule(rule: Rule): void {
@@ -29,6 +36,15 @@ export class RulesEngine {
   addQuery(name: string, query: Query): void {
     if (this.queries.has(name)) throw new Error(`Query already registered: ${name}`);
     this.queries.set(name, query);
+  }
+
+  addSource(source: RuleSource): void {
+    this.sources.push(source);
+  }
+
+  /** Static rules, then rules read from state. */
+  active(state: StateView): Rule[] {
+    return [...this.rules.values(), ...this.sources.flatMap((source) => source(state))];
   }
 
   /** Run a named query (undefined when unknown). */
@@ -68,7 +84,7 @@ export class RulesEngine {
   /** Run all matching rules for an event. Deterministic for a given state. */
   evaluate(event: DomainEvent, state: StateView): RuleOutput[] {
     const outputs: RuleOutput[] = [];
-    for (const rule of this.rules.values()) {
+    for (const rule of this.active(state)) {
       if (rule.enabled === false || !matches(rule.when, event)) continue;
       const drafts = this.items(rule, event, state).flatMap((scope) => {
         const key = `${rule.id}|${rule.onceKey ? resolveTemplates(rule.onceKey, scope) : event.id}${

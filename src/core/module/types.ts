@@ -1,6 +1,6 @@
 import type { DomainEvent } from '../events/types';
 import type { AnyProjection, ProgressFn, StateView } from '../projection/types';
-import type { Query } from '../rules/engine';
+import type { Query, RuleSource } from '../rules/engine';
 import type { Rule } from '../rules/types';
 
 export interface EventTypeDefinition {
@@ -29,6 +29,8 @@ export interface ModuleDefinition {
   projections?: AnyProjection[];
   queries?: Record<string, Query>;
   rules?: Rule[];
+  /** Rules defined in state, e.g. written by an organisation in a rules editor. */
+  ruleSources?: RuleSource[];
   guards?: Guard[];
   /** Requirement kinds this module can answer for unlocks ("completed", "badge"...). */
   progress?: Record<string, ProgressFn>;
