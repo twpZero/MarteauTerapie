@@ -47,7 +47,7 @@ export interface DomainEvent<P = unknown> {
   hlc: string;
   /** Ed25519 signature (base64url) over the canonical event without `sig` */
   sig?: string;
-  /** Public key id of the signer */
+  /** Signer's Ed25519 public key (base64url): events are self-certifying */
   signer?: string;
 }
 

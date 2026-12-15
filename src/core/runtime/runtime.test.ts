@@ -131,22 +131,60 @@ describe('Runtime', () => {
     expect(demo(runtime).badges.mallory).toBeUndefined();
   });
 
-  it('signs events and drops those with bad signatures', async () => {
+  it('signs events and drops those with bad or missing signatures', async () => {
     const alice = await generateSigningIdentity();
-    const keys = new Map([[alice.keyId, alice.publicKey]]);
-    const verify = async (e: DomainEvent) =>
-      e.signer ? verifyEvent(e, keys.get(e.signer) ?? '') : false;
-    const { runtime, store } = makeRuntime({ signer: alice, verify });
+    const { runtime, store } = makeRuntime({
+      signerFor: (actor) => (actor === 'alice' ? alice : undefined),
+      requireSignatures: true,
+    });
     await runtime.start();
     const signed = await runtime.dispatch(lesson('alice', 'l1'));
-    expect(await verifyEvent(signed, alice.publicKey)).toBe(true);
+    expect(signed.signer).toBe(alice.publicKey);
+    expect(await verifyEvent(signed)).toBe(true);
+    await expect(runtime.dispatch(lesson('bob', 'l1'))).rejects.toThrow('No signing key');
 
-    await store.append([{ ...signed, id: 'tampered', hlc: signed.hlc + 'z', actor: 'mallory' }]);
-    await new Promise((r) => setTimeout(r, 0));
+    const { sig: _sig, ...unsigned } = signed;
+    await store.append([
+      { ...signed, id: 'tampered', hlc: signed.hlc + 'z', actor: 'mallory' },
+      { ...unsigned, id: 'unsigned', hlc: signed.hlc + 'y' },
+    ]);
     await runtime.rebuild();
-    const tampered = runtime.log().find((e) => e.event.id === 'tampered');
-    expect(tampered?.status).toBe('invalid-signature');
+    const status = (id: string) => runtime.log().find((e) => e.event.id === id)?.status;
+    expect(status('tampered')).toBe('invalid-signature');
+    expect(status('unsigned')).toBe('invalid-signature');
     expect(demo(runtime).completed.mallory).toBeUndefined();
+  });
+
+  it('uses a custom verifier when given', async () => {
+    const { runtime, store } = makeRuntime({ verify: async (e) => e.actor !== 'mallory' });
+    await runtime.start();
+    await store.append([
+      { ...(await runtime.dispatch(lesson('alice', 'l1'))), id: 'x', actor: 'mallory' },
+    ]);
+    await runtime.rebuild();
+    expect(runtime.log().find((e) => e.event.id === 'x')?.status).toBe('invalid-signature');
+  });
+
+  it('applies module guards to every authored event', async () => {
+    const guarded = defineModule({
+      id: 'guard',
+      eventTypes: {},
+      guards: [(e) => (e.actor === 'banned' ? 'banned users cannot act' : undefined)],
+    });
+    const { runtime, store } = makeRuntime();
+    runtime.use(guarded);
+    await runtime.start();
+    await expect(runtime.dispatch(lesson('banned', 'l1'))).rejects.toThrow(
+      'banned users cannot act',
+    );
+    await runtime.dispatch(lesson('alice', 'l1'));
+    const [event] = await store.all();
+    await store.append([{ ...event!, id: 'remote', actor: 'banned', hlc: event!.hlc + 'x' }]);
+    await runtime.rebuild();
+    expect(runtime.log().find((e) => e.event.id === 'remote')).toMatchObject({
+      status: 'rejected',
+      reason: 'banned users cannot act',
+    });
   });
 
   it('merges late remote events in the shared order', async () => {

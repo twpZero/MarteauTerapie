@@ -27,13 +27,21 @@ export async function signEvent(
   event: DomainEvent,
   identity: SigningIdentity,
 ): Promise<DomainEvent> {
-  const unsigned = { ...event, signer: identity.keyId };
+  const unsigned = { ...event, signer: identity.publicKey };
   const sig = await crypto.subtle.sign(ALGO, identity.privateKey, signedBytes(unsigned));
   return { ...unsigned, sig: toBase64Url(new Uint8Array(sig)) };
 }
 
-export async function verifyEvent(event: DomainEvent, publicKey: string): Promise<boolean> {
-  if (!event.sig) return false;
+/**
+ * Checks the signature against `publicKey`, by default the key the event names as signer.
+ * This proves integrity only: whether that key belongs to `event.actor` is checked by the
+ * identity module's guard, in history order.
+ */
+export async function verifyEvent(
+  event: DomainEvent,
+  publicKey: string | undefined = event.signer,
+): Promise<boolean> {
+  if (!event.sig || !publicKey) return false;
   try {
     const key = await crypto.subtle.importKey('raw', fromBase64Url(publicKey), ALGO, false, [
       'verify',

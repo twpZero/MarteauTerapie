@@ -16,6 +16,12 @@ export interface EventTypeDefinition {
   authorize?: (event: DomainEvent, state: StateView) => boolean;
 }
 
+/**
+ * Check applied to every authored event of every type, before type-level `authorize`.
+ * Returns a rejection reason, or undefined to let the event through.
+ */
+export type Guard = (event: DomainEvent, state: StateView) => string | undefined;
+
 /** Everything a feature brings. Core never imports modules; the app registers them. */
 export interface ModuleDefinition {
   id: string;
@@ -23,6 +29,7 @@ export interface ModuleDefinition {
   projections?: AnyProjection[];
   queries?: Record<string, Query>;
   rules?: Rule[];
+  guards?: Guard[];
 }
 
 export function defineModule(m: ModuleDefinition): ModuleDefinition {

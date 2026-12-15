@@ -42,7 +42,8 @@ describe('event signatures', () => {
   it('verifies an untouched event and rejects tampering', async () => {
     const id = await generateSigningIdentity();
     const signed = await signEvent(event, id);
-    expect(signed.signer).toBe(id.keyId);
+    expect(signed.signer).toBe(id.publicKey);
+    expect(await verifyEvent(signed)).toBe(true);
     expect(await verifyEvent(signed, id.publicKey)).toBe(true);
     expect(await verifyEvent({ ...signed, payload: { score: 2 } }, id.publicKey)).toBe(false);
   });
@@ -52,6 +53,7 @@ describe('event signatures', () => {
     const b = await generateSigningIdentity();
     const signed = await signEvent(event, a);
     expect(await verifyEvent(event, a.publicKey)).toBe(false);
+    expect(await verifyEvent({ ...event, sig: 'x' })).toBe(false);
     expect(await verifyEvent(signed, b.publicKey)).toBe(false);
     expect(await verifyEvent(signed, 'not-a-key')).toBe(false);
   });

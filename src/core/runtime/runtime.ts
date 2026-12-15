@@ -2,8 +2,8 @@ import { ulid } from 'ulid';
 import { HybridClock } from '../events/hlc';
 import { compareEvents } from '../events/order';
 import type { DomainEvent, EventDraft } from '../events/types';
-import { signEvent, type SigningIdentity } from '../crypto/signing';
-import type { EventTypeDefinition, ModuleDefinition } from '../module/types';
+import { signEvent, verifyEvent, type SigningIdentity } from '../crypto/signing';
+import type { EventTypeDefinition, Guard, ModuleDefinition } from '../module/types';
 import { ProjectionEngine, replay } from '../projection/engine';
 import type { StateView } from '../projection/types';
 import { RulesEngine } from '../rules/engine';
@@ -24,8 +24,11 @@ export interface RuntimeOptions {
   store: EventStore;
   /** Device/node id used by the hybrid clock. */
   node: string;
-  signer?: SigningIdentity;
-  /** Signature check for events (e.g. lookup of the signer's public key). */
+  /** Key used to sign events authored by `actor` on this device. */
+  signerFor?: (actor: string) => SigningIdentity | undefined;
+  /** Reject authored events that are unsigned or whose signature does not verify. */
+  requireSignatures?: boolean;
+  /** Override the signature check (defaults to verifying against `event.signer`). */
   verify?: (event: DomainEvent) => Promise<boolean>;
   now?: () => number;
   newId?: () => string;
@@ -46,6 +49,7 @@ export class Runtime {
   readonly rules = new RulesEngine();
   private readonly types = new Map<string, EventTypeDefinition>();
   private readonly modules = new Map<string, ModuleDefinition>();
+  private readonly guards: Guard[] = [];
   private readonly clock: HybridClock;
   private readonly verified = new Map<string, boolean>();
   private readonly listeners = new Set<Listener>();
@@ -69,6 +73,7 @@ export class Runtime {
     module.projections?.forEach((p) => this.projections.register(p));
     Object.entries(module.queries ?? {}).forEach(([n, q]) => this.rules.addQuery(n, q));
     module.rules?.forEach((r) => this.rules.addRule(r));
+    module.guards?.forEach((g) => this.guards.push(g));
     return this;
   }
 
@@ -99,10 +104,13 @@ export class Runtime {
     if (errors.length) throw new DispatchError(`Invalid ${draft.type}: ${errors.join('; ')}`);
 
     let event = this.materialize(draft, def) as DomainEvent<P>;
-    if (def.authorize && !def.authorize(event, this.state)) {
-      throw new DispatchError(`Not allowed: ${draft.actor} cannot emit ${draft.type}`);
+    const signer = this.opts.signerFor?.(draft.actor);
+    if (signer) event = (await signEvent(event, signer)) as DomainEvent<P>;
+    else if (this.opts.requireSignatures) {
+      throw new DispatchError(`No signing key for ${draft.actor} on this device`);
     }
-    if (this.opts.signer) event = (await signEvent(event, this.opts.signer)) as DomainEvent<P>;
+    const denied = this.deny(event, def);
+    if (denied) throw new DispatchError(`Not allowed: ${denied}`);
     this.verified.set(event.id, true);
     // The store notifies us; processing happens through ingest().
     await this.opts.store.append([event]);
@@ -184,8 +192,9 @@ export class Runtime {
       // Rule outputs are never accepted from the wire: they are re-derived locally.
       return this.record(entry('rejected', 'rule events cannot be authored'));
     }
-    if (!derived && def.authorize && !def.authorize(event, this.state)) {
-      return this.record(entry('rejected', 'not authorized at this point in history'));
+    if (!derived) {
+      const denied = this.deny(event, def);
+      if (denied) return this.record(entry('rejected', denied));
     }
 
     this.projections.apply(event);
@@ -200,6 +209,18 @@ export class Runtime {
       });
     }
     return out;
+  }
+
+  /** Guards, then the type's own authorization. Returns a reason when refused. */
+  private deny(event: DomainEvent, def: EventTypeDefinition): string | undefined {
+    for (const guard of this.guards) {
+      const reason = guard(event, this.state);
+      if (reason) return reason;
+    }
+    if (def.authorize && !def.authorize(event, this.state)) {
+      return `${event.actor} cannot emit ${event.type} at this point in history`;
+    }
+    return undefined;
   }
 
   private record(entry: LogEntry): LogEntry[] {
@@ -240,12 +261,13 @@ export class Runtime {
   }
 
   private async verifyAll(events: DomainEvent[]): Promise<void> {
-    const verify = this.opts.verify;
-    if (!verify) return;
+    const { verify, requireSignatures } = this.opts;
+    if (!verify && !requireSignatures) return;
+    const check = verify ?? ((e: DomainEvent) => verifyEvent(e));
     await Promise.all(
       events
         .filter((e) => !this.verified.has(e.id))
-        .map(async (e) => this.verified.set(e.id, await verify(e))),
+        .map(async (e) => this.verified.set(e.id, await check(e))),
     );
   }
 
