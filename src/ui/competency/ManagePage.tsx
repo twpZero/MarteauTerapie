@@ -63,11 +63,11 @@ function Frameworks() {
           const imported = framework.frameworks[f.id];
           const needs = (f.requires ?? []).filter((r) => !framework.frameworks[r]);
           return (
-            <li key={f.id} className="row">
-              <span>
+            <li key={f.id} className="row framework">
+              <div>
                 <strong>{f.name}</strong> <span className="muted">{f.version}</span>
-                {f.note && <span className="hint">{f.note}</span>}
-              </span>
+                {f.note && <p className="hint">{f.note}</p>}
+              </div>
               <span className="inline">
                 {imported && <span className="tag">{t('manage.imported')}</span>}
                 {needs.length > 0 ? (

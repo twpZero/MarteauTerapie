@@ -470,3 +470,16 @@ progress {
 select[multiple] {
   min-width: 16rem;
 }
+.framework {
+  flex-wrap: nowrap;
+  align-items: flex-start;
+}
+.framework > div {
+  flex: 1;
+}
+.framework p {
+  margin: 0.25rem 0 0;
+}
+.framework .inline {
+  flex-shrink: 0;
+}
