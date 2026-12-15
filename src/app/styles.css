@@ -972,6 +972,7 @@ input.narrow {
 .meter-cell {
   display: inline-flex;
   align-items: center;
+  vertical-align: top;
   gap: 0.5rem;
   font-variant-numeric: tabular-nums;
 }
@@ -1071,11 +1072,13 @@ input.narrow {
 }
 .funnel__track {
   height: 16px;
+  border-radius: 4px;
+  background: color-mix(in srgb, var(--accent) 12%, transparent);
 }
 .funnel__bar {
   display: block;
   height: 100%;
-  border-radius: 0 4px 4px 0;
+  border-radius: 4px;
   background: var(--accent);
 }
 .funnel__value {

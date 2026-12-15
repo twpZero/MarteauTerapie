@@ -156,11 +156,14 @@ describe('stats: scope', () => {
     expect(adam).toEqual({ all: false, groups: ['blue'], courses: [] });
     expect(coursesInScope(h.s(), 'acme', adam)).toEqual(['web-101']);
     expect(learnersInScope(h.s(), 'acme', adam)).toEqual(['sam', 'sara']);
-    // Adam, now a student who may take the course, is not one of the group's learners
+    // Adam, a student who only follows the group, is nobody's fellow learner
     expect(courseLearnersInScope(h.s(), 'acme', 'web-101', adam)).toEqual(['sam', 'sara']);
-    expect(
-      courseLearnersInScope(h.s(), 'acme', 'web-101', statsScope(h.s(), 'acme', 'olga')),
-    ).toEqual(['adam', 'sam', 'sara']);
+    const olga = statsScope(h.s(), 'acme', 'olga');
+    expect(courseLearnersInScope(h.s(), 'acme', 'web-101', olga)).toEqual(['sam', 'sara']);
+    // Once he joins a group as a learner, he counts
+    await h.run(groupDrafts.create('olga', 'acme', 'red', 'Red team'));
+    await h.run(groupDrafts.addMember('olga', 'acme', 'red', 'adam'));
+    expect(courseLearnersInScope(h.s(), 'acme', 'web-101', olga)).toEqual(['adam', 'sam', 'sara']);
     expect(statsScope(h.s(), 'acme', 'sara')).toEqual({ all: false, groups: [], courses: [] });
   });
 

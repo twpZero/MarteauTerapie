@@ -98,10 +98,14 @@ export function GroupStatsPage() {
                     </th>
                     {l.courses.map((c) => (
                       <td key={c.course} className={`course-${c.status}`}>
-                        <span aria-hidden="true">
-                          {c.status === 'completed' ? '✓ ' : c.status === 'inProgress' ? '◐ ' : ''}
-                        </span>
-                        {cell(c)}
+                        {c.status === 'inProgress' ? (
+                          <Meter value={c.total ? c.done / c.total : undefined} text={cell(c)} />
+                        ) : (
+                          <>
+                            {c.status === 'completed' && <span aria-hidden="true">✓ </span>}
+                            {cell(c)}
+                          </>
+                        )}
                       </td>
                     ))}
                     <td>

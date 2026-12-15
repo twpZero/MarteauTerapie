@@ -49,10 +49,18 @@ export function statsScope(state: StateView, tenant: string, user: string): Stat
 export const hasStats = (scope: StatsScope) =>
   scope.all || scope.groups.length > 0 || scope.courses.length > 0;
 
-/** Learners of the organisation: members with the student role. */
+/**
+ * Learners of the organisation: members with the student role, except those who only
+ * follow groups as stats viewers (a tutor from a partner company, for example).
+ */
 export function learnersOfTenant(state: StateView, tenant: string): string[] {
+  const groups = Object.values(groupsState(state).groups).filter(
+    (g) => g.tenant === tenant && !g.archived,
+  );
+  const onlyViews = (u: string) =>
+    groups.some((g) => g.members[u] === 'viewer') && !groups.some((g) => g.members[u] === 'member');
   return Object.values(tenancyOf(state).tenants[tenant]?.members ?? {})
-    .filter((m) => m.roles.includes('student'))
+    .filter((m) => m.roles.includes('student') && !onlyViews(m.userId))
     .map((m) => m.userId)
     .sort();
 }
