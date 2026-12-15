@@ -1,4 +1,5 @@
 import { ulid } from 'ulid';
+import { envelopeErrors } from '../events/envelope';
 import { HybridClock } from '../events/hlc';
 import { compareEvents } from '../events/order';
 import type { DomainEvent, EventDraft } from '../events/types';
@@ -10,7 +11,8 @@ import { RulesEngine } from '../rules/engine';
 import type { Rule } from '../rules/types';
 import type { EventStore } from '../store/types';
 
-export type EventStatus = 'applied' | 'rejected' | 'unknown-type' | 'invalid-signature';
+export type EventStatus =
+  'applied' | 'rejected' | 'unknown-type' | 'invalid-signature' | 'malformed';
 
 export interface LogEntry {
   event: DomainEvent;
@@ -32,6 +34,8 @@ export interface RuntimeOptions {
   verify?: (event: DomainEvent) => Promise<boolean>;
   now?: () => number;
   newId?: () => string;
+  /** Called when processing fails unexpectedly (defaults to console.error). */
+  onError?: (error: unknown) => void;
   /** Max chain length of rule -> event -> rule. Protects against rule loops. */
   maxRuleDepth?: number;
 }
@@ -174,8 +178,10 @@ export class Runtime {
   }
 
   private process(event: DomainEvent, depth = 0): LogEntry[] {
-    const derived = event.context.source === 'rule' && depth > 0;
-    if (!derived) this.lastApplied = event;
+    // Rule outputs only exist at depth > 0; authored events come from the store.
+    const derived = depth > 0;
+    const problems = derived ? [] : envelopeErrors(event);
+    if (!derived && problems.length === 0) this.lastApplied = event;
     const def = this.types.get(event.type);
     const entry = (status: EventStatus, reason?: string): LogEntry => ({
       event,
@@ -184,6 +190,7 @@ export class Runtime {
       ...(reason ? { reason } : {}),
     });
 
+    if (problems.length) return this.record(entry('malformed', `invalid ${problems.join(', ')}`));
     if (!def) return this.record(entry('unknown-type'));
     if (!derived && this.verified.get(event.id) === false) {
       return this.record(entry('invalid-signature'));
@@ -271,8 +278,13 @@ export class Runtime {
     );
   }
 
+  /** Serializes processing. A failing task is reported and never blocks the next ones. */
   private enqueue(task: () => Promise<void>): Promise<void> {
-    this.queue = this.queue.then(task, task);
+    const run = () =>
+      task().catch((error: unknown) => {
+        (this.opts.onError ?? console.error)(error);
+      });
+    this.queue = this.queue.then(run);
     return this.queue;
   }
 

@@ -1,4 +1,12 @@
-import { canonicalize, compareEvents, decodeHlc, encodeHlc, getPath, HybridClock } from '.';
+import {
+  canonicalize,
+  compareEvents,
+  decodeHlc,
+  encodeHlc,
+  envelopeErrors,
+  getPath,
+  HybridClock,
+} from '.';
 import type { DomainEvent } from '.';
 
 describe('HybridClock', () => {
@@ -81,5 +89,36 @@ describe('getPath', () => {
     expect(getPath({ a: { b: { c: 3 } } }, 'a.b.c')).toBe(3);
     expect(getPath({ a: 1 }, 'a.b')).toBeUndefined();
     expect(getPath(null, 'a')).toBeUndefined();
+  });
+});
+
+describe('envelopeErrors', () => {
+  it('lists missing or invalid envelope fields', () => {
+    expect(envelopeErrors(null)).toEqual(['not an object']);
+    expect(envelopeErrors({ id: 'x' })).toEqual([
+      'type',
+      'actor',
+      'hlc',
+      'time',
+      'object',
+      'context',
+    ]);
+    expect(
+      envelopeErrors({
+        id: 'x',
+        type: 't',
+        actor: 'a',
+        hlc: encodeHlc({ millis: 1, counter: 0, node: 'n' }),
+        time: 't',
+        object: { kind: 'k', id: 'i' },
+        context: { tenant: 't', scope: { kind: 'tenant' } },
+      }),
+    ).toEqual([]);
+  });
+
+  it('ignores malformed remote clocks', () => {
+    const clock = new HybridClock('a', () => 5);
+    clock.receive('garbage');
+    expect(decodeHlc(clock.tick()).millis).toBe(5);
   });
 });

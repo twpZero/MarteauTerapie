@@ -4,3 +4,4 @@ export * from './order';
 export * from './canonical';
 export * from './path';
 export * from './verbs';
+export * from './envelope';

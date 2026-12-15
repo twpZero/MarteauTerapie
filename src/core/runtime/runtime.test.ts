@@ -155,6 +155,42 @@ describe('Runtime', () => {
     expect(demo(runtime).completed.mallory).toBeUndefined();
   });
 
+  it('marks malformed remote events instead of crashing', async () => {
+    const { runtime, store } = makeRuntime();
+    await runtime.start();
+    await runtime.dispatch(lesson('alice', 'l1'));
+    await store.append([{ id: 'junk', hlc: 'zzz' } as DomainEvent]);
+    await runtime.dispatch(lesson('alice', 'l2'));
+    expect(runtime.log().find((e) => e.event.id === 'junk')).toMatchObject({
+      status: 'malformed',
+    });
+    expect(demo(runtime).completed.alice).toEqual(['l1', 'l2']);
+  });
+
+  it('reports unexpected processing errors and keeps going', async () => {
+    const errors: unknown[] = [];
+    const broken = defineModule({
+      id: 'broken',
+      eventTypes: { 'broken.thing.done': { verb: 'v' } },
+      projections: [
+        {
+          name: 'broken',
+          initial: () => 0,
+          apply: (s: number, e) => {
+            if (e.type === 'broken.thing.done') throw new Error('boom');
+            return s;
+          },
+        },
+      ],
+    });
+    const { runtime } = makeRuntime({ onError: (e) => errors.push(e) });
+    runtime.use(broken);
+    await runtime.start();
+    await runtime.dispatch({ ...lesson('a', 'x'), type: 'broken.thing.done' });
+    await runtime.dispatch(lesson('alice', 'l1'));
+    expect(errors).toHaveLength(1);
+  });
+
   it('uses a custom verifier when given', async () => {
     const { runtime, store } = makeRuntime({ verify: async (e) => e.actor !== 'mallory' });
     await runtime.start();

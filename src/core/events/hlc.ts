@@ -14,6 +14,12 @@ export function encodeHlc(s: HlcState): string {
   return `${pad(s.millis, 15)}-${pad(s.counter, 6)}-${s.node}`;
 }
 
+const HLC_PATTERN = /^\d{15}-\d{6}-.+$/;
+
+export function isHlc(value: unknown): value is string {
+  return typeof value === 'string' && HLC_PATTERN.test(value);
+}
+
 export function decodeHlc(value: string): HlcState {
   const [millis, counter, ...node] = value.split('-');
   if (!millis || !counter || node.length === 0) throw new Error(`Invalid HLC: ${value}`);
@@ -43,6 +49,7 @@ export class HybridClock {
 
   /** Merge a timestamp received from another device. */
   receive(remote: string): void {
+    if (!isHlc(remote)) return; // malformed remote clocks never move ours
     const r = decodeHlc(remote);
     const wall = this.now();
     const millis = Math.max(wall, this.state.millis, r.millis);
