@@ -76,3 +76,17 @@ describe('sealed JSON', () => {
     await expect(open(sealed, other)).rejects.toThrow();
   });
 });
+
+describe('boxes', () => {
+  it('wraps a secret for one box only', async () => {
+    const { generateBoxKeyPair, unwrapWith, wrapFor } = await import('./boxes');
+    const alice = await generateBoxKeyPair();
+    const bob = await generateBoxKeyPair();
+    const secret = crypto.getRandomValues(new Uint8Array(32));
+    const wrapped = await wrapFor(alice.publicKey, secret);
+    expect(await unwrapWith(alice, wrapped)).toEqual(secret);
+    await expect(unwrapWith(bob, wrapped)).rejects.toThrow();
+    // Each wrap uses a fresh ephemeral key
+    expect((await wrapFor(alice.publicKey, secret)).epk).not.toBe(wrapped.epk);
+  });
+});

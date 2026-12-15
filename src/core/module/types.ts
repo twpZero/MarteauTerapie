@@ -14,6 +14,13 @@ export interface EventTypeDefinition {
    * Rule-generated events are authorized by the rule, not by this check.
    */
   authorize?: (event: DomainEvent, state: StateView) => boolean;
+  /**
+   * Makes the payload private: returns the key reference (e.g. "staff", "member:sara") it
+   * is sealed with before it is stored. Devices without that key keep the event, check
+   * who wrote it, and leave it out of their state. `authorize` only sees the envelope
+   * (the payload is sealed), so it must not depend on the payload.
+   */
+  sealWith?: (payload: unknown, event: DomainEvent) => string;
 }
 
 /**

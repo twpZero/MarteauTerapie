@@ -10,9 +10,11 @@ import type { StateView } from '../projection/types';
 import { RulesEngine } from '../rules/engine';
 import type { Rule } from '../rules/types';
 import type { EventStore } from '../store/types';
+import { isSealedPayload, type PayloadVault } from './vault';
 
+/** `sealed`: a private event this device has no key for; kept, but not in its state. */
 export type EventStatus =
-  'applied' | 'rejected' | 'unknown-type' | 'invalid-signature' | 'malformed';
+  'applied' | 'rejected' | 'unknown-type' | 'invalid-signature' | 'malformed' | 'sealed';
 
 export interface LogEntry {
   event: DomainEvent;
@@ -38,6 +40,8 @@ export interface RuntimeOptions {
   onError?: (error: unknown) => void;
   /** Max chain length of rule -> event -> rule. Protects against rule loops. */
   maxRuleDepth?: number;
+  /** Keys for private event types (see `sealWith`). Can also be set with `useVault`. */
+  vault?: PayloadVault;
 }
 
 export class DispatchError extends Error {}
@@ -56,6 +60,9 @@ export class Runtime {
   private readonly guards: Guard[] = [];
   private readonly clock: HybridClock;
   private readonly verified = new Map<string, boolean>();
+  /** Clear payloads of private events, kept in memory only. null: no key for it yet. */
+  private readonly opened = new Map<string, unknown>();
+  private vault: PayloadVault | undefined;
   private readonly listeners = new Set<Listener>();
   private entries: LogEntry[] = [];
   private lastApplied: DomainEvent | undefined;
@@ -64,6 +71,18 @@ export class Runtime {
 
   constructor(private readonly opts: RuntimeOptions) {
     this.clock = new HybridClock(opts.node, opts.now);
+    this.vault = opts.vault;
+  }
+
+  useVault(vault: PayloadVault): this {
+    this.vault = vault;
+    return this;
+  }
+
+  /** Tries again to open private events, e.g. once a key has reached this device. */
+  async reopen(): Promise<void> {
+    for (const [id, payload] of this.opened) if (payload === null) this.opened.delete(id);
+    await this.enqueue(() => this.rebuild());
   }
 
   get state(): StateView {
@@ -112,6 +131,14 @@ export class Runtime {
     if (errors.length) throw new DispatchError(`Invalid ${draft.type}: ${errors.join('; ')}`);
 
     let event = this.materialize(draft, def) as DomainEvent<P>;
+    if (def.sealWith) {
+      if (!this.vault) throw new DispatchError(`No keys on this device for ${draft.type}`);
+      const clear = event.payload;
+      const keyRef = def.sealWith(clear, event);
+      const sealed = await this.vault.seal(event, keyRef);
+      event = { ...event, payload: { sealed } as P };
+      this.opened.set(event.id, clear);
+    }
     const signer = this.opts.signerFor?.(draft.actor);
     if (signer) event = (await signEvent(event, signer)) as DomainEvent<P>;
     else if (this.opts.requireSignatures) {
@@ -169,6 +196,7 @@ export class Runtime {
   async rebuild(): Promise<void> {
     const events = await this.opts.store.all();
     await this.verifyAll(events);
+    await this.openAll(events);
     this.projections.reset();
     this.rules.reset();
     this.entries = [];
@@ -183,6 +211,7 @@ export class Runtime {
     const outOfOrder = this.lastApplied && compareEvents(sorted[0]!, this.lastApplied) < 0;
     if (outOfOrder) return this.rebuild();
     await this.verifyAll(sorted);
+    await this.openAll(sorted);
     this.emit(sorted.flatMap((e) => this.process(e)));
   }
 
@@ -213,14 +242,26 @@ export class Runtime {
       if (denied) return this.record(entry('rejected', denied));
     }
 
-    this.projections.apply(event);
-    const out = this.record(entry('applied'));
+    // Private events: projections and rules see the clear payload, where there is one.
+    let view = event;
+    if (!derived && def.sealWith && isSealedPayload(event.payload)) {
+      const clear = this.opened.get(event.id);
+      if (clear === undefined || clear === null) return this.record(entry('sealed'));
+      const invalid = def.validate?.(clear) ?? [];
+      if (invalid.length) return this.record(entry('rejected', `invalid ${invalid.join(', ')}`));
+      view = { ...event, payload: clear };
+    } else if (!derived && def.sealWith) {
+      return this.record(entry('rejected', 'private payload is not sealed'));
+    }
+
+    this.projections.apply(view);
+    const out = this.record({ event: view, status: 'applied', derived });
     const maxDepth = this.opts.maxRuleDepth ?? 8;
     if (depth >= maxDepth) return out;
 
-    for (const { drafts } of this.rules.evaluate(event, this.state)) {
+    for (const { drafts } of this.rules.evaluate(view, this.state)) {
       drafts.forEach((d, i) => {
-        const child = this.derive(event, d, i);
+        const child = this.derive(view, d, i);
         out.push(...this.process(child, depth + 1));
       });
     }
@@ -284,6 +325,25 @@ export class Runtime {
       events
         .filter((e) => !this.verified.has(e.id))
         .map(async (e) => this.verified.set(e.id, await check(e))),
+    );
+  }
+
+  private async openAll(events: DomainEvent[]): Promise<void> {
+    const vault = this.vault;
+    const todo = events.filter(
+      (e) =>
+        !this.opened.has(e.id) && this.types.get(e.type)?.sealWith && isSealedPayload(e.payload),
+    );
+    await Promise.all(
+      todo.map(async (e) => {
+        const { sealed } = e.payload as { sealed: Parameters<PayloadVault['open']>[1] };
+        try {
+          const clear = vault ? await vault.open(e.context.tenant, sealed) : undefined;
+          this.opened.set(e.id, clear ?? null);
+        } catch {
+          this.opened.set(e.id, null);
+        }
+      }),
     );
   }
 
