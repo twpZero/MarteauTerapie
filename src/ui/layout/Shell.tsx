@@ -1,10 +1,11 @@
-import { NavLink, Outlet } from 'react-router-dom';
+import { NavLink, Outlet, useMatch } from 'react-router-dom';
 import { useI18n } from '../i18n/I18nProvider';
 import type { Locale } from '../i18n/messages';
 import { GameChip } from '../gamification/GameChip';
 import { usePageViews } from '../runtime/usePageViews';
 import { Onboarding } from '../session/Onboarding';
 import { useSession } from '../session/SessionProvider';
+import { SyncChip } from '../sync/SyncChip';
 
 const NEW_PROFILE = '__new__';
 
@@ -12,6 +13,8 @@ export function Shell() {
   const { t, locale, setLocale } = useI18n();
   const { user, tenant, localProfiles, myTenants, switchProfile, switchTenant } = useSession();
   usePageViews();
+  // A new device pairs before it has a profile of its own.
+  const pairing = useMatch('/pair');
   return (
     <div className="shell">
       <a className="skip-link" href="#main">
@@ -35,9 +38,11 @@ export function Shell() {
             {tenant && <NavLink to="/organisation">{t('nav.organisation')}</NavLink>}
             {tenant && <NavLink to="/groups">{t('nav.groups')}</NavLink>}
             <NavLink to="/activity">{t('nav.activity')}</NavLink>
+            <NavLink to="/devices">{t('nav.devices')}</NavLink>
           </nav>
         )}
         <div className="shell__controls">
+          {user && tenant && <SyncChip tenantId={tenant.id} />}
           {user && tenant && <GameChip tenantId={tenant.id} userId={user.id} />}
           {myTenants.length > 1 && (
             <label>
@@ -79,7 +84,7 @@ export function Shell() {
         </div>
       </header>
       <main id="main" className="shell__main">
-        {user ? <Outlet /> : <Onboarding />}
+        {user || pairing ? <Outlet /> : <Onboarding />}
       </main>
     </div>
   );

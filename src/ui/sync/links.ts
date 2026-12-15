@@ -1,0 +1,37 @@
+import { sha256 } from '@/core';
+
+/** Base of the app's links, wherever it is hosted. */
+const base = () => `${window.location.origin}${window.location.pathname}`;
+
+/**
+ * Invite link. Everything after "#" stays in the browser: the organisation key is never
+ * sent to the web server, only to whoever receives the link.
+ */
+export function inviteLink(tenant: string, code: string, key: string): string {
+  const q = new URLSearchParams({ org: tenant, code, key });
+  return `${base()}#/join?${q.toString()}`;
+}
+
+/** Link that lets another device of the same person sync and ask for approval. */
+export function pairLink(user: string, nonce: string, orgs: Record<string, string>): string {
+  const q = new URLSearchParams({ user, nonce });
+  Object.entries(orgs).forEach(([tenant, key]) => q.append('org', `${tenant}~${key}`));
+  return `${base()}#/pair?${q.toString()}`;
+}
+
+export function parseOrgs(values: string[]): Record<string, string> {
+  return Object.fromEntries(
+    values
+      .map((v) => v.split('~'))
+      .filter((p): p is [string, string] => p.length === 2 && !!p[0] && !!p[1]),
+  );
+}
+
+/** Six digits both devices show, so a person can tell their new device is the one asking. */
+export async function pairingCode(publicKey: string, nonce: string): Promise<string> {
+  const hash = await sha256(`${publicKey}:${nonce}`);
+  const n = [...hash.slice(0, 8)].reduce((acc, c) => (acc * 31 + c.charCodeAt(0)) % 1_000_000, 7);
+  return String(n)
+    .padStart(6, '0')
+    .replace(/(\d{3})(\d{3})/, '$1 $2');
+}

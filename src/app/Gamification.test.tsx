@@ -60,7 +60,7 @@ describe('gamification journey', () => {
     // Sara joins and finishes the course
     await user.selectOptions(screen.getByLabelText('Profile'), 'New profile…');
     await createProfile(user, 'Sara');
-    await user.type(screen.getByLabelText('Invite code'), token);
+    await user.type(screen.getByLabelText('Invite code or link'), token);
     await user.click(screen.getByRole('button', { name: 'Join' }));
     await screen.findByTestId('my-roles');
     expect(screen.getByRole('link', { name: 'Rewards: streak of 0 days, 0 coins' })).toBeVisible();

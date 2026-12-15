@@ -15,7 +15,7 @@ async function createProfile(user: User, name: string) {
 async function join(user: User, name: string, token: string) {
   await user.selectOptions(screen.getByLabelText('Profile'), 'New profile…');
   await createProfile(user, name);
-  await user.type(screen.getByLabelText('Invite code'), token);
+  await user.type(screen.getByLabelText('Invite code or link'), token);
   await user.click(screen.getByRole('button', { name: 'Join' }));
   await screen.findByTestId('my-roles');
 }

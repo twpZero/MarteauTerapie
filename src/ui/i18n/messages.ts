@@ -140,11 +140,93 @@ export const en = {
   'home.orgName': 'Organisation name',
   'home.create': 'Create',
   'home.joinOrg': 'Join with an invite',
-  'home.inviteToken': 'Invite code',
+  'home.inviteToken': 'Invite code or link',
   'home.join': 'Join',
   'home.badInvite': 'This invite code is not valid.',
   'home.syncNote':
-    'Until live sync is enabled, invites only work between profiles on this device and its open tabs.',
+    'Paste an invite link to connect this device to the organisation. A code alone only works with profiles already on this device.',
+
+  'nav.devices': 'Devices',
+  'onboarding.otherDevice':
+    'Already use MarteauTerapie on another device? Open Devices there and add this one instead.',
+
+  'sync.title': 'Live sync',
+  'sync.chip': 'Sync: {status}',
+  'sync.devicesOnline_one': 'live, {count} other device online',
+  'sync.devicesOnline_other': 'live, {count} other devices online',
+  'sync.link.off': 'Not synced on this device',
+  'sync.link.offline': 'Offline: changes are kept and sent later',
+  'sync.link.waiting': 'Connected, waiting for another device',
+  'sync.link.live': 'Live with other devices',
+  'sync.short.off': 'off',
+  'sync.short.offline': 'offline',
+  'sync.short.waiting': 'alone',
+  'sync.short.live': 'live',
+  'sync.newDevices_one': '{count} device being set up',
+  'sync.newDevices_other': '{count} devices being set up',
+  'sync.offHelp':
+    'Turn on sync to share this organisation with other devices. Members then join with invite links.',
+  'sync.turnOn': 'Turn on sync',
+  'sync.askAdmin':
+    'This device has no key for this organisation. Ask an administrator for an invite link.',
+  'sync.online': 'Online now',
+  'sync.nobody': 'Nobody else is online. Changes reach others when one of their devices connects.',
+  'sync.howItWorks':
+    'Devices talk directly to each other. Everything is encrypted with the organisation’s key; the signaling server only sees a random room name.',
+
+  'org.copyCode': 'Copy invite code',
+  'org.inviteLinkReady': 'Or send this link:',
+  'org.copyLink': 'Copy link',
+  'org.copyLinkFor': 'Copy invite link {code}',
+  'org.inviteNeedsSync': 'Turn on sync to share invite links that work on other devices.',
+  'org.inviteLinkWarning':
+    'Invite links contain the organisation’s key. Send them privately: anyone holding one can read the organisation’s data.',
+
+  'join.title': 'Join an organisation',
+  'join.titleNamed': 'Join {name}',
+  'join.badLink': 'This invite link is incomplete. Ask for a new one.',
+  'join.waiting': 'Looking for a member’s device online…',
+  'join.receiving': 'Connected. Receiving the organisation…',
+  'join.already': 'You are already a member.',
+  'join.ready': 'The invitation is valid.',
+  'join.unusable': 'This invitation was revoked, has expired or has been used up.',
+  'join.join': 'Join',
+  'join.open': 'Open',
+  'join.help':
+    'The organisation arrives from the devices of its members, so one of them needs to be online.',
+
+  'devices.title': 'Devices',
+  'devices.intro':
+    'Each device has its own signing key. Keys never leave the device they were made on.',
+  'devices.keys_one': 'Your profile is on {count} device.',
+  'devices.keys_other': 'Your profile is on {count} devices.',
+  'devices.add': 'Add a device',
+  'devices.addHelp':
+    'Use your profile on another phone or computer. Keep this page open until you approve the new device.',
+  'devices.needsSync': 'Turn on sync in one of your organisations first.',
+  'devices.start': 'Add another device',
+  'devices.openLink': 'Open this link on the new device:',
+  'devices.linkWarning':
+    'The link contains your organisations’ keys. Only open it on your own device.',
+  'devices.waiting': 'Waiting for the new device…',
+  'devices.compare': 'A device is asking to join your profile. Check that it shows:',
+  'devices.approve': 'Approve this device',
+  'devices.signaling': 'Signaling servers',
+  'devices.signalingHelp':
+    'They help devices find each other and only see an opaque room name. Leave empty for the default. Applies after reload.',
+  'devices.signalingServers': 'Server addresses, separated by commas',
+  'devices.signalingInvalid': 'Addresses start with wss:// or ws://.',
+  'devices.signalingSaved': 'Saved. Reload the page to use them.',
+  'devices.save': 'Save',
+
+  'pair.title': 'Add this device',
+  'pair.titleNamed': 'Add this device to {name}',
+  'pair.badLink': 'This pairing link is incomplete. Start again from your other device.',
+  'pair.already': 'This profile is already on this device.',
+  'pair.help': 'Your other device asks you to approve this one. Check the code matches.',
+  'pair.code': 'Code:',
+  'pair.connecting': 'Connecting to your other device…',
+  'pair.waitingApproval': 'Waiting for approval on your other device…',
 
   'org.title': 'Organisation',
   'org.rename': 'Rename',
@@ -831,11 +913,96 @@ export const fr: Record<MessageKey, string> = {
   'home.orgName': 'Nom de l’organisation',
   'home.create': 'Créer',
   'home.joinOrg': 'Rejoindre avec une invitation',
-  'home.inviteToken': 'Code d’invitation',
+  'home.inviteToken': 'Code ou lien d’invitation',
   'home.join': 'Rejoindre',
   'home.badInvite': 'Ce code d’invitation n’est pas valide.',
   'home.syncNote':
-    'Tant que la synchronisation en direct n’est pas activée, les invitations ne fonctionnent qu’entre les profils de cet appareil et ses onglets ouverts.',
+    'Collez un lien d’invitation pour connecter cet appareil à l’organisation. Un code seul ne fonctionne qu’avec les profils déjà présents sur cet appareil.',
+
+  'nav.devices': 'Appareils',
+  'onboarding.otherDevice':
+    'Vous utilisez déjà MarteauTerapie sur un autre appareil ? Ouvrez-y Appareils et ajoutez celui-ci.',
+
+  'sync.title': 'Synchronisation en direct',
+  'sync.chip': 'Synchronisation : {status}',
+  'sync.devicesOnline_one': 'en direct, {count} autre appareil en ligne',
+  'sync.devicesOnline_other': 'en direct, {count} autres appareils en ligne',
+  'sync.link.off': 'Non synchronisée sur cet appareil',
+  'sync.link.offline': 'Hors ligne : les changements sont gardés et envoyés plus tard',
+  'sync.link.waiting': 'Connecté, en attente d’un autre appareil',
+  'sync.link.live': 'En direct avec d’autres appareils',
+  'sync.short.off': 'off',
+  'sync.short.offline': 'hors ligne',
+  'sync.short.waiting': 'seul',
+  'sync.short.live': 'direct',
+  'sync.newDevices_one': '{count} appareil en cours d’ajout',
+  'sync.newDevices_other': '{count} appareils en cours d’ajout',
+  'sync.offHelp':
+    'Activez la synchronisation pour partager cette organisation avec d’autres appareils. Les membres la rejoignent ensuite avec un lien d’invitation.',
+  'sync.turnOn': 'Activer la synchronisation',
+  'sync.askAdmin':
+    'Cet appareil n’a pas la clé de cette organisation. Demandez un lien d’invitation à un administrateur.',
+  'sync.online': 'En ligne',
+  'sync.nobody':
+    'Personne d’autre n’est en ligne. Les changements arrivent aux autres dès qu’un de leurs appareils se connecte.',
+  'sync.howItWorks':
+    'Les appareils communiquent directement. Tout est chiffré avec la clé de l’organisation ; le serveur de signalisation ne voit qu’un nom de salle aléatoire.',
+
+  'org.copyCode': 'Copier le code d’invitation',
+  'org.inviteLinkReady': 'Ou envoyez ce lien :',
+  'org.copyLink': 'Copier le lien',
+  'org.copyLinkFor': 'Copier le lien d’invitation {code}',
+  'org.inviteNeedsSync':
+    'Activez la synchronisation pour partager des liens d’invitation qui fonctionnent sur d’autres appareils.',
+  'org.inviteLinkWarning':
+    'Les liens d’invitation contiennent la clé de l’organisation. Envoyez-les en privé : quiconque en possède un peut lire les données de l’organisation.',
+
+  'join.title': 'Rejoindre une organisation',
+  'join.titleNamed': 'Rejoindre {name}',
+  'join.badLink': 'Ce lien d’invitation est incomplet. Demandez-en un nouveau.',
+  'join.waiting': 'Recherche d’un appareil membre en ligne…',
+  'join.receiving': 'Connecté. Réception de l’organisation…',
+  'join.already': 'Vous êtes déjà membre.',
+  'join.ready': 'L’invitation est valide.',
+  'join.unusable': 'Cette invitation a été révoquée, a expiré ou a été épuisée.',
+  'join.join': 'Rejoindre',
+  'join.open': 'Ouvrir',
+  'join.help':
+    'L’organisation arrive depuis les appareils de ses membres : l’un d’eux doit être en ligne.',
+
+  'devices.title': 'Appareils',
+  'devices.intro':
+    'Chaque appareil a sa propre clé de signature. Les clés ne quittent jamais l’appareil qui les a créées.',
+  'devices.keys_one': 'Votre profil est sur {count} appareil.',
+  'devices.keys_other': 'Votre profil est sur {count} appareils.',
+  'devices.add': 'Ajouter un appareil',
+  'devices.addHelp':
+    'Utilisez votre profil sur un autre téléphone ou ordinateur. Gardez cette page ouverte jusqu’à l’approbation du nouvel appareil.',
+  'devices.needsSync': 'Activez d’abord la synchronisation dans une de vos organisations.',
+  'devices.start': 'Ajouter un autre appareil',
+  'devices.openLink': 'Ouvrez ce lien sur le nouvel appareil :',
+  'devices.linkWarning':
+    'Le lien contient les clés de vos organisations. Ouvrez-le uniquement sur votre propre appareil.',
+  'devices.waiting': 'En attente du nouvel appareil…',
+  'devices.compare': 'Un appareil demande à rejoindre votre profil. Vérifiez qu’il affiche :',
+  'devices.approve': 'Approuver cet appareil',
+  'devices.signaling': 'Serveurs de signalisation',
+  'devices.signalingHelp':
+    'Ils aident les appareils à se trouver et ne voient qu’un nom de salle opaque. Laissez vide pour la valeur par défaut. S’applique après rechargement.',
+  'devices.signalingServers': 'Adresses des serveurs, séparées par des virgules',
+  'devices.signalingInvalid': 'Les adresses commencent par wss:// ou ws://.',
+  'devices.signalingSaved': 'Enregistré. Rechargez la page pour les utiliser.',
+  'devices.save': 'Enregistrer',
+
+  'pair.title': 'Ajouter cet appareil',
+  'pair.titleNamed': 'Ajouter cet appareil au profil de {name}',
+  'pair.badLink': 'Ce lien d’appairage est incomplet. Recommencez depuis votre autre appareil.',
+  'pair.already': 'Ce profil est déjà sur cet appareil.',
+  'pair.help':
+    'Votre autre appareil vous demande d’approuver celui-ci. Vérifiez que le code correspond.',
+  'pair.code': 'Code :',
+  'pair.connecting': 'Connexion à votre autre appareil…',
+  'pair.waitingApproval': 'En attente d’approbation sur votre autre appareil…',
 
   'org.title': 'Organisation',
   'org.rename': 'Renommer',

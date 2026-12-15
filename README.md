@@ -15,8 +15,9 @@ skill tree, levels from content and teachers, skill prerequisites), **M4** (badg
 level tracks, milestones, organisation rules, award explanations, unlock map), **M5**
 (feedback requests, peer, learner and teacher reviews, course ratings, aptitude points
 from feedback), **M6** (XP, coins, streaks and freezes, avatar and shop, opt-in
-leaderboard) and **M7** (cyber range labs with a practice range, a simulated terminal and
-an HTTP connector for your own range) are done. See
+leaderboard), **M7** (cyber range labs with a practice range, a simulated terminal and
+an HTTP connector for your own range) and **M8** (live, encrypted sync between devices
+with invite links and device pairing) are done. See
 [docs/roadmap.md](docs/roadmap.md).
 
 ## Getting started
@@ -27,12 +28,21 @@ npm ci
 npm run dev      # http://localhost:5173
 ```
 
-| Command            | What it does                                      |
-| ------------------ | ------------------------------------------------- |
-| `npm run check`    | typecheck, lint, format check, unit tests         |
-| `npm run coverage` | unit tests with coverage thresholds               |
-| `npm run e2e`      | Playwright functional tests against the built app |
-| `npm run build`    | production build in `dist/`                       |
+| Command             | What it does                                      |
+| ------------------- | ------------------------------------------------- |
+| `npm run check`     | typecheck, lint, format check, unit tests         |
+| `npm run coverage`  | unit tests with coverage thresholds               |
+| `npm run e2e`       | Playwright functional tests against the built app |
+| `npm run build`     | production build in `dist/`                       |
+| `npm run signaling` | local WebRTC signaling server on port 4444        |
+
+### Live sync
+
+Devices find each other through a public signaling server, which only sees an opaque
+room name. To use your own, run `npm run signaling` (or any y-webrtc signaling server)
+and build with `VITE_SIGNALING=ws://localhost:4444` (comma-separated for several).
+`VITE_STUN` sets the STUN servers; each device can also override the signaling servers
+on its Devices page.
 
 ## Documentation
 

@@ -41,7 +41,7 @@ describe('app', () => {
     // A second person on the same device joins with it
     await user.selectOptions(screen.getByLabelText('Profile'), 'New profile…');
     await createProfile(user, 'Tom');
-    await user.type(screen.getByLabelText('Invite code'), token);
+    await user.type(screen.getByLabelText('Invite code or link'), token);
     await user.click(screen.getByRole('button', { name: 'Join' }));
     expect(await screen.findByTestId('my-roles')).toHaveTextContent('Teacher');
 
@@ -77,11 +77,11 @@ describe('app', () => {
   it('lets an owner manage roles and refuses bad invite codes', async () => {
     const { user } = await renderApp();
     await createProfile(user, 'Olga');
-    await user.type(screen.getByLabelText('Invite code'), 'nope');
+    await user.type(screen.getByLabelText('Invite code or link'), 'nope');
     await user.click(screen.getByRole('button', { name: 'Join' }));
     expect(await screen.findByRole('alert')).toHaveTextContent('This invite code is not valid.');
-    await user.clear(screen.getByLabelText('Invite code'));
-    await user.type(screen.getByLabelText('Invite code'), 'org-x.inv-unknown-code');
+    await user.clear(screen.getByLabelText('Invite code or link'));
+    await user.type(screen.getByLabelText('Invite code or link'), 'org-x.inv-unknown-code');
     await user.click(screen.getByRole('button', { name: 'Join' }));
     expect(await screen.findByRole('alert')).toHaveTextContent('This invite code is not valid.');
 

@@ -25,7 +25,7 @@
                  │                              │ append(event)
  ┌───────────────┴──────────────────────────────▼─────────────────────┐
  │ core/  events · projection · rules engine · unlock graph · crypto  │
- │        store (EventStore interface) · sync (SyncTransport)         │
+ │        store (EventStore interface) · sync (SyncRoom, Replicator)  │
  └───────────────▲──────────────────────────────┬─────────────────────┘
                  │                              │
         IndexedDB (local log)      Yjs doc ⇄ WebRTC peers / tabs / (relay later)
@@ -301,12 +301,25 @@ in core knows a module exists.
 - **Encryption:** payloads are encrypted with AES-GCM using the tenant key (and later a
   per-group key for restricted content, and a per-user key for personal data, enabling
   crypto-shredding for GDPR).
-- **Sync:** `SyncTransport` interface. v1: Yjs doc containing the encrypted event set,
-  persisted in IndexedDB and synced live via BroadcastChannel (tabs) and WebRTC (peers).
-  Later: zero-knowledge relay for persistence when nobody is online and for scale.
-- **Honest limit of v1:** without a server, anyone holding the tenant key can read tenant
-  data, and data syncs only while a peer that has it is online. Signatures still prevent
-  forgery. Fine for a pilot; the relay plus group keys close the gap.
+- **Sync (M8):** see [ADR 2](adr/0002-static-hosting-encrypted-sync.md). `core/sync`
+  holds the `SyncRoom` port (a grow-only map of sealed events) and the `Replicator`,
+  which seals what this device knows for the room and appends what it receives to the
+  event store. `adapters/sync` implements rooms with Yjs over WebRTC (and an in-memory
+  version for tests), and the `SyncManager` keeps one room per organisation key, with
+  presence (who is online, pairing requests).
+- **What travels:** the organisation's events, plus the profile events (name, public
+  keys) of the people who act in it. Events are sealed with the organisation key on the
+  wire and in the room's IndexedDB copy; the local event log itself is not encrypted.
+- **What is checked:** everything received goes through the runtime like local events:
+  signature, key owner, permissions at that point in history. A peer with the key can
+  read, but cannot write in someone else's name or give itself a role.
+- **Joining and pairing:** invite links carry the key in the URL fragment; pairing links
+  let a new device ask for its own key to be added, approved on a device that already
+  holds the profile after comparing a six-digit code.
+- **Honest limit of v1:** without a server, anyone holding the organisation key can read
+  its data, and data syncs only while a peer that has it is online. Signatures still
+  prevent forgery. Fine for a pilot; a relay plus group keys and key rotation close the
+  gap.
 
 ## Cyber range (M7)
 
@@ -370,6 +383,6 @@ in-memory fakes and other platforms can bring their own.
 
 ## Path to a backend (no domain refactor)
 
-Swap adapters only: `EventStore` → server API, `SyncTransport` → relay/WebSocket,
+Swap adapters only: `EventStore` → server API, `SyncRoom` → relay/WebSocket,
 rules evaluated server-side and signed by a service key, LTI 1.3 and LRS forwarding added
 as server modules.

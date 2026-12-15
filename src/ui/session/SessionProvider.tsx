@@ -5,6 +5,7 @@ import { tenantsOf, type Tenant } from '@/modules/tenancy';
 import { newId } from '../common/ids';
 import type { RangeServices } from '../range/RangesProvider';
 import { useRuntime, useRuntimeState } from '../runtime/RuntimeProvider';
+import type { SyncService } from '../sync/SyncProvider';
 
 /** Device services the UI needs; the app wires real adapters, tests wire fakes. */
 export interface DeviceServices {
@@ -18,9 +19,11 @@ export interface DeviceServices {
     set(key: string, value: unknown): Promise<void>;
   };
   ranges: RangeServices;
+  sync: SyncService;
 }
 
 interface Session {
+  device: DeviceServices;
   /** Active local profile, if any. */
   user: UserProfile | undefined;
   /** Active organisation, if the user belongs to it. */
@@ -30,6 +33,8 @@ interface Session {
   myTenants: Tenant[];
   createProfile(displayName: string): Promise<void>;
   switchProfile(userId: string | undefined): Promise<void>;
+  /** Keep a key approved by another device of the same person, and switch to it. */
+  adoptProfile(userId: string, identity: SigningIdentity): Promise<void>;
   switchTenant(tenantId: string | undefined): Promise<void>;
 }
 
@@ -79,6 +84,15 @@ export function SessionProvider({
     [device, runtime, switchProfile],
   );
 
+  const adoptProfile = useCallback(
+    async (id: string, key: SigningIdentity) => {
+      await device.keys.save(id, key);
+      setLocalIds(device.keys.users());
+      await switchProfile(id);
+    },
+    [device, switchProfile],
+  );
+
   const switchTenant = useCallback(
     async (id: string | undefined) => {
       await device.settings.set('activeTenant', id);
@@ -88,8 +102,28 @@ export function SessionProvider({
   );
 
   const value = useMemo<Session>(
-    () => ({ user, tenant, localProfiles, myTenants, createProfile, switchProfile, switchTenant }),
-    [user, tenant, localProfiles, myTenants, createProfile, switchProfile, switchTenant],
+    () => ({
+      device,
+      user,
+      tenant,
+      localProfiles,
+      myTenants,
+      createProfile,
+      switchProfile,
+      adoptProfile,
+      switchTenant,
+    }),
+    [
+      device,
+      user,
+      tenant,
+      localProfiles,
+      myTenants,
+      createProfile,
+      switchProfile,
+      adoptProfile,
+      switchTenant,
+    ],
   );
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }

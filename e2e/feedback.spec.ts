@@ -32,7 +32,7 @@ test('a review on a skill request becomes aptitude points after a reload', async
 
   await page.getByLabel('Profile').selectOption({ label: 'New profile…' });
   await createProfile(page, 'Sara');
-  await page.getByLabel('Invite code').fill(token);
+  await page.getByLabel('Invite code or link').fill(token);
   await page.getByRole('button', { name: 'Join' }).click();
   await feedbackLink(page).click();
   await page.getByRole('link', { name: 'Ask for feedback' }).click();

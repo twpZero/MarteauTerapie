@@ -1,6 +1,7 @@
 import type { SigningIdentity } from '@/core';
 import { HttpRangeConnector, MockRangeConnector } from '@/adapters/range';
 import type { DeviceServices } from '@/ui/session/SessionProvider';
+import { localOnlySync } from '@/ui/sync/SyncProvider';
 
 /** Device services kept in memory (tests, private browsing fallback). */
 export function memoryDevice(): DeviceServices {
@@ -20,5 +21,6 @@ export function memoryDevice(): DeviceServices {
       builtin: [new MockRangeConnector({ delay: 0 })],
       connect: (config) => new HttpRangeConnector(config),
     },
+    sync: localOnlySync(),
   };
 }

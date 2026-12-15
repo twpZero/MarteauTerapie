@@ -26,7 +26,7 @@ test.describe('platform', () => {
 
     await page.getByLabel('Profile').selectOption({ label: 'New profile…' });
     await createProfile(page, 'Tom');
-    await page.getByLabel('Invite code').fill(token);
+    await page.getByLabel('Invite code or link').fill(token);
     await page.getByRole('button', { name: 'Join' }).click();
     await expect(page.getByTestId('my-roles')).toContainText('Teacher');
 

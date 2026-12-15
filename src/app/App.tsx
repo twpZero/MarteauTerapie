@@ -13,6 +13,7 @@ import { RangesProvider } from '@/ui/range/RangesProvider';
 import { RuntimeProvider } from '@/ui/runtime/RuntimeProvider';
 import { RequireOrg } from '@/ui/session/RequireOrg';
 import { SessionProvider, type DeviceServices } from '@/ui/session/SessionProvider';
+import { SyncProvider } from '@/ui/sync/SyncProvider';
 
 // Course pages pull in the Markdown renderer: load them on demand.
 const CatalogPage = lazy(() =>
@@ -67,8 +68,17 @@ const ManageGamePage = lazy(() =>
   import('@/ui/gamification/ManageGamePage').then((m) => ({ default: m.ManageGamePage })),
 );
 const LabsPage = lazy(() => import('@/ui/range/LabsPage').then((m) => ({ default: m.LabsPage })));
+const JoinPage = lazy(() => import('@/ui/sync/JoinPage').then((m) => ({ default: m.JoinPage })));
+const PairPage = lazy(() => import('@/ui/sync/PairPage').then((m) => ({ default: m.PairPage })));
+const DevicesPage = lazy(() =>
+  import('@/ui/sync/DevicesPage').then((m) => ({ default: m.DevicesPage })),
+);
 const ManagePage = lazy(() =>
   import('@/ui/competency/ManagePage').then((m) => ({ default: m.ManagePage })),
+);
+
+const lazyPage = (page: ReactNode) => (
+  <Suspense fallback={<p aria-busy="true">…</p>}>{page}</Suspense>
 );
 
 const org = (page: ReactNode) => (
@@ -87,6 +97,9 @@ const routes = [
       { path: 'organisation', element: <OrganisationPage /> },
       { path: 'groups', element: <GroupsPage /> },
       { path: 'activity', element: <ActivityLog /> },
+      { path: 'join', element: lazyPage(<JoinPage />) },
+      { path: 'pair', element: lazyPage(<PairPage />) },
+      { path: 'devices', element: lazyPage(<DevicesPage />) },
       { path: 'catalog', element: org(<CatalogPage />) },
       { path: 'courses/:courseId', element: org(<CoursePage />) },
       { path: 'courses/:courseId/edit', element: org(<CourseEditor />) },
@@ -123,9 +136,11 @@ export function App({ runtime, device, locale }: AppProps) {
     <I18nProvider {...(locale ? { initial: locale } : {})}>
       <RuntimeProvider runtime={runtime}>
         <SessionProvider device={device}>
-          <RangesProvider services={device.ranges}>
-            <RouterProvider router={router} />
-          </RangesProvider>
+          <SyncProvider service={device.sync}>
+            <RangesProvider services={device.ranges}>
+              <RouterProvider router={router} />
+            </RangesProvider>
+          </SyncProvider>
         </SessionProvider>
       </RuntimeProvider>
     </I18nProvider>

@@ -17,6 +17,9 @@ import { useAction } from '../common/useAction';
 import { useI18n } from '../i18n/I18nProvider';
 import { useRuntime, useRuntimeState } from '../runtime/RuntimeProvider';
 import { useSignedIn } from '../session/SessionProvider';
+import { inviteLink } from '../sync/links';
+import { SyncPanel } from '../sync/SyncPanel';
+import { useSync, useSyncStatus } from '../sync/SyncProvider';
 
 export function OrganisationPage() {
   const { user, tenant } = useSignedIn();
@@ -33,6 +36,7 @@ function Organisation({ tenant, userId }: { tenant: Tenant; userId: string }) {
     <section className="stack">
       <h1>{tenant.name}</h1>
       {manage && <RenameForm tenant={tenant} userId={userId} />}
+      <SyncPanel tenantId={tenant.id} manage={manage} />
       <Members tenant={tenant} userId={userId} manage={manage} />
       {invite && <Invites tenant={tenant} userId={userId} manage={manage} />}
       <p className="hint">{t('org.affiliationHelp')}</p>
@@ -180,13 +184,18 @@ function Invites({ tenant, userId, manage }: { tenant: Tenant; userId: string; m
   const [maxUses, setMaxUses] = useState(1);
   const [created, setCreated] = useState<string | null>(null);
   const now = new Date().toISOString();
+  const sync = useSync();
+  // Re-render when sync is turned on, so links appear.
+  const synced = useSyncStatus(tenant.id).link !== 'off';
+  const key = synced ? sync.keyFor(tenant.id) : undefined;
+  const linkFor = (code: string) => (key ? inviteLink(tenant.id, code, key) : undefined);
 
   const create = useAction(async () => {
     const code = newId('inv', 16);
     await runtime.dispatch(
       d.invite(userId, tenant.id, { code, roles: [role], affiliation, maxUses }),
     );
-    setCreated(inviteToken(tenant.id, code));
+    setCreated(code);
   });
   const revoke = useAction((code: string) =>
     runtime.dispatch(d.revokeInvite(userId, tenant.id, code)),
@@ -239,16 +248,25 @@ function Invites({ tenant, userId, manage }: { tenant: Tenant; userId: string; m
         <ErrorText error={create.error} />
       </form>
       {created && (
-        <p className="token">
-          {t('org.inviteReady')} <code data-testid="invite-token">{created}</code>{' '}
-          <button
-            type="button"
-            className="secondary"
-            onClick={() => void navigator.clipboard?.writeText(created)}
-          >
-            {t('common.copy')}
-          </button>
-        </p>
+        <div className="token stack">
+          <p>
+            {t('org.inviteReady')}{' '}
+            <code data-testid="invite-token">{inviteToken(tenant.id, created)}</code>{' '}
+            <CopyButton text={inviteToken(tenant.id, created)} label={t('org.copyCode')} />
+          </p>
+          {linkFor(created) ? (
+            <p>
+              {t('org.inviteLinkReady')}{' '}
+              <code data-testid="invite-link" className="wrap">
+                {linkFor(created)}
+              </code>{' '}
+              <CopyButton text={linkFor(created) ?? ''} label={t('org.copyLink')} />
+            </p>
+          ) : (
+            <p className="hint">{t('org.inviteNeedsSync')}</p>
+          )}
+          {key && <p className="hint">{t('org.inviteLinkWarning')}</p>}
+        </div>
       )}
       {invites.length === 0 ? (
         <p className="muted">{t('org.noInvites')}</p>
@@ -260,6 +278,13 @@ function Invites({ tenant, userId, manage }: { tenant: Tenant; userId: string; m
               <span>{i.roles.map((r) => t(`role.${r}`)).join(', ')}</span>
               <span>{t(`affiliation.${i.affiliation}`)}</span>
               <span>{t('org.uses', { uses: i.uses, max: i.maxUses })}</span>
+              {inviteUsable(i, now) && linkFor(i.code) && (
+                <CopyButton
+                  text={linkFor(i.code) ?? ''}
+                  label={t('org.copyLinkFor', { code: i.code })}
+                  short={t('org.copyLink')}
+                />
+              )}
               {inviteUsable(i, now) ? (
                 <button type="button" className="secondary" onClick={() => void revoke.run(i.code)}>
                   {t('org.revoke')}
@@ -273,5 +298,24 @@ function Invites({ tenant, userId, manage }: { tenant: Tenant; userId: string; m
       )}
       <ErrorText error={revoke.error} />
     </>
+  );
+}
+
+function CopyButton({ text, label, short }: { text: string; label: string; short?: string }) {
+  const { t } = useI18n();
+  const [done, setDone] = useState(false);
+  const copy = async () => {
+    await navigator.clipboard?.writeText(text);
+    setDone(true);
+  };
+  return (
+    <button
+      type="button"
+      className="secondary"
+      aria-label={label}
+      onClick={() => void copy().catch(() => undefined)}
+    >
+      {done ? t('common.copied') : (short ?? t('common.copy'))}
+    </button>
   );
 }

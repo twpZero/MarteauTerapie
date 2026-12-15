@@ -1,7 +1,7 @@
 # Roadmap
 
 Milestones are vertical slices: each ships working, tested features on GitHub Pages.
-M0 to M7 are done.
+M0 to M8 are done.
 
 | #   | Milestone          | Content                                                                                                                                                  |
 | --- | ------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -13,7 +13,7 @@ M0 to M7 are done.
 | M5  | Feedback           | Requests, peer/learner/teacher reviews, course ratings, aptitude points, review badges                                                                   |
 | M6  | Gamification       | XP, coins, streaks and freezes, streak bonuses, avatar and shop, opt-in leaderboard, XP and streak badge criteria                                        |
 | M7  | Cyber range        | Connector port, practice range with a simulated terminal, HTTP connector, lab exercises, objectives, hints, time limits                                  |
-| M8  | Live sync          | Yjs + IndexedDB + WebRTC transport, encryption on the wire, multi-device demo                                                                            |
+| M8  | Live sync          | Encrypted rooms per organisation (Yjs over WebRTC, IndexedDB), invite links, presence, device pairing, configurable signaling                            |
 | M9  | Interop            | Open Badges 3.0 export, xAPI LRS forwarding; relay + LTI 1.3 when a server is allowed                                                                    |
 
 ## Carried over
@@ -41,3 +41,8 @@ M0 to M7 are done.
   on one lab).
 - Teacher view of lab sessions in progress, with the option to extend or stop one.
 - Hiding quiz answers from members who inspect the data (needs a server or commitments).
+- Key rotation when a member leaves or is removed, and group keys for restricted content.
+- Store-and-forward so data reaches devices when nobody else is online: our own relay, or
+  Nostr relays carrying the sealed events (see ADR 2).
+- TURN servers for networks where direct WebRTC connections fail.
+- Encrypting the local event log at rest, and removing a device key (lost device).

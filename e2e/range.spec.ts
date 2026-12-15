@@ -44,7 +44,7 @@ test('a learner contains an incident in a practice lab', async ({ page }) => {
 
   await page.getByLabel('Profile').selectOption({ label: 'New profile…' });
   await createProfile(page, 'Sara');
-  await page.getByLabel('Invite code').fill(token);
+  await page.getByLabel('Invite code or link').fill(token);
   await page.getByRole('button', { name: 'Join' }).click();
   await page.getByRole('link', { name: 'Labs' }).click();
   await page.getByRole('link', { name: 'Contain a crypto miner' }).click();

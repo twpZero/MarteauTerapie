@@ -1,4 +1,5 @@
 import { useState, type FormEvent } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { memberOf, tenancyDrafts } from '@/modules/tenancy';
 import type { NavigationState } from '@/modules/navigation';
 import { ErrorText } from '../common/ErrorText';
@@ -7,6 +8,7 @@ import { useAction } from '../common/useAction';
 import { useI18n } from '../i18n/I18nProvider';
 import { useProjection, useRuntime, useRuntimeState } from '../runtime/RuntimeProvider';
 import { useSignedIn } from '../session/SessionProvider';
+import { useSync } from '../sync/SyncProvider';
 
 export function Home() {
   const { t } = useI18n();
@@ -44,14 +46,24 @@ function OrganisationEntry() {
   const { user, switchTenant } = useSignedIn();
   const [name, setName] = useState('');
   const [token, setToken] = useState('');
+  const sync = useSync();
+  const navigate = useNavigate();
 
   const create = useAction(async () => {
     const id = newId('org');
     await runtime.dispatch(tenancyDrafts.create(user.id, id, name));
+    // New organisations sync from the start: invite links then work across devices.
+    await sync.enable(id);
     await switchTenant(id);
     setName('');
   });
   const join = useAction(async () => {
+    const pasted = token.trim();
+    const link = pasted.indexOf('#/join?');
+    if (link >= 0) {
+      void navigate(pasted.slice(link + 1));
+      return;
+    }
     const parsed = parseInviteToken(token);
     if (!parsed) throw new Error(t('home.badInvite'));
     await runtime.dispatch(tenancyDrafts.join(user.id, parsed.tenant, parsed.code)).catch(() => {

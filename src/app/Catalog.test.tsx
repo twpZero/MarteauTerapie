@@ -59,7 +59,7 @@ describe('catalog journey', () => {
     // A student joins and learns
     await user.selectOptions(screen.getByLabelText('Profile'), 'New profile…');
     await createProfile(user, 'Sara');
-    await user.type(screen.getByLabelText('Invite code'), token);
+    await user.type(screen.getByLabelText('Invite code or link'), token);
     await user.click(screen.getByRole('button', { name: 'Join' }));
     await screen.findByTestId('my-roles');
     await user.click(screen.getByRole('link', { name: 'Courses' }));
