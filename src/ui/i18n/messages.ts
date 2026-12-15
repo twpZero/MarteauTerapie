@@ -75,6 +75,30 @@ export const en = {
   'editor.blocks': 'Content',
   'editor.addText': 'Add text',
   'editor.addVideo': 'Add video',
+  'gameBlock.addBlock': 'Add game',
+  'gameBlock.addExercise': 'Add scored game',
+  'gameBlock.title': 'Game title',
+  'gameBlock.untitled': 'Untitled game',
+  'gameBlock.file': 'Game file (.html)',
+  'gameBlock.html': 'Game HTML',
+  'gameBlock.size': '{size} KB of {max} KB',
+  'gameBlock.height': 'Height (pixels)',
+  'gameBlock.tryIt': 'Try it',
+  'gameBlock.fullscreen': 'Full screen',
+  'gameBlock.restart': 'Restart',
+  'gameBlock.forClaude': 'Instructions for Claude',
+  'gameBlock.forClaudeHint':
+    'Paste this into the conversation where Claude made the game, then upload the file it gives back.',
+  'gameBlock.copyBrief': 'Copy instructions',
+  'gameBlock.brief':
+    'Rework this game into one self-contained HTML file under {max} KB: inline the CSS and JavaScript and any small images as data URLs. Libraries from a CDN are fine. It runs in a sandboxed frame, so do not rely on cookies, localStorage, pop-ups or other files. When a round ends, report the result with:',
+  'gameBlock.briefScored':
+    'SCORE is a number from 0 to 100 and PASSED is true or false. Send it once per finished round. The learner passes the exercise with the score their teacher chose.',
+  'gameBlock.briefOptional':
+    'SCORE is a number from 0 to 100 and PASSED is true or false. This is optional in a lesson, but lets the game become a scored exercise later.',
+  'gameBlock.passHint':
+    'The game reports a score out of 100, or simply whether the player won. A learner who knows the browser console can fake a result: use a flag or a lab when passing has to be proven.',
+  'gameBlock.goal': 'Score {score} or more to pass.',
   'editor.text': 'Text (Markdown)',
   'editor.videoUrl': 'Video URL (https)',
   'editor.videoTitle': 'Video title',
@@ -935,6 +959,30 @@ export const fr: Record<MessageKey, string> = {
   'editor.blocks': 'Contenu',
   'editor.addText': 'Ajouter du texte',
   'editor.addVideo': 'Ajouter une vidéo',
+  'gameBlock.addBlock': 'Ajouter un jeu',
+  'gameBlock.addExercise': 'Ajouter un jeu noté',
+  'gameBlock.title': 'Titre du jeu',
+  'gameBlock.untitled': 'Jeu sans titre',
+  'gameBlock.file': 'Fichier du jeu (.html)',
+  'gameBlock.html': 'HTML du jeu',
+  'gameBlock.size': '{size} Ko sur {max} Ko',
+  'gameBlock.height': 'Hauteur (pixels)',
+  'gameBlock.tryIt': 'Essayer',
+  'gameBlock.fullscreen': 'Plein écran',
+  'gameBlock.restart': 'Recommencer',
+  'gameBlock.forClaude': 'Instructions pour Claude',
+  'gameBlock.forClaudeHint':
+    'Collez-les dans la conversation où Claude a créé le jeu, puis importez le fichier qu’il renvoie.',
+  'gameBlock.copyBrief': 'Copier les instructions',
+  'gameBlock.brief':
+    'Transforme ce jeu en un seul fichier HTML autonome de moins de {max} Ko : intègre le CSS, le JavaScript et les petites images en data URL. Les bibliothèques chargées depuis un CDN sont acceptées. Il tourne dans un cadre isolé : n’utilise ni cookies, ni localStorage, ni fenêtres surgissantes, ni autres fichiers. À la fin de chaque partie, envoie le résultat avec :',
+  'gameBlock.briefScored':
+    'SCORE est un nombre de 0 à 100 et PASSED vaut true ou false. Envoie-le une fois par partie terminée. L’apprenant réussit l’exercice avec le score choisi par son formateur.',
+  'gameBlock.briefOptional':
+    'SCORE est un nombre de 0 à 100 et PASSED vaut true ou false. C’est facultatif dans une leçon, mais permet d’en faire plus tard un exercice noté.',
+  'gameBlock.passHint':
+    'Le jeu envoie un score sur 100, ou simplement si le joueur a gagné. Un apprenant qui connaît la console du navigateur peut truquer le résultat : utilisez un flag ou un lab quand la réussite doit être prouvée.',
+  'gameBlock.goal': 'Obtenez {score} ou plus pour réussir.',
   'editor.text': 'Texte (Markdown)',
   'editor.videoUrl': 'URL de la vidéo (https)',
   'editor.videoTitle': 'Titre de la vidéo',

@@ -5,12 +5,16 @@ import {
   catalogDrafts as c,
   exerciseOf,
   flagSpec,
+  GAME_HEIGHT,
   lessonOf,
   type Block,
+  type GameSpec,
   type Lesson,
   type QuizSpec,
 } from '@/modules/catalog';
 import { ErrorText } from '../common/ErrorText';
+import { GameFrame } from './GameFrame';
+import { GameSource } from './GameSource';
 import { newId } from '../common/ids';
 import { NotFound } from '../common/NotFound';
 import { useAction } from '../common/useAction';
@@ -101,37 +105,7 @@ function Editor({ lesson }: { lesson: Lesson }) {
             <legend className="visually-hidden">
               {t('editor.blocks')} {i + 1}
             </legend>
-            {block.type === 'text' ? (
-              <label>
-                {t('editor.text')}
-                <textarea
-                  rows={8}
-                  value={block.markdown}
-                  onChange={(e) => update(i, { markdown: e.target.value })}
-                  maxLength={20000}
-                />
-              </label>
-            ) : (
-              <>
-                <label>
-                  {t('editor.videoUrl')}
-                  <input
-                    type="url"
-                    pattern="https://.*"
-                    value={block.url}
-                    onChange={(e) => update(i, { url: e.target.value })}
-                    required
-                  />
-                </label>
-                <label>
-                  {t('editor.videoTitle')}
-                  <input
-                    value={block.title ?? ''}
-                    onChange={(e) => update(i, { title: e.target.value })}
-                  />
-                </label>
-              </>
-            )}
+            <BlockFields block={block} onChange={(patch) => update(i, patch)} />
             <span className="inline">
               <button
                 type="button"
@@ -174,6 +148,21 @@ function Editor({ lesson }: { lesson: Lesson }) {
           >
             {t('editor.addVideo')}
           </button>
+          <button
+            type="button"
+            className="secondary"
+            onClick={() =>
+              add({
+                id: newId('b'),
+                type: 'game',
+                title: '',
+                html: '',
+                height: GAME_HEIGHT.initial,
+              })
+            }
+          >
+            {t('gameBlock.addBlock')}
+          </button>
           <button type="submit" disabled={save.pending}>
             {t('editor.saveLesson')}
           </button>
@@ -187,13 +176,89 @@ function Editor({ lesson }: { lesson: Lesson }) {
   );
 }
 
+function BlockFields({
+  block,
+  onChange,
+}: {
+  block: Block;
+  onChange: (patch: Partial<Block>) => void;
+}) {
+  const { t } = useI18n();
+  switch (block.type) {
+    case 'text':
+      return (
+        <label>
+          {t('editor.text')}
+          <textarea
+            rows={8}
+            value={block.markdown}
+            onChange={(e) => onChange({ markdown: e.target.value })}
+            maxLength={20000}
+          />
+        </label>
+      );
+    case 'video':
+      return (
+        <>
+          <label>
+            {t('editor.videoUrl')}
+            <input
+              type="url"
+              pattern="https://.*"
+              value={block.url}
+              onChange={(e) => onChange({ url: e.target.value })}
+              required
+            />
+          </label>
+          <label>
+            {t('editor.videoTitle')}
+            <input
+              value={block.title ?? ''}
+              onChange={(e) => onChange({ title: e.target.value })}
+            />
+          </label>
+        </>
+      );
+    case 'game':
+      return (
+        <>
+          <label>
+            {t('gameBlock.title')}
+            <input
+              value={block.title}
+              onChange={(e) => onChange({ title: e.target.value })}
+              required
+              maxLength={120}
+            />
+          </label>
+          <GameSource
+            html={block.html}
+            height={block.height}
+            onHtml={(html) => onChange({ html })}
+            onHeight={(height) => onChange({ height })}
+          />
+          {block.html.trim() && (
+            <details>
+              <summary>{t('gameBlock.tryIt')}</summary>
+              <GameFrame
+                title={block.title || t('gameBlock.untitled')}
+                html={block.html}
+                height={block.height}
+              />
+            </details>
+          )}
+        </>
+      );
+  }
+}
+
 function Exercises({ lesson }: { lesson: Lesson }) {
   const { t } = useI18n();
   const { tenantId, userId, dispatch } = useOrg();
   const exercises = useRuntimeState((r) =>
     lesson.exercises.map((id) => exerciseOf(r.state, tenantId, id)!),
   );
-  const [adding, setAdding] = useState<'quiz' | 'flag' | 'lab' | null>(null);
+  const [adding, setAdding] = useState<'quiz' | 'flag' | 'game' | 'lab' | null>(null);
   const remove = useAction(dispatch);
   return (
     <section className="stack" aria-labelledby="exercises-title">
@@ -222,12 +287,16 @@ function Exercises({ lesson }: { lesson: Lesson }) {
         <button type="button" className="secondary" onClick={() => setAdding('flag')}>
           {t('editor.addFlag')}
         </button>
+        <button type="button" className="secondary" onClick={() => setAdding('game')}>
+          {t('gameBlock.addExercise')}
+        </button>
         <button type="button" className="secondary" onClick={() => setAdding('lab')}>
           {t('lab.add')}
         </button>
       </div>
       {adding === 'quiz' && <QuizBuilder lesson={lesson} onDone={() => setAdding(null)} />}
       {adding === 'flag' && <FlagBuilder lesson={lesson} onDone={() => setAdding(null)} />}
+      {adding === 'game' && <GameBuilder lesson={lesson} onDone={() => setAdding(null)} />}
       {adding === 'lab' && <LabBuilder lesson={lesson} onDone={() => setAdding(null)} />}
     </section>
   );
@@ -366,6 +435,58 @@ function FlagBuilder({ lesson, onDone }: { lesson: Lesson; onDone: () => void })
         />
         {t('editor.caseSensitive')}
       </label>
+      <div className="inline">
+        <button type="submit" disabled={save.pending}>
+          {t('editor.saveExercise')}
+        </button>
+        <button type="button" className="secondary" onClick={onDone}>
+          {t('common.cancel')}
+        </button>
+      </div>
+      <ErrorText error={save.error} />
+    </form>
+  );
+}
+
+function GameBuilder({ lesson, onDone }: { lesson: Lesson; onDone: () => void }) {
+  const { t } = useI18n();
+  const { tenantId, userId, dispatch } = useOrg();
+  const [title, setTitle] = useState('');
+  const [html, setHtml] = useState('');
+  const [height, setHeight] = useState<number>(GAME_HEIGHT.initial);
+  const [passScore, setPassScore] = useState(100);
+  const save = useAction(async () => {
+    const spec: GameSpec = { html, height, passScore };
+    await dispatch(
+      c.createExercise(userId, tenantId, lesson.id, newId('ex'), { title, kind: 'game', spec }),
+    );
+    onDone();
+  });
+  const submit = (e: FormEvent) => {
+    e.preventDefault();
+    void save.run();
+  };
+  return (
+    <form className="card stack" onSubmit={submit} aria-label={t('gameBlock.addExercise')}>
+      <label>
+        {t('editor.exerciseTitle')}
+        <input value={title} onChange={(e) => setTitle(e.target.value)} required maxLength={120} />
+      </label>
+      <GameSource html={html} height={height} onHtml={setHtml} onHeight={setHeight} scored />
+      <label>
+        {t('editor.passScore')}
+        <input
+          type="number"
+          min={0}
+          max={100}
+          value={passScore}
+          onChange={(e) => setPassScore(Number(e.target.value))}
+          aria-describedby="game-pass-hint"
+        />
+      </label>
+      <p id="game-pass-hint" className="hint">
+        {t('gameBlock.passHint')}
+      </p>
       <div className="inline">
         <button type="submit" disabled={save.pending}>
           {t('editor.saveExercise')}

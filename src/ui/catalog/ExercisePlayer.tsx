@@ -1,16 +1,19 @@
-import { useState, type FormEvent } from 'react';
+import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react';
 import {
   catalogDrafts as c,
   catalogOf,
   progressOf,
   type Exercise,
   type FlagSpec,
+  type GameResult,
+  type GameSpec,
   type QuizSpec,
 } from '@/modules/catalog';
 import { ErrorText } from '../common/ErrorText';
 import { useAction } from '../common/useAction';
 import { useI18n } from '../i18n/I18nProvider';
 import { LabPlayer } from '../range/LabPlayer';
+import { GameFrame } from './GameFrame';
 import { useRuntimeState } from '../runtime/RuntimeProvider';
 import { useOrg } from '../session/RequireOrg';
 
@@ -58,6 +61,15 @@ function AnswerPlayer({ exercise, disabled }: Props) {
           onSubmit={submit.run}
         />
       )}
+      {exercise.kind === 'game' && (
+        <GamePlay
+          title={exercise.title}
+          spec={exercise.spec as GameSpec}
+          disabled={disabled}
+          pending={submit.pending}
+          onResult={submit.run}
+        />
+      )}
       {grade && !grade.success && (
         <p role="status" className="error">
           {t('exercise.failed', { score: Math.round(grade.score * 100) })}
@@ -75,6 +87,45 @@ function AnswerPlayer({ exercise, disabled }: Props) {
       )}
       <ErrorText error={submit.error} />
     </article>
+  );
+}
+
+/**
+ * Each finished round the game reports becomes an attempt. Games often post the same
+ * result more than once, so a repeat within one run is dropped, as is anything that
+ * arrives while the previous attempt is being recorded.
+ */
+function GamePlay({
+  title,
+  spec,
+  disabled,
+  pending,
+  onResult,
+}: {
+  title: string;
+  spec: GameSpec;
+  disabled: boolean;
+  pending: boolean;
+  onResult: (answer: unknown) => Promise<boolean>;
+}) {
+  const { t } = useI18n();
+  const last = useRef('');
+  const latest = useRef({ blocked: true, onResult });
+  useEffect(() => {
+    latest.current = { blocked: pending || disabled, onResult };
+  });
+  const report = useCallback((result: GameResult, run: number) => {
+    const key = `${run}:${JSON.stringify(result)}`;
+    if (latest.current.blocked || key === last.current) return;
+    last.current = key;
+    latest.current.blocked = true;
+    void latest.current.onResult(result);
+  }, []);
+  return (
+    <>
+      <GameFrame title={title} html={spec.html} height={spec.height} onResult={report} />
+      <p className="hint">{t('gameBlock.goal', { score: spec.passScore })}</p>
+    </>
   );
 }
 
