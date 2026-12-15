@@ -105,6 +105,15 @@ const CourseStatsPage = lazy(() =>
 const LearnerStatsPage = lazy(() =>
   import('@/ui/stats/LearnerStatsPage').then((m) => ({ default: m.LearnerStatsPage })),
 );
+const TrainersPage = lazy(() =>
+  import('@/ui/trainers/TrainersPage').then((m) => ({ default: m.TrainersPage })),
+);
+const TrainerPage = lazy(() =>
+  import('@/ui/trainers/TrainerPage').then((m) => ({ default: m.TrainerPage })),
+);
+const TrainerFrameworkPage = lazy(() =>
+  import('@/ui/trainers/FrameworkPage').then((m) => ({ default: m.FrameworkPage })),
+);
 const ManagePage = lazy(() =>
   import('@/ui/competency/ManagePage').then((m) => ({ default: m.ManagePage })),
 );
@@ -159,6 +168,9 @@ const routes = [
       { path: 'stats/groups/:groupId', element: org(<GroupStatsPage />) },
       { path: 'stats/courses/:courseId', element: org(<CourseStatsPage />) },
       { path: 'stats/learners/:learnerId', element: org(<LearnerStatsPage />) },
+      { path: 'trainers', element: org(<TrainersPage />) },
+      { path: 'trainers/framework', element: org(<TrainerFrameworkPage />) },
+      { path: 'trainers/:trainerId', element: org(<TrainerPage />) },
       { path: 'feedback/new', element: org(<NewRequestPage />) },
       { path: 'feedback/:requestId', element: org(<RequestPage />) },
       { path: '*', element: <NotFound /> },

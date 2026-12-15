@@ -1,0 +1,131 @@
+import { render, screen, waitFor, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { InMemoryEventStore } from '@/core';
+import { identityOf } from '@/modules/identity';
+import { tenancyOf } from '@/modules/tenancy';
+import { trainerOf } from '@/modules/trainers';
+import { App } from './App';
+import { createRuntime } from './createRuntime';
+import { memoryDevice } from './memoryDevice';
+
+type User = ReturnType<typeof userEvent.setup>;
+
+async function createProfile(user: User, name: string) {
+  await user.type(await screen.findByLabelText('Display name'), name);
+  await user.click(screen.getByRole('button', { name: 'Create my profile' }));
+  await screen.findByText(`Hello ${name}`);
+}
+
+async function join(user: User, name: string, token: string) {
+  await user.selectOptions(screen.getByLabelText('Profile'), 'New profile…');
+  await createProfile(user, name);
+  await user.type(screen.getByLabelText('Invite code or link'), token);
+  await user.click(screen.getByRole('button', { name: 'Join' }));
+  await screen.findByTestId('my-roles');
+}
+
+describe('trainer programme journey', () => {
+  it('sets up the programme, and lets a trainer and their coach work through it', async () => {
+    const device = memoryDevice();
+    const runtime = createRuntime({
+      store: new InMemoryEventStore(),
+      signerFor: (id) => device.keys.get(id),
+    });
+    await runtime.start();
+    window.location.hash = '#/';
+    render(<App runtime={runtime} device={device} locale="en" />);
+    const user = userEvent.setup();
+
+    await createProfile(user, 'Olga');
+    await user.type(screen.getByLabelText('Organisation name'), 'ACME');
+    await user.click(screen.getByRole('button', { name: 'Create' }));
+    await user.click(await screen.findByRole('link', { name: 'Organisation' }));
+    await user.selectOptions(await screen.findByLabelText('Role'), 'Teacher');
+    const uses = screen.getByLabelText('Number of uses');
+    await user.clear(uses);
+    await user.type(uses, '3');
+    await user.click(screen.getByRole('button', { name: 'Create invite' }));
+    const teachers = (await screen.findByTestId('invite-token')).textContent!;
+    await join(user, 'Tom', teachers);
+    await join(user, 'Tina', teachers);
+    await join(user, 'Theo', teachers);
+    // Teachers outside the programme do not see it
+    expect(screen.queryByRole('link', { name: 'Trainers' })).not.toBeInTheDocument();
+
+    // The owner starts the programme and enrols Tom, coached by Tina
+    await user.selectOptions(screen.getByLabelText('Profile'), 'Olga');
+    await user.click(await screen.findByRole('link', { name: 'Trainers' }));
+    await user.click(await screen.findByRole('button', { name: 'Use this framework' }));
+    await user.selectOptions(await screen.findByLabelText('Member'), 'Tom');
+    const coaches = screen.getAllByRole('group', { name: 'Coaches' })[0]!;
+    await user.click(within(coaches).getByRole('checkbox', { name: 'Tina' }));
+    await user.click(screen.getByRole('button', { name: 'Enrol' }));
+    await user.selectOptions(screen.getByLabelText('Member'), 'Tina');
+    await user.click(screen.getByRole('button', { name: 'Enrol' }));
+    await user.selectOptions(screen.getByLabelText('Rank theme'), 'belts');
+    expect(await screen.findByRole('link', { name: 'Tom' })).toBeInTheDocument();
+    expect(screen.getAllByText('0 of 48 micro-badges')).toHaveLength(2);
+
+    // Tom claims a badge checked on his work, logs a week, and shows his rank
+    await user.selectOptions(screen.getByLabelText('Profile'), 'Tom');
+    await user.click(await screen.findByRole('link', { name: 'Trainers' }));
+    await user.click(await screen.findByRole('link', { name: 'Tom' }));
+    await user.click(await screen.findByText('H1.1 · Action verb'));
+    await user.click(screen.getByRole('button', { name: 'Claim H1.1' }));
+    expect(await screen.findByText(/Confirmed by Tom/)).toBeInTheDocument();
+    // A peer's badge is not his to claim
+    expect(screen.queryByRole('button', { name: 'Claim H2.1' })).not.toBeInTheDocument();
+    const week = screen.getByRole('form', { name: 'Log a week' });
+    await user.type(within(week).getByLabelText('Hours taught'), '12');
+    await user.type(within(week).getByLabelText('Deliberate practice (h)'), '2');
+    await user.type(within(week).getByLabelText('Action point'), 'Pause before key ideas');
+    await user.click(within(week).getByRole('button', { name: 'Save the week' }));
+    expect(await screen.findByRole('cell', { name: 'Pause before key ideas' })).toBeInTheDocument();
+    await user.click(screen.getByRole('checkbox', { name: 'Show my rank to the organisation' }));
+    await waitFor(() =>
+      expect(
+        screen.getByRole('checkbox', { name: 'Show my rank to the organisation' }),
+      ).toBeChecked(),
+    );
+
+    // Tina, his coach, confirms a peer badge, rates a session and awards grade 1
+    await user.selectOptions(screen.getByLabelText('Profile'), 'Tina');
+    await user.click(await screen.findByRole('link', { name: 'Trainers' }));
+    await user.click(await screen.findByRole('link', { name: 'Tom' }));
+    expect(await screen.findByRole('cell', { name: 'Pause before key ideas' })).toBeInTheDocument();
+    await user.click(screen.getByText('H2.1 · Full arc'));
+    await user.click(screen.getByRole('button', { name: 'Confirm H2.1' }));
+    await user.click(screen.getByText('Record an observed session'));
+    const observed = screen.getByRole('form', { name: 'Record an observed session' });
+    await user.selectOptions(within(observed).getByLabelText('Skill'), 'S1');
+    await user.selectOptions(within(observed).getByLabelText('Highest star fully seen'), '2');
+    expect(within(observed).getByText(/Can hold eye contact and pace/)).toBeInTheDocument();
+    await user.type(within(observed).getByLabelText('Audience'), 'dev');
+    await user.click(within(observed).getByRole('button', { name: 'Save the observation' }));
+    expect(await screen.findByRole('table', { name: 'Observed sessions' })).toHaveTextContent(
+      'dev',
+    );
+    await user.click(screen.getByText('Award a grade after the exam'));
+    const exam = screen.getByRole('form', { name: 'Award a grade after the exam' });
+    await user.selectOptions(within(exam).getByLabelText('Grade'), '1');
+    await user.click(within(exam).getByRole('button', { name: 'Award the grade' }));
+    expect(await screen.findByText('Grade 1, awarded by Tina')).toBeInTheDocument();
+    expect(
+      screen.getByRole('img', { name: /Tom, Yellow belt \(grade 1\), 2 of 48/ }),
+    ).toBeInTheDocument();
+
+    // Theo, another teacher, sees the team and the rank Tom shows, not his records
+    await user.selectOptions(screen.getByLabelText('Profile'), 'Theo');
+    window.location.hash = '#/trainers';
+    await screen.findByRole('heading', { name: 'Trainers', level: 1 });
+    expect(screen.getByText(/Tom earned the micro-badge H1.1/)).toBeInTheDocument();
+    await user.click(screen.getByRole('link', { name: 'Tom' }));
+    expect(await screen.findByText(/private to the trainer, their coaches/)).toBeInTheDocument();
+    expect(screen.queryByRole('heading', { name: 'Logbook' })).not.toBeInTheDocument();
+
+    const users = identityOf(runtime.state).users;
+    const tom = Object.keys(users).find((u) => users[u]!.displayName === 'Tom')!;
+    const tenant = Object.keys(tenancyOf(runtime.state).tenants)[0]!;
+    expect(trainerOf(runtime.state, tenant, tom)!.grades).toHaveLength(1);
+  });
+});
