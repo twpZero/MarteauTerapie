@@ -30,6 +30,15 @@ const LessonEditor = lazy(() =>
   import('@/ui/catalog/LessonEditor').then((m) => ({ default: m.LessonEditor })),
 );
 const PathPage = lazy(() => import('@/ui/catalog/PathPage').then((m) => ({ default: m.PathPage })));
+const SkillTreePage = lazy(() =>
+  import('@/ui/competency/SkillTreePage').then((m) => ({ default: m.SkillTreePage })),
+);
+const CompetencyPage = lazy(() =>
+  import('@/ui/competency/CompetencyPage').then((m) => ({ default: m.CompetencyPage })),
+);
+const ManagePage = lazy(() =>
+  import('@/ui/competency/ManagePage').then((m) => ({ default: m.ManagePage })),
+);
 
 const org = (page: ReactNode) => (
   <RequireOrg>
@@ -53,6 +62,9 @@ const routes = [
       { path: 'courses/:courseId/lessons/:lessonId', element: org(<LessonPage />) },
       { path: 'courses/:courseId/lessons/:lessonId/edit', element: org(<LessonEditor />) },
       { path: 'paths/:pathId', element: org(<PathPage />) },
+      { path: 'competencies', element: org(<SkillTreePage />) },
+      { path: 'competencies/manage', element: org(<ManagePage />) },
+      { path: 'competencies/:competencyId', element: org(<CompetencyPage />) },
       { path: '*', element: <NotFound /> },
     ],
   },

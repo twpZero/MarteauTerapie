@@ -408,3 +408,65 @@ progress {
   color: var(--muted);
   font-size: 0.85rem;
 }
+
+/* ---- competencies ---- */
+.pips {
+  display: inline-flex;
+  gap: 0.2rem;
+  vertical-align: middle;
+}
+.pip {
+  width: 0.6rem;
+  height: 0.6rem;
+  border-radius: 50%;
+  border: 1px solid var(--accent);
+}
+.pip--on {
+  background: var(--accent);
+}
+.tree {
+  list-style: none;
+  margin: 0;
+  padding-left: 1.25rem;
+  border-left: 1px solid var(--border);
+}
+.tree.card {
+  border-left: 1px solid var(--border);
+  padding: 0.75rem 1rem;
+}
+.tree li {
+  padding: 0.2rem 0;
+}
+.tree summary {
+  cursor: pointer;
+  font-weight: 600;
+}
+.skill {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+}
+.skill__tags .tag {
+  background: var(--border);
+  color: var(--text);
+}
+.facts {
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  gap: 0.5rem 1rem;
+}
+.facts dt {
+  color: var(--muted);
+}
+.facts dd {
+  margin: 0;
+}
+.bordered {
+  border: 1px solid var(--border);
+  border-radius: 0.5rem;
+  padding: 1rem;
+}
+select[multiple] {
+  min-width: 16rem;
+}

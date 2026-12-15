@@ -1,0 +1,112 @@
+import { render, screen, waitFor, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { App } from './App';
+import { createRuntime } from './createRuntime';
+import { memoryDevice } from './memoryDevice';
+
+type User = ReturnType<typeof userEvent.setup>;
+
+async function createProfile(user: User, name: string) {
+  await user.type(await screen.findByLabelText('Display name'), name);
+  await user.click(screen.getByRole('button', { name: 'Create my profile' }));
+  await screen.findByText(`Hello ${name}`);
+}
+
+async function switchTo(user: User, name: string) {
+  await user.selectOptions(screen.getByLabelText('Profile'), name);
+}
+
+describe('competency journey', () => {
+  it('imports frameworks, aligns a course and grows a learner skill tree', async () => {
+    const device = memoryDevice();
+    const runtime = createRuntime({ signerFor: (id) => device.keys.get(id) });
+    await runtime.start();
+    window.location.hash = '#/';
+    render(<App runtime={runtime} device={device} locale="en" />);
+    const user = userEvent.setup();
+
+    await createProfile(user, 'Tom');
+    await user.type(screen.getByLabelText('Organisation name'), 'ACME');
+    await user.click(screen.getByRole('button', { name: 'Create' }));
+    await user.click(await screen.findByRole('link', { name: 'Organisation' }));
+    await user.click(await screen.findByRole('button', { name: 'Create invite' }));
+    const token = (await screen.findByTestId('invite-token')).textContent!;
+
+    // Empty skill tree invites managers to import the built-in frameworks
+    await user.click(screen.getByRole('link', { name: 'Skills' }));
+    expect(await screen.findByText('No competencies yet.')).toBeInTheDocument();
+    await user.click(screen.getAllByRole('link', { name: 'Manage the framework' })[0]!);
+    await user.click(await screen.findByRole('button', { name: 'Import all' }));
+    await waitFor(() => expect(screen.getAllByText('Imported')).toHaveLength(4));
+
+    // A competency of our own, under Networking fundamentals
+    await user.click(screen.getByRole('button', { name: 'New competency' }));
+    const form = screen.getByRole('form', { name: 'New competency' });
+    await user.type(within(form).getByLabelText('Name'), 'Packet crafting');
+    await user.selectOptions(within(form).getByLabelText('Part of'), 'Networking fundamentals');
+    await user.click(within(form).getByRole('button', { name: 'Save' }));
+    expect(await screen.findByRole('link', { name: 'Packet crafting' })).toBeInTheDocument();
+
+    // The tree nests it and can be regrouped by a dimension
+    await user.click(screen.getByRole('link', { name: '← Skills' }));
+    const tree = await screen.findByRole('link', { name: 'Networking fundamentals' });
+    const item = tree.closest('li')!;
+    expect(within(item).getByRole('link', { name: 'Packet crafting' })).toBeInTheDocument();
+    await user.selectOptions(screen.getByLabelText('Group by'), 'NICE work role');
+    expect(screen.getByText('Protection and Defense (PD)')).toBeInTheDocument();
+    await user.type(screen.getByLabelText('Search'), 'forensic');
+    expect(screen.getByText('1 competency')).toBeInTheDocument();
+
+    // A course that grants Networking fundamentals level 1
+    await user.click(screen.getByRole('link', { name: 'Courses' }));
+    const create = await screen.findByRole('form', { name: 'New course' });
+    await user.type(within(create).getByLabelText('Title'), 'Networks 101');
+    await user.click(within(create).getByRole('button', { name: 'Create' }));
+    await screen.findByRole('heading', { name: 'Edit course' });
+    await user.type(screen.getByLabelText('Lesson title'), 'TCP/IP');
+    await user.click(screen.getByRole('button', { name: 'Add lesson' }));
+    await screen.findByRole('heading', { name: 'Edit lesson' });
+    await user.click(screen.getByRole('link', { name: /Edit course/ }));
+    const align = await screen.findByRole('region', { name: 'Competencies granted' });
+    await user.selectOptions(within(align).getByLabelText('Competency'), 'Networking fundamentals');
+    await user.click(within(align).getByRole('button', { name: 'Add' }));
+    expect(await within(align).findByText(/level 1, 10 points/)).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Publish' }));
+    await user.click(screen.getByRole('button', { name: 'Share' }));
+    await screen.findByText(/Everyone in the organisation · View/);
+
+    // Sara learns and earns it
+    await user.selectOptions(screen.getByLabelText('Profile'), 'New profile…');
+    await createProfile(user, 'Sara');
+    await user.type(screen.getByLabelText('Invite code'), token);
+    await user.click(screen.getByRole('button', { name: 'Join' }));
+    await screen.findByTestId('my-roles');
+    await user.click(screen.getByRole('link', { name: 'Courses' }));
+    await user.click(await screen.findByRole('link', { name: 'Networks 101' }));
+    await user.click(await screen.findByRole('link', { name: 'Start' }));
+    await user.click(await screen.findByRole('button', { name: 'Mark lesson as complete' }));
+    await user.click(screen.getByRole('link', { name: 'Skills' }));
+    expect(screen.queryByRole('link', { name: 'Manage the framework' })).not.toBeInTheDocument();
+    await user.click(screen.getByLabelText('Only skills I have'));
+    expect(screen.getByText('1 competency')).toBeInTheDocument();
+    await user.click(screen.getByRole('link', { name: 'Networking fundamentals' }));
+    expect(await screen.findAllByRole('img', { name: 'Level 1 of 3' })).not.toHaveLength(0);
+    expect(await screen.findByText(/Earned by finishing Networks 101/)).toBeInTheDocument();
+    expect(screen.queryByRole('form', { name: 'Recognise a learner' })).not.toBeInTheDocument();
+
+    // Tom recognises Sara on Linux; Sara sees it
+    await switchTo(user, 'Tom');
+    await user.click(screen.getByRole('link', { name: 'Skills' }));
+    await user.click(await screen.findByRole('link', { name: 'Linux administration' }));
+    const review = screen.getByRole('form', { name: 'Recognise a learner' });
+    await user.selectOptions(within(review).getByLabelText('Learner'), 'Sara');
+    await user.type(within(review).getByLabelText('Note'), 'Great lab work');
+    await user.click(within(review).getByRole('button', { name: 'Grant' }));
+    expect(await within(review).findByRole('status')).toHaveTextContent('Done.');
+    await switchTo(user, 'Sara');
+    await user.click(screen.getByRole('link', { name: 'Skills' }));
+    await user.click(await screen.findByRole('link', { name: 'Linux administration' }));
+    expect(await screen.findByText(/Granted by Tom/)).toBeInTheDocument();
+    expect(screen.getByText(/Great lab work/)).toBeInTheDocument();
+  });
+});
