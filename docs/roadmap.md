@@ -1,7 +1,7 @@
 # Roadmap
 
 Milestones are vertical slices: each ships working, tested features on GitHub Pages.
-M0 to M11 are done.
+M0 to M12 are done.
 
 | #   | Milestone          | Content                                                                                                                                                                |
 | --- | ------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -59,5 +59,8 @@ M0 to M11 are done.
 - Embedding games hosted elsewhere by URL, and games larger than 180 KB (needs storage).
 - Self check-in for sessions (a code shown on the teacher's screen), and reminders.
 - xAPI statements for attendance (`attended`), sent by a staff device that can read them.
-- Per-group keys, so scoped stats viewers only hold their groups' records.
+- Per-group keys, so a learner in two groups can be followed separately in each.
+- Statistics: date ranges and terms, thresholds for learners at risk as organisation
+  settings, comparisons between cohorts, and exports for the student information system.
+- A role of its own for outside tutors, instead of joining as a student.
 - Recording sessions, and Jitsi tokens (JaaS or a university Jitsi with authentication).
