@@ -1,6 +1,7 @@
 import { InMemoryEventStore, Runtime, type EventStore, type SigningIdentity } from '@/core';
 import { accessModule } from '@/modules/access';
 import { catalogModule } from '@/modules/catalog';
+import { competencyModule } from '@/modules/competency';
 import { groupsModule } from '@/modules/groups';
 import { identityModule } from '@/modules/identity';
 import { navigationModule } from '@/modules/navigation';
@@ -13,6 +14,7 @@ export const modules = [
   groupsModule,
   accessModule,
   catalogModule,
+  competencyModule,
   navigationModule,
 ];
 
