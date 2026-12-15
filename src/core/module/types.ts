@@ -1,0 +1,35 @@
+import type { DomainEvent } from '../events/types';
+import type { Projection, StateView } from '../projection/types';
+import type { Query } from '../rules/engine';
+import type { Rule } from '../rules/types';
+
+export interface EventTypeDefinition {
+  /** Default xAPI verb IRI for this event type. */
+  verb: string;
+  /** Returns validation errors for the payload (wrap a schema library here). */
+  validate?: (payload: unknown) => string[];
+  /**
+   * Who may emit this event, evaluated against the state *at that point of history*.
+   * Applied on dispatch and on replay, so forged events from other devices are ignored.
+   * Rule-generated events are authorized by the rule, not by this check.
+   */
+  authorize?: (event: DomainEvent, state: StateView) => boolean;
+}
+
+/** Everything a feature brings. Core never imports modules; the app registers them. */
+export interface ModuleDefinition {
+  id: string;
+  eventTypes: Record<string, EventTypeDefinition>;
+  projections?: Projection<never>[];
+  queries?: Record<string, Query>;
+  rules?: Rule[];
+}
+
+export function defineModule(m: ModuleDefinition): ModuleDefinition {
+  for (const type of Object.keys(m.eventTypes)) {
+    if (!type.startsWith(`${m.id}.`)) {
+      throw new Error(`Event type "${type}" must be prefixed with module id "${m.id}."`);
+    }
+  }
+  return m;
+}

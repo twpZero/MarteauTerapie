@@ -1,0 +1,248 @@
+import { ulid } from 'ulid';
+import { HybridClock } from '../events/hlc';
+import { compareEvents } from '../events/order';
+import type { DomainEvent, EventDraft } from '../events/types';
+import { signEvent, type SigningIdentity } from '../crypto/signing';
+import type { EventTypeDefinition, ModuleDefinition } from '../module/types';
+import { ProjectionEngine } from '../projection/engine';
+import type { StateView } from '../projection/types';
+import { RulesEngine } from '../rules/engine';
+import type { Rule } from '../rules/types';
+import type { EventStore } from '../store/types';
+
+export type EventStatus = 'applied' | 'rejected' | 'unknown-type' | 'invalid-signature';
+
+export interface LogEntry {
+  event: DomainEvent;
+  status: EventStatus;
+  reason?: string;
+  /** true when produced by a rule during processing (not stored, re-derived on replay) */
+  derived: boolean;
+}
+
+export interface RuntimeOptions {
+  store: EventStore;
+  /** Device/node id used by the hybrid clock. */
+  node: string;
+  signer?: SigningIdentity;
+  /** Signature check for events (e.g. lookup of the signer's public key). */
+  verify?: (event: DomainEvent) => Promise<boolean>;
+  now?: () => number;
+  newId?: () => string;
+  /** Max chain length of rule -> event -> rule. Protects against rule loops. */
+  maxRuleDepth?: number;
+}
+
+export class DispatchError extends Error {}
+
+type Listener = (entries: LogEntry[]) => void;
+
+/**
+ * Wires store, projections and rules. Authored events are stored and synced;
+ * rule outputs are derived deterministically on every device during processing.
+ */
+export class Runtime {
+  readonly projections = new ProjectionEngine();
+  readonly rules = new RulesEngine();
+  private readonly types = new Map<string, EventTypeDefinition>();
+  private readonly modules = new Map<string, ModuleDefinition>();
+  private readonly clock: HybridClock;
+  private readonly verified = new Map<string, boolean>();
+  private readonly listeners = new Set<Listener>();
+  private entries: LogEntry[] = [];
+  private lastApplied: DomainEvent | undefined;
+  private unsubscribe: (() => void) | undefined;
+  private queue: Promise<void> = Promise.resolve();
+
+  constructor(private readonly opts: RuntimeOptions) {
+    this.clock = new HybridClock(opts.node, opts.now);
+  }
+
+  get state(): StateView {
+    return this.projections;
+  }
+
+  use(module: ModuleDefinition): this {
+    if (this.modules.has(module.id)) throw new Error(`Module already registered: ${module.id}`);
+    this.modules.set(module.id, module);
+    for (const [type, def] of Object.entries(module.eventTypes)) this.types.set(type, def);
+    module.projections?.forEach((p) => this.projections.register(p));
+    Object.entries(module.queries ?? {}).forEach(([n, q]) => this.rules.addQuery(n, q));
+    module.rules?.forEach((r) => this.rules.addRule(r));
+    return this;
+  }
+
+  /** Load history and follow the store (remote events arriving through sync). */
+  async start(): Promise<void> {
+    await this.rebuild();
+    this.unsubscribe = this.opts.store.subscribe((added) => {
+      this.enqueue(() => this.ingest(added));
+    });
+  }
+
+  stop(): void {
+    this.unsubscribe?.();
+  }
+
+  /** Replace or add a rule, then replay so history reflects it. */
+  async setRule(rule: Rule): Promise<void> {
+    const errors = this.rules.validate(rule);
+    if (errors.length) throw new DispatchError(errors.join('; '));
+    this.rules.addRule(rule);
+    await this.enqueue(() => this.rebuild());
+  }
+
+  async dispatch<P>(draft: EventDraft<P>): Promise<DomainEvent<P>> {
+    const def = this.types.get(draft.type);
+    if (!def) throw new DispatchError(`Unknown event type: ${draft.type}`);
+    const errors = def.validate?.(draft.payload ?? {}) ?? [];
+    if (errors.length) throw new DispatchError(`Invalid ${draft.type}: ${errors.join('; ')}`);
+
+    let event = this.materialize(draft, def) as DomainEvent<P>;
+    if (def.authorize && !def.authorize(event, this.state)) {
+      throw new DispatchError(`Not allowed: ${draft.actor} cannot emit ${draft.type}`);
+    }
+    if (this.opts.signer) event = (await signEvent(event, this.opts.signer)) as DomainEvent<P>;
+    this.verified.set(event.id, true);
+    // The store notifies us; processing happens through ingest().
+    await this.opts.store.append([event]);
+    await this.queue;
+    return event;
+  }
+
+  /** Full log: authored and derived events with their status, in processing order. */
+  log(): readonly LogEntry[] {
+    return this.entries;
+  }
+
+  /** Chain of events that led to `eventId`, oldest first ("why did I get this badge?"). */
+  explain(eventId: string): DomainEvent[] {
+    const byId = new Map(this.entries.map((e) => [e.event.id, e.event]));
+    const chain: DomainEvent[] = [];
+    let current = byId.get(eventId);
+    while (current) {
+      chain.unshift(current);
+      current = current.context.causedBy ? byId.get(current.context.causedBy) : undefined;
+    }
+    return chain;
+  }
+
+  subscribe(listener: Listener): () => void {
+    this.listeners.add(listener);
+    return () => this.listeners.delete(listener);
+  }
+
+  /** Recompute everything from the stored log. */
+  async rebuild(): Promise<void> {
+    const events = await this.opts.store.all();
+    await this.verifyAll(events);
+    this.projections.reset();
+    this.rules.reset();
+    this.entries = [];
+    this.lastApplied = undefined;
+    const added = events.flatMap((e) => this.process(e));
+    this.emit(added);
+  }
+
+  private async ingest(added: DomainEvent[]): Promise<void> {
+    added.forEach((e) => this.clock.receive(e.hlc));
+    const sorted = [...added].sort(compareEvents);
+    const outOfOrder = this.lastApplied && compareEvents(sorted[0]!, this.lastApplied) < 0;
+    if (outOfOrder) return this.rebuild();
+    await this.verifyAll(sorted);
+    this.emit(sorted.flatMap((e) => this.process(e)));
+  }
+
+  private process(event: DomainEvent, depth = 0): LogEntry[] {
+    const derived = event.context.source === 'rule' && depth > 0;
+    if (!derived) this.lastApplied = event;
+    const def = this.types.get(event.type);
+    const entry = (status: EventStatus, reason?: string): LogEntry => ({
+      event,
+      status,
+      derived,
+      ...(reason ? { reason } : {}),
+    });
+
+    if (!def) return this.record(entry('unknown-type'));
+    if (!derived && this.verified.get(event.id) === false) {
+      return this.record(entry('invalid-signature'));
+    }
+    if (!derived && event.context.source === 'rule') {
+      // Rule outputs are never accepted from the wire: they are re-derived locally.
+      return this.record(entry('rejected', 'rule events cannot be authored'));
+    }
+    if (!derived && def.authorize && !def.authorize(event, this.state)) {
+      return this.record(entry('rejected', 'not authorized at this point in history'));
+    }
+
+    this.projections.apply(event);
+    const out = this.record(entry('applied'));
+    const maxDepth = this.opts.maxRuleDepth ?? 8;
+    if (depth >= maxDepth) return out;
+
+    for (const { drafts } of this.rules.evaluate(event, this.state)) {
+      drafts.forEach((d, i) => {
+        const child = this.derive(event, d, i);
+        out.push(...this.process(child, depth + 1));
+      });
+    }
+    return out;
+  }
+
+  private record(entry: LogEntry): LogEntry[] {
+    this.entries.push(entry);
+    return [entry];
+  }
+
+  private materialize(draft: EventDraft, def: EventTypeDefinition): DomainEvent {
+    return {
+      id: this.opts.newId?.() ?? ulid(this.opts.now?.()),
+      type: draft.type,
+      verb: draft.verb ?? def.verb,
+      actor: draft.actor,
+      object: draft.object,
+      ...(draft.result ? { result: draft.result } : {}),
+      context: { ...draft.context, source: draft.context.source ?? 'user' },
+      payload: draft.payload ?? {},
+      time: new Date(this.opts.now?.() ?? Date.now()).toISOString(),
+      hlc: this.clock.tick(),
+    };
+  }
+
+  /** Deterministic id and clock so every device derives identical events. */
+  private derive(trigger: DomainEvent, draft: EventDraft, index: number): DomainEvent {
+    const def = this.types.get(draft.type);
+    return {
+      id: `${trigger.id}~${draft.context.rule ?? 'rule'}~${index}`,
+      type: draft.type,
+      verb: draft.verb ?? def?.verb ?? '',
+      actor: draft.actor,
+      object: draft.object,
+      ...(draft.result ? { result: draft.result } : {}),
+      context: { ...draft.context, source: 'rule' },
+      payload: draft.payload ?? {},
+      time: trigger.time,
+      hlc: trigger.hlc,
+    };
+  }
+
+  private async verifyAll(events: DomainEvent[]): Promise<void> {
+    const verify = this.opts.verify;
+    if (!verify) return;
+    await Promise.all(
+      events
+        .filter((e) => !this.verified.has(e.id))
+        .map(async (e) => this.verified.set(e.id, await verify(e))),
+    );
+  }
+
+  private enqueue(task: () => Promise<void>): Promise<void> {
+    this.queue = this.queue.then(task, task);
+    return this.queue;
+  }
+
+  private emit(entries: LogEntry[]): void {
+    if (entries.length) this.listeners.forEach((l) => l(entries));
+  }
+}
