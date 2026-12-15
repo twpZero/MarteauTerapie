@@ -1,10 +1,4 @@
-import {
-  defineModule,
-  requirementErrors,
-  Verbs,
-  type DomainEvent,
-  type StateView,
-} from '@/core';
+import { defineModule, requirementErrors, Verbs, type DomainEvent, type StateView } from '@/core';
 import { canAccess } from '../access';
 import { canEditCourse, exerciseOf, lessonOf, pathOf } from '../catalog';
 import { can, memberOf } from '../tenancy';

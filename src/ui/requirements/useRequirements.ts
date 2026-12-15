@@ -136,7 +136,7 @@ export function useDescribeExpr(): (expr: RequirementExpr) => string {
   const text = (e: RequirementExpr): string => {
     if ('kind' in e) return describe(e);
     const list = (items: RequirementExpr[], key: MessageKey) =>
-      `${t(key)} (${items.map(text).join('; ')})`;
+      items.length === 1 ? text(items[0]!) : `${t(key)} (${items.map(text).join('; ')})`;
     if ('all' in e) return list(e.all, 'req.all');
     if ('any' in e) return list(e.any, 'req.any');
     if ('not' in e) return t('req.not', { item: text(e.not) });

@@ -29,7 +29,7 @@ test('a manager imports ECSF and NICE, and a skill locks a course until earned',
   await create.getByLabel('Title').fill('Pivoting');
   await create.getByRole('button', { name: 'Create' }).click();
   const settings = page.getByRole('form', { name: 'Settings' });
-  await settings.getByLabel('Add prerequisite').selectOption({ label: 'Networking fundamentals' });
+  await settings.getByLabel('Add requirement').selectOption({ label: 'Networking fundamentals' });
   await settings.getByRole('button', { name: 'Save' }).click();
   await page.getByRole('link', { name: '← Preview' }).click();
   await expect(page.getByText('Requires: level 1 in “Networking fundamentals”')).toBeVisible();
