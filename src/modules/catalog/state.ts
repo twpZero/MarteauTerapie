@@ -21,7 +21,7 @@ import type {
 export const CATALOG = 'catalog';
 export const catalogOf = (state: StateView) => state.get<CatalogState>(CATALOG);
 export const progressKey = (tenant: string, user: string) => `${tenant}|${user}`;
-const EMPTY: Progress = { lessons: {}, courses: {}, exercises: {} };
+const EMPTY: Progress = { lessons: {}, courses: {}, paths: {}, exercises: {} };
 
 export function progressOf(state: StateView, tenant: string, user: string): Progress {
   return catalogOf(state).progress[progressKey(tenant, user)] ?? EMPTY;
@@ -256,6 +256,11 @@ export function createCatalogProjection(kinds: Record<string, ExerciseKind>) {
           return updateProgress(s, e, (p) => ({ ...p, lessons: { ...p.lessons, [id]: e.time } }));
         case 'catalog.course.completed':
           return updateProgress(s, e, (p) => ({ ...p, courses: { ...p.courses, [id]: e.time } }));
+        case 'catalog.path.completed':
+          return updateProgress(s, e, (p) => ({
+            ...p,
+            paths: { ...(p.paths ?? {}), [id]: e.time },
+          }));
         default:
           return s;
       }
@@ -406,6 +411,29 @@ export function completedProgress(
   if (s.courses[ref]) return !!p.courses[ref];
   if (s.lessons[ref]) return !!p.lessons[ref];
   if (s.exercises[ref]) return !!p.exercises[ref]?.passed;
+  if (p.paths?.[ref]) return true;
+  // A path assembled after its courses were done counts as done for unlocking,
+  // even before a course completion records the path.completed event.
   const path = s.paths[ref];
   return !!path && path.courses.length > 0 && path.courses.every((c) => p.courses[c]);
+}
+
+/** Paths that contain this course and are now fully completed by the user. */
+export function pathsCompletedBy(
+  state: StateView,
+  tenant: string,
+  user: string,
+  course: string,
+): string[] {
+  const p = progressOf(state, tenant, user);
+  return Object.values(catalogOf(state).paths)
+    .filter(
+      (x) =>
+        x.tenant === tenant &&
+        !x.archived &&
+        x.courses.includes(course) &&
+        x.courses.every((c) => p.courses[c]),
+    )
+    .map((x) => x.id)
+    .sort();
 }

@@ -497,6 +497,14 @@ describe('catalog: learning paths', () => {
       true,
     );
     expect(
+      derived(h, 'catalog.path.completed').map(({ event: e }) => [
+        e.actor,
+        e.object.id,
+        e.context.rule,
+      ]),
+    ).toEqual([['sara', 'p1', 'catalog.path-completed']]);
+    expect(progressOf(h.s(), 'acme', 'sara').paths.p1).toBeDefined();
+    expect(
       h.s().progress({ kind: 'completed', ref: 'nothing' }, { tenant: 'acme', user: 'sara' }),
     ).toBe(false);
 

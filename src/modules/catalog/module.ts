@@ -19,6 +19,7 @@ import {
   lessonExercisesPassed,
   lessonOf,
   pathOf,
+  pathsCompletedBy,
   progressOf,
   type CourseSettings,
   type ExerciseContent,
@@ -246,6 +247,7 @@ export function createCatalogModule(kinds: Record<string, ExerciseKind>) {
       // Derived only: produced by the rules below, never authored.
       'catalog.exercise.passed': { verb: Verbs.passed, authorize: onlyRules },
       'catalog.course.completed': { verb: Verbs.completed, authorize: onlyRules },
+      'catalog.path.completed': { verb: Verbs.completed, authorize: onlyRules },
     },
     projections: [createCatalogProjection(kinds)],
     queries: {
@@ -261,6 +263,8 @@ export function createCatalogModule(kinds: Record<string, ExerciseKind>) {
         Object.keys(progressOf(state, String(args.tenant), String(args.user)).lessons).length,
       'catalog.coursesCompleted': (state, args) =>
         Object.keys(progressOf(state, String(args.tenant), String(args.user)).courses).length,
+      'catalog.pathsCompletedBy': (state, args) =>
+        pathsCompletedBy(state, String(args.tenant), String(args.user), String(args.course)),
     },
     progress: {
       completed: (state, subject, req) =>
@@ -320,6 +324,17 @@ export function createCatalogModule(kinds: Record<string, ExerciseKind>) {
             object: { kind: 'course', id: '{{event.payload.course}}' },
           },
         ],
+      },
+      {
+        id: 'catalog.path-completed',
+        description: 'Completing the last course of a learning path completes the path.',
+        when: { type: 'catalog.course.completed' },
+        forEach: {
+          query: 'catalog.pathsCompletedBy',
+          args: { tenant: ctx, user: '{{event.actor}}', course: '{{event.object.id}}' },
+        },
+        onceKey: `{{event.actor}}|${ctx}|{{item}}`,
+        then: [{ type: 'catalog.path.completed', object: { kind: 'path', id: '{{item}}' } }],
       },
     ],
   });

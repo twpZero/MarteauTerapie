@@ -58,6 +58,7 @@ export interface Grade {
 export interface Progress {
   lessons: Record<string, string>;
   courses: Record<string, string>;
+  paths: Record<string, string>;
   exercises: Record<string, { attempts: number; best: number; passed: boolean }>;
 }
 
