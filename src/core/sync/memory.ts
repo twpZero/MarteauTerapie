@@ -11,6 +11,8 @@ export class MemoryNetwork {
   room(): MemoryRoom {
     const room = new MemoryRoom(this);
     this.rooms.add(room);
+    // A new peer gets what the others already have.
+    this.catchUp(room);
     return room;
   }
 

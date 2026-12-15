@@ -43,6 +43,20 @@ export class Replicator {
     await this.enqueue(() => this.pull(room.ids()));
   }
 
+  /**
+   * Bring someone into the room before they have events here, such as a person joining
+   * with an invite: their public key and name must reach the others first.
+   */
+  introduce(actor: string): Promise<void> {
+    return this.enqueue(async () => {
+      if (this.actors.has(actor)) return;
+      this.actors.add(actor);
+      const { store, scope } = this.opts;
+      const shared = (await store.all()).filter((e) => scope.isShared(e) && e.actor === actor);
+      await this.push(shared);
+    });
+  }
+
   stop(): void {
     this.stops.forEach((s) => s());
     this.stops = [];
