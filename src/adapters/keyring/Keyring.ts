@@ -135,6 +135,13 @@ export class Keyring implements PayloadVault {
       await this.publishBox(tenant, userId);
       if (keepsRecords(this.state, tenant, userId)) {
         if (keyringPlan(this.state, tenant).newStaffKey) await this.createStaffKey(tenant, userId);
+        // Only a device that already holds the staff key can escrow a new member key.
+        const staff = currentStaffKey(this.state, tenant);
+        if (staff && (await this.obtain(tenant, staff.keyId))) {
+          for (const member of keyringPlan(this.state, tenant).newMemberKeys) {
+            await this.memberKey(tenant, userId, member);
+          }
+        }
         for (const { keyId, box } of keyringPlan(this.state, tenant).shares) {
           const key = await this.obtain(tenant, keyId);
           const info = keyringOf(this.state, tenant).keys[keyId];

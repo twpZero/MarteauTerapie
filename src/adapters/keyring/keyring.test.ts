@@ -117,6 +117,22 @@ describe('keyring', () => {
     expect(await sara.keyring.canRead('acme', 'member:sara')).toBe(true);
   });
 
+  it('gives every member a key of their own, so they can seal their own records', async () => {
+    const { device, settle, notes, devices } = await setup();
+    for (const u of ['tom', 'sara']) await device(u);
+    const sara = devices.get('sara')!;
+    // Before any staff device has been online, Sara has no key to seal with
+    await settle('sara');
+    expect(await sara.keyring.canRead('acme', 'member:sara')).toBe(false);
+    await expect(sara.runtime.dispatch(note('sara', 'my week', 'sara'))).rejects.toThrow();
+
+    await settle('tom', 'tom', 'sara');
+    expect(await sara.keyring.canRead('acme', 'member:sara')).toBe(true);
+    await sara.runtime.dispatch(note('sara', 'my week', 'sara'));
+    await settle('tom');
+    expect(notes('tom')).toEqual(['my week']);
+  });
+
   it('replaces keys when someone leaves the staff, and hands old ones to new staff', async () => {
     const { h, device, settle, notes, devices } = await setup();
     for (const u of ['tom', 'tina', 'sara']) await device(u);
@@ -148,7 +164,11 @@ describe('keyring', () => {
         (b) => keyringOf(tom.state, 'acme').boxes[b] === 'adam',
       )!,
     );
-    expect(keyringPlan(tom.state, 'acme')).toEqual({ newStaffKey: false, shares: [] });
+    expect(keyringPlan(tom.state, 'acme')).toEqual({
+      newStaffKey: false,
+      newMemberKeys: [],
+      shares: [],
+    });
   });
 
   it("shares a group's records with its stats viewers, until they leave it", async () => {

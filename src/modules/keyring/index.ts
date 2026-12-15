@@ -202,9 +202,14 @@ export function coachingPlan(
   return shares;
 }
 
-/** What a staff device should do next: replace the staff key, then wrap keys for boxes. */
+/**
+ * What a staff device should do next: replace the staff key, give a key to members who
+ * have none (so they can seal their own records, such as learning time), then wrap keys
+ * for boxes.
+ */
 export interface KeyringPlan {
   newStaffKey: boolean;
+  newMemberKeys: string[];
   shares: { keyId: string; box: string }[];
 }
 
@@ -227,7 +232,14 @@ export function keyringPlan(state: StateView, tenant: string): KeyringPlan {
     .map((id) => ring.keys[id]!)
     .filter((k) => k.purpose === 'member' && memberOf(state, tenant, k.member!))
     .forEach((k) => share(k, [k.member!, ...viewersOf(state, tenant, k.member!)]));
-  return { newStaffKey: staff.length > 0 && !currentStaffKey(state, tenant), shares };
+  const staffKey = currentStaffKey(state, tenant);
+  // Members whose device is ready (a published box) and who have no usable key.
+  const newMemberKeys = staffKey
+    ? Object.keys(tenancyOf(state).tenants[tenant]?.members ?? {})
+        .filter((u) => boxesOf(ring, u).length > 0 && !currentMemberKey(state, tenant, u))
+        .sort()
+    : [];
+  return { newStaffKey: staff.length > 0 && !staffKey, newMemberKeys, shares };
 }
 
 // ---- events ------------------------------------------------------------------
