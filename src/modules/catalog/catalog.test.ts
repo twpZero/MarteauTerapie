@@ -188,7 +188,7 @@ describe('catalog: authoring', () => {
     ).rejects.toThrow('invalid requirements');
     await expect(
       h.run(c.updateCourse('tom', 'acme', 'web-101', { title: 'T', requires: 'x' as never })),
-    ).rejects.toThrow('must be an expression');
+    ).rejects.toThrow('requires has invalid requirements');
     await expect(
       h.run(c.createExercise('tom', 'acme', 'l1', 'x2', { title: 'T', kind: 'essay', spec: {} })),
     ).rejects.toThrow('unknown exercise kind');

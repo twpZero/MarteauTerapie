@@ -1,9 +1,8 @@
 import {
   defineModule,
-  leaves,
+  requirementErrors,
   Verbs,
   type DomainEvent,
-  type RequirementExpr,
   type StateView,
 } from '@/core';
 import { canAccess } from '../access';
@@ -46,18 +45,6 @@ const classificationErrors = (p: unknown) => {
     ? []
     : ['classification must be internal or external'];
 };
-
-function requiresErrors(r: unknown): string[] {
-  if (r === undefined || r === null) return [];
-  if (typeof r !== 'object') return ['requires must be an expression'];
-  const ok = leaves(r as RequirementExpr).every(
-    (l) =>
-      typeof l?.kind === 'string' &&
-      typeof l?.ref === 'string' &&
-      (l.min === undefined || typeof l.min === 'number'),
-  );
-  return ok ? [] : ['requires has invalid requirements'];
-}
 
 function blocksErrors(blocks: unknown): string[] {
   if (!Array.isArray(blocks)) return ['blocks must be a list'];
@@ -122,7 +109,7 @@ export function createCatalogModule(kinds: Record<string, ExerciseKind>) {
       },
       'catalog.course.updated': {
         verb: Verbs.updated,
-        validate: (p) => [...infoErrors(p), ...requiresErrors((p as CourseSettings).requires)],
+        validate: (p) => [...infoErrors(p), ...requirementErrors((p as CourseSettings).requires)],
         authorize: (e, state) => editsCourse(e, state),
       },
       'catalog.course.published': {
@@ -167,7 +154,7 @@ export function createCatalogModule(kinds: Record<string, ExerciseKind>) {
           return [
             ...text(v.title, 'title', 120),
             ...blocksErrors(v.blocks),
-            ...requiresErrors(v.requires),
+            ...requirementErrors(v.requires),
           ];
         },
         authorize: editsLesson,

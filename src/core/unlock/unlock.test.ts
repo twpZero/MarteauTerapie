@@ -1,5 +1,5 @@
 import { ProjectionEngine, replay } from '../projection';
-import { meets, UnlockGraph, type Requirement } from '.';
+import { meets, requirementErrors, UnlockGraph, type Requirement } from '.';
 
 const progress: Record<string, number | boolean> = {
   'course.linux-101': true,
@@ -92,5 +92,40 @@ describe('pluggable requirement kinds', () => {
   it('keeps kinds when replaying', () => {
     const view = replay([], [], undefined, engine.progressKinds());
     expect(view.progress({ kind: 'completed', ref: 'x' }, subject)).toBe(true);
+  });
+});
+
+describe('requirementErrors', () => {
+  it('accepts well-formed expressions and empty requirements', () => {
+    expect(requirementErrors(undefined)).toEqual([]);
+    expect(requirementErrors(null)).toEqual([]);
+    expect(
+      requirementErrors({
+        all: [
+          { kind: 'completed', ref: 'c1' },
+          { any: [{ kind: 'badge', ref: 'b' }, { not: { kind: 'level', ref: 't', min: 2 } }] },
+          { atLeast: 1, of: [{ kind: 'courses', ref: '', min: 3 }] },
+        ],
+      }),
+    ).toEqual([]);
+  });
+
+  it('rejects malformed leaves, operators and oversized expressions', () => {
+    const bad = [
+      'x',
+      { kind: 'completed' },
+      { kind: '', ref: 'x' },
+      { kind: 'level', ref: 'x', min: 'two' },
+      { all: 'nope' },
+      { atLeast: -1, of: [] },
+      { atLeast: 1, of: [{ kind: 1, ref: 'x' }] },
+    ];
+    for (const b of bad)
+      expect(requirementErrors(b, 'criteria')).toEqual(['criteria has invalid requirements']);
+    let deep: unknown = { kind: 'a', ref: 'b' };
+    for (let i = 0; i < 10; i++) deep = { not: deep };
+    expect(requirementErrors(deep)).toHaveLength(1);
+    const many = { all: Array.from({ length: 201 }, (_, i) => ({ kind: 'a', ref: String(i) })) };
+    expect(requirementErrors(many)).toEqual(['requires has more than 200 requirements']);
   });
 });

@@ -1,9 +1,8 @@
 import {
   defineModule,
-  leaves,
+  requirementErrors,
   Verbs,
   type DomainEvent,
-  type RequirementExpr,
   type StateView,
 } from '@/core';
 import { canAccess } from '../access';
@@ -55,18 +54,6 @@ const int = (v: unknown, field: string, min: number, max: number, required = fal
 const withId = (v: unknown, field: string): Errors =>
   isObject(v) ? text(v.id, `${field} id`, 200) : [`${field} must be an object`];
 
-function requiresErrors(r: unknown): Errors {
-  if (r === undefined || r === null) return [];
-  if (!isObject(r)) return ['requires must be an expression'];
-  const ok = leaves(r as RequirementExpr).every(
-    (l) =>
-      typeof l?.kind === 'string' &&
-      typeof l?.ref === 'string' &&
-      (l.min === undefined || typeof l.min === 'number'),
-  );
-  return ok ? [] : ['requires has invalid requirements'];
-}
-
 const dimensionErrors = (p: unknown): Errors => {
   const v = p as Record<string, unknown>;
   return [...text(v.name, 'name', 80), ...text(v.description, 'description', 1000, false)];
@@ -89,7 +76,7 @@ const competencyErrors = (p: unknown): Errors => {
     ...text(v.description, 'description', 4000, false),
     ...optionalRef(v.parent, 'parent'),
     ...int(v.levels, 'levels', 1, 10),
-    ...requiresErrors(v.requires),
+    ...requirementErrors(v.requires),
   ];
   if (v.tags !== undefined) {
     const ok =
