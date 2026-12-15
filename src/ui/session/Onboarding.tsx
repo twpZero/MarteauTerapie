@@ -29,6 +29,7 @@ export function Onboarding() {
         </button>
         <ErrorText error={create.error} />
       </form>
+      <p className="hint">{t('onboarding.otherDevice')}</p>
       {localProfiles.length > 0 && (
         <>
           <h2>{t('onboarding.existing')}</h2>

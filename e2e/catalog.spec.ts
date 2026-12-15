@@ -46,7 +46,7 @@ test('teacher publishes a flag challenge that unlocks the next lesson for a stud
   // Student
   await page.getByLabel('Profile').selectOption({ label: 'New profile…' });
   await createProfile(page, 'Sara');
-  await page.getByLabel('Invite code').fill(token);
+  await page.getByLabel('Invite code or link').fill(token);
   await page.getByRole('button', { name: 'Join' }).click();
   await page.getByRole('link', { name: 'Courses' }).click();
   await page.getByRole('link', { name: 'Recon 101' }).click();
