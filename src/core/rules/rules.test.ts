@@ -95,4 +95,54 @@ describe('RulesEngine', () => {
     expect(engine.validate(bad)).toEqual(['Unknown query: ghost']);
     expect(engine.validate({ id: '', when: {}, then: [] })).toHaveLength(3);
   });
+
+  it('fans out over query results with forEach', () => {
+    const engine = new RulesEngine();
+    const aligned: Record<string, { competency: string; level: number }[]> = {
+      'web-basics': [
+        { competency: 'recon', level: 1 },
+        { competency: 'web', level: 2 },
+      ],
+    };
+    engine.addQuery('alignments', (_s, args) => aligned[String(args.course)] ?? 'not a list');
+    engine.addQuery('level', (_s, args) => (args.c === 'web' ? 2 : 0));
+    const fan: Rule = {
+      id: 'from-alignment',
+      when: { type: 'catalog.course.completed' },
+      forEach: { query: 'alignments', args: { course: '{{event.object.id}}' } },
+      if: { query: 'level', args: { c: '{{item.competency}}' }, lt: 2 },
+      onceKey: '{{event.actor}}|{{item.competency}}',
+      then: [
+        {
+          type: 'competency.granted',
+          object: { kind: 'competency', id: '{{item.competency}}' },
+          payload: { level: '{{item.level}}' },
+        },
+      ],
+    };
+    engine.addRule(fan);
+    const [out] = engine.evaluate(event, state);
+    expect(out?.drafts.map((d) => [d.object.id, d.payload])).toEqual([['recon', { level: 1 }]]);
+    expect(engine.evaluate({ ...event, id: 'e4' }, state)).toHaveLength(0); // once per key
+    expect(
+      engine.evaluate({ ...event, id: 'e5', object: { kind: 'course', id: 'x' } }, state),
+    ).toEqual([]);
+    expect(engine.validate({ ...fan, forEach: { query: 'ghost' } })).toEqual([
+      'Unknown query: ghost',
+    ]);
+  });
+
+  it('defaults forEach to once per event and item', () => {
+    const engine = new RulesEngine();
+    engine.addQuery('items', () => ['a', 'b']);
+    engine.addRule({
+      id: 'each',
+      when: { type: 'catalog.course.completed' },
+      forEach: { query: 'items' },
+      then: [{ type: 'x.y.z', object: { kind: 'k', id: '{{item}}' } }],
+    });
+    expect(engine.evaluate(event, state)[0]?.drafts.map((d) => d.object.id)).toEqual(['a', 'b']);
+    expect(engine.evaluate(event, state)).toHaveLength(0);
+    expect(engine.evaluate({ ...event, id: 'e6' }, state)[0]?.drafts).toHaveLength(2);
+  });
 });

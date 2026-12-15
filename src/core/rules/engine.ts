@@ -3,7 +3,7 @@ import { getPath } from '../events/path';
 import type { DomainEvent, EventDraft } from '../events/types';
 import type { StateView } from '../projection/types';
 import { resolveTemplates } from './template';
-import type { ConditionLeaf, Rule } from './types';
+import type { ConditionLeaf, EmitSpec, Rule } from './types';
 
 /** Named query over projections, usable in rule conditions. */
 export type Query = (state: StateView, args: Record<string, unknown>) => unknown;
@@ -54,51 +54,64 @@ export class RulesEngine {
       Object.values(c).forEach((v) => (Array.isArray(v) ? v.forEach(visit) : visit(v)));
     };
     visit(rule.if);
+    if (rule.forEach && !this.queries.has(rule.forEach.query)) {
+      errors.push(`Unknown query: ${rule.forEach.query}`);
+    }
     return errors;
   }
 
   /** Run all matching rules for an event. Deterministic for a given state. */
   evaluate(event: DomainEvent, state: StateView): RuleOutput[] {
     const outputs: RuleOutput[] = [];
-    const scope = { event };
     for (const rule of this.rules.values()) {
       if (rule.enabled === false || !matches(rule.when, event)) continue;
-      const key = `${rule.id}|${rule.onceKey ? resolveTemplates(rule.onceKey, scope) : event.id}`;
-      if (this.fired.has(key)) continue;
-      if (rule.if && !evaluate(rule.if, (leaf) => this.leaf(leaf, event, state))) continue;
-      this.fired.add(key);
-      outputs.push({
-        rule,
-        drafts: rule.then.map((spec) => {
-          const s = resolveTemplates(spec, scope);
-          return {
-            type: s.type,
-            ...(s.verb ? { verb: s.verb } : {}),
-            actor: s.actor ?? event.actor,
-            object: s.object,
-            ...(s.result ? { result: s.result } : {}),
-            payload: s.payload ?? {},
-            context: {
-              tenant: event.context.tenant,
-              scope: s.scope ?? event.context.scope,
-              causedBy: event.id,
-              source: 'rule',
-              rule: rule.id,
-            },
-          };
-        }),
+      const drafts = this.items(rule, event, state).flatMap((scope) => {
+        const key = `${rule.id}|${rule.onceKey ? resolveTemplates(rule.onceKey, scope) : event.id}${
+          rule.forEach && !rule.onceKey ? `|${JSON.stringify(scope.item)}` : ''
+        }`;
+        if (this.fired.has(key)) return [];
+        if (rule.if && !evaluate(rule.if, (leaf) => this.leaf(leaf, scope, state))) return [];
+        this.fired.add(key);
+        return rule.then.map((spec) => draftOf(resolveTemplates(spec, scope), rule, event));
       });
+      if (drafts.length > 0) outputs.push({ rule, drafts });
     }
     return outputs;
   }
 
-  private leaf(leaf: ConditionLeaf, event: DomainEvent, state: StateView): boolean {
-    if ('fact' in leaf) return compare(getPath(event, leaf.fact), leaf);
+  private items(rule: Rule, event: DomainEvent, state: StateView): Scope[] {
+    if (!rule.forEach) return [{ event }];
+    const query = this.queries.get(rule.forEach.query);
+    const list = query?.(state, resolveTemplates(rule.forEach.args ?? {}, { event }));
+    return Array.isArray(list) ? list.map((item: unknown) => ({ event, item })) : [];
+  }
+
+  private leaf(leaf: ConditionLeaf, scope: Scope, state: StateView): boolean {
+    if ('fact' in leaf) return compare(getPath(scope.event, leaf.fact), leaf);
     const query = this.queries.get(leaf.query);
     if (!query) return false;
-    const args = resolveTemplates(leaf.args ?? {}, { event });
-    return compare(query(state, args), leaf);
+    return compare(query(state, resolveTemplates(leaf.args ?? {}, scope)), leaf);
   }
+}
+
+type Scope = { event: DomainEvent; item?: unknown };
+
+function draftOf(s: EmitSpec, rule: Rule, event: DomainEvent): EventDraft {
+  return {
+    type: s.type,
+    ...(s.verb ? { verb: s.verb } : {}),
+    actor: s.actor ?? event.actor,
+    object: s.object,
+    ...(s.result ? { result: s.result } : {}),
+    payload: s.payload ?? {},
+    context: {
+      tenant: event.context.tenant,
+      scope: s.scope ?? event.context.scope,
+      causedBy: event.id,
+      source: 'rule',
+      rule: rule.id,
+    },
+  };
 }
 
 export function matches(pattern: Record<string, unknown>, event: DomainEvent): boolean {

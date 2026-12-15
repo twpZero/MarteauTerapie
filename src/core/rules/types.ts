@@ -30,6 +30,11 @@ export interface Rule {
   enabled?: boolean;
   /** Event pattern: dot path -> expected value (or array of accepted values). */
   when: Record<string, unknown>;
+  /**
+   * Fan out: run `if`/`then`/`onceKey` once per item returned by a query (an array).
+   * Templates then also see `{{item.x}}`. Without it the rule runs once per event.
+   */
+  forEach?: { query: string; args?: Record<string, unknown> };
   if?: Condition;
   then: EmitSpec[];
   /**
