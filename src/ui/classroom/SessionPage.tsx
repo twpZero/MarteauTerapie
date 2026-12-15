@@ -1,0 +1,224 @@
+import { useState } from 'react';
+import { Link, useParams } from 'react-router-dom';
+import {
+  canRunSession,
+  classroomDrafts as c,
+  classroomOf,
+  learnersOf,
+  sessionOf,
+  type Evaluation,
+  type LiveSession,
+  type Rubric,
+} from '@/modules/classroom';
+import { groupsState } from '@/modules/groups';
+import { ErrorText } from '../common/ErrorText';
+import { newId } from '../common/ids';
+import { useDisplayNames } from '../common/names';
+import { NotFound } from '../common/NotFound';
+import { useAction } from '../common/useAction';
+import { useI18n } from '../i18n/I18nProvider';
+import { useRuntimeState } from '../runtime/RuntimeProvider';
+import { useOrg } from '../session/RequireOrg';
+import { MeetingPanel } from './MeetingPanel';
+import { Register, useSealedCount } from './Register';
+import { EvaluationForm, RubricView } from './Rubrics';
+import { SessionForm } from './SessionForm';
+import { formatSlot } from './time';
+
+export function SessionPage() {
+  const { sessionId = '' } = useParams();
+  const { tenantId, userId } = useOrg();
+  const view = useRuntimeState((r) => {
+    const session = sessionOf(r.state, tenantId, sessionId);
+    if (!session) return undefined;
+    const runs = canRunSession(r.state, tenantId, userId, session);
+    const learner = learnersOf(r.state, session).includes(userId);
+    return runs || learner ? { session, runs } : undefined;
+  });
+  if (!view) return <NotFound />;
+  return <Session key={view.session.id} session={view.session} runs={view.runs} />;
+}
+
+function Session({ session, runs }: { session: LiveSession; runs: boolean }) {
+  const { t, locale } = useI18n();
+  const { tenantId, userId, dispatch } = useOrg();
+  const name = useDisplayNames();
+  const [editing, setEditing] = useState(false);
+  const [reason, setReason] = useState('');
+  const groups = useRuntimeState((r) => groupsState(r.state).groups);
+  const rubric = useRuntimeState((r) =>
+    session.rubric ? classroomOf(r.state, tenantId).rubrics[session.rubric] : undefined,
+  );
+  const cancel = useAction(() => dispatch(c.cancel(userId, tenantId, session.id, reason)));
+
+  return (
+    <section className="stack">
+      <p>
+        <Link to="/sessions">← {t('sessions.title')}</Link>
+      </p>
+      <h1>{session.title}</h1>
+      {session.cancelled && (
+        <p role="note" className="error">
+          {t('sessions.cancelledBecause', { reason: session.cancelReason ?? '—' })}
+        </p>
+      )}
+      <dl className="facts">
+        <dt>{t('sessions.when')}</dt>
+        <dd>{formatSlot(session.start, session.end, locale)}</dd>
+        {session.location && (
+          <>
+            <dt>{t('sessions.location')}</dt>
+            <dd>{session.location}</dd>
+          </>
+        )}
+        <dt>{t('sessions.groups')}</dt>
+        <dd>{session.groups.map((g) => groups[g]?.name ?? g).join(', ')}</dd>
+        <dt>{t('sessions.teachers')}</dt>
+        <dd>{session.teachers.map(name).join(', ')}</dd>
+      </dl>
+      {session.description && <p>{session.description}</p>}
+      <MeetingPanel session={session} />
+
+      {runs && !session.cancelled && (
+        <div className="inline">
+          <button type="button" className="secondary" onClick={() => setEditing(!editing)}>
+            {t('sessions.edit')}
+          </button>
+          <label>
+            {t('sessions.cancelReason')}
+            <input value={reason} onChange={(e) => setReason(e.target.value)} maxLength={500} />
+          </label>
+          <button type="button" className="secondary" onClick={() => void cancel.run()}>
+            {t('sessions.cancel')}
+          </button>
+        </div>
+      )}
+      <ErrorText error={cancel.error} />
+      {editing && (
+        <SessionForm
+          session={session}
+          label={t('sessions.saveChanges')}
+          onCancel={() => setEditing(false)}
+          onSave={async (input) => {
+            await dispatch(c.update(userId, tenantId, session.id, input));
+            setEditing(false);
+          }}
+        />
+      )}
+
+      {runs ? (
+        <>
+          <Register session={session} />
+          {rubric && <Evaluations session={session} rubric={rubric} />}
+        </>
+      ) : (
+        <MyRecord session={session} rubric={rubric} />
+      )}
+    </section>
+  );
+}
+
+const latestFor = (all: Record<string, Evaluation>, session: string, learner: string) =>
+  Object.values(all)
+    .filter((e) => e.session === session && e.learner === learner)
+    .sort((a, b) => b.at.localeCompare(a.at))[0];
+
+function Evaluations({ session, rubric }: { session: LiveSession; rubric: Rubric }) {
+  const { t } = useI18n();
+  const { tenantId, userId, dispatch } = useOrg();
+  const name = useDisplayNames();
+  const learners = useRuntimeState((r) => learnersOf(r.state, session));
+  const evaluations = useRuntimeState((r) => classroomOf(r.state, tenantId).evaluations);
+  const sealed = useSealedCount(session.id, 'classroom.evaluation.recorded');
+  const [open, setOpen] = useState<string | null>(null);
+  return (
+    <section className="card stack" aria-labelledby="evaluations-title">
+      <h2 id="evaluations-title">{t('evaluation.title')}</h2>
+      <details>
+        <summary>{t('evaluation.criteria')}</summary>
+        <RubricView rubric={rubric} />
+      </details>
+      {sealed > 0 && <p className="hint">{t('register.sealed', { count: sealed })}</p>}
+      <ul className="plain stack">
+        {learners.map((u) => {
+          const latest = latestFor(evaluations, session.id, u);
+          return (
+            <li key={u} className="stack">
+              <span className="row">
+                <span>
+                  {name(u)}{' '}
+                  {latest && (
+                    <span className="tag">
+                      {t('evaluation.score', { score: Math.round(latest.score * 100) })}
+                    </span>
+                  )}
+                </span>
+                <button
+                  type="button"
+                  className="secondary"
+                  onClick={() => setOpen(open === u ? null : u)}
+                >
+                  {t('evaluation.evaluate', { name: name(u) })}
+                </button>
+              </span>
+              {open === u && (
+                <EvaluationForm
+                  rubric={rubric}
+                  label={t('evaluation.of', { name: name(u) })}
+                  {...(latest ? { initial: latest } : {})}
+                  onCancel={() => setOpen(null)}
+                  onSave={async (scores, comment) => {
+                    await dispatch(
+                      c.evaluate(userId, tenantId, latest?.id ?? newId('eval'), {
+                        learner: u,
+                        rubric: rubric.id,
+                        session: session.id,
+                        scores,
+                        ...(comment.trim() ? { comment: comment.trim() } : {}),
+                      }),
+                    );
+                    setOpen(null);
+                  }}
+                />
+              )}
+            </li>
+          );
+        })}
+      </ul>
+    </section>
+  );
+}
+
+/** A learner's own attendance and evaluation for this session. */
+function MyRecord({ session, rubric }: { session: LiveSession; rubric: Rubric | undefined }) {
+  const { t } = useI18n();
+  const { tenantId, userId } = useOrg();
+  const record = useRuntimeState(
+    (r) => classroomOf(r.state, tenantId).attendance[session.id]?.[userId],
+  );
+  const evaluation = useRuntimeState((r) =>
+    latestFor(classroomOf(r.state, tenantId).evaluations, session.id, userId),
+  );
+  return (
+    <section className="card stack" aria-labelledby="my-record-title">
+      <h2 id="my-record-title">{t('sessions.myRecord')}</h2>
+      <p data-testid="my-status">
+        {record
+          ? `${t(`attendance.${record.status}`)}${
+              record.minutesLate ? ` (${t('register.minutes', { n: record.minutesLate })})` : ''
+            }${record.note ? ` · ${record.note}` : ''}`
+          : t('sessions.notRecorded')}
+      </p>
+      {evaluation && (
+        <p>
+          {t('evaluation.score', { score: Math.round(evaluation.score * 100) })}
+          {evaluation.comment && ` · ${evaluation.comment}`}
+        </p>
+      )}
+      {rubric && (
+        <RubricView rubric={rubric} {...(evaluation ? { scores: evaluation.scores } : {})} />
+      )}
+      <p className="hint">{t('sessions.privacy')}</p>
+    </section>
+  );
+}

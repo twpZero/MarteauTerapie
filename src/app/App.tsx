@@ -15,6 +15,7 @@ import { RequireOrg } from '@/ui/session/RequireOrg';
 import { SessionProvider, type DeviceServices } from '@/ui/session/SessionProvider';
 import { SyncProvider } from '@/ui/sync/SyncProvider';
 import { XapiForwarding } from '@/ui/integrations/xapi';
+import { KeyKeeper } from '@/ui/classroom/keys';
 
 // Course pages pull in the Markdown renderer: load them on demand.
 const CatalogPage = lazy(() =>
@@ -80,6 +81,18 @@ const IntegrationsPage = lazy(() =>
 const VerifyPage = lazy(() =>
   import('@/ui/credentials/VerifyPage').then((m) => ({ default: m.VerifyPage })),
 );
+const SessionsPage = lazy(() =>
+  import('@/ui/classroom/SessionsPage').then((m) => ({ default: m.SessionsPage })),
+);
+const SessionPage = lazy(() =>
+  import('@/ui/classroom/SessionPage').then((m) => ({ default: m.SessionPage })),
+);
+const RubricsPage = lazy(() =>
+  import('@/ui/classroom/Rubrics').then((m) => ({ default: m.RubricsPage })),
+);
+const AttendancePage = lazy(() =>
+  import('@/ui/classroom/AttendancePage').then((m) => ({ default: m.AttendancePage })),
+);
 const ManagePage = lazy(() =>
   import('@/ui/competency/ManagePage').then((m) => ({ default: m.ManagePage })),
 );
@@ -126,6 +139,10 @@ const routes = [
       { path: 'labs', element: org(<LabsPage />) },
       { path: 'rewards', element: org(<RewardsPage />) },
       { path: 'rewards/manage', element: org(<ManageGamePage />) },
+      { path: 'sessions', element: org(<SessionsPage />) },
+      { path: 'sessions/:sessionId', element: org(<SessionPage />) },
+      { path: 'rubrics', element: org(<RubricsPage />) },
+      { path: 'attendance', element: org(<AttendancePage />) },
       { path: 'feedback/new', element: org(<NewRequestPage />) },
       { path: 'feedback/:requestId', element: org(<RequestPage />) },
       { path: '*', element: <NotFound /> },
@@ -146,6 +163,7 @@ export function App({ runtime, device, locale }: AppProps) {
       <RuntimeProvider runtime={runtime}>
         <SessionProvider device={device}>
           <XapiForwarding />
+          <KeyKeeper />
           <SyncProvider service={device.sync}>
             <RangesProvider services={device.ranges}>
               <RouterProvider router={router} />
