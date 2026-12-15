@@ -31,7 +31,7 @@
         IndexedDB (local log)      Yjs doc ⇄ WebRTC peers / tabs / (relay later)
 ```
 
-Dependency rule: `ui → modules → core`. Never the other way. `core` has no React and
+Dependency rule: `app → ui → modules → core`, and `app → adapters → core`. Never the other way. `core` has no React and
 no browser-only APIs outside adapters; it runs in Node for tests. Enforced by lint.
 
 ## The event (single source of truth)
@@ -124,6 +124,26 @@ Each module exports a `ModuleDefinition`: event types (with schemas), commands,
 projections, default rules, and seed data. The app registers modules at startup; nothing
 in core knows a module exists.
 
+## Identity, organisations and permissions (M1)
+
+- **Identity:** a user is created by a self-signed `identity.user.registered` event that
+  carries their public key. Each device holds its own non-extractable private key
+  (IndexedDB); a new device is added with `identity.key.added`, signed by an existing key.
+  A guard rejects any event whose signing key does not belong to its actor.
+- **Organisations (tenants):** the creator is owner. Members join with invite codes
+  (roles, internal/external affiliation, max uses, expiry, revocation). Teachers may only
+  invite students. There is always at least one owner. A guard rejects events inside an
+  organisation from non-members.
+- **Capabilities** are a role → capability table (`tenant.manage`, `members.invite`,
+  `groups.manage`, `content.author`, `content.review`, `access.manage`), so modules ask
+  `can(state, tenant, user, capability)` rather than checking roles.
+- **Groups:** created by teachers and admins; their creator manages them.
+- **Access:** content registers itself as a resource (owner + internal/external
+  classification). Owners and admins grant `view`, `review` or `edit` to a user, a group or
+  the whole organisation. `canAccess()` is the single check every module and screen uses.
+  Internal content never reaches an external member, except through a grant made to them
+  by name (e.g. an outside expert reviewer).
+
 ## Permissions
 
 - Roles at tenant level; visibility grants on content to **groups** (or users).
@@ -160,6 +180,13 @@ interface RangeConnector {
 
 Every call emits events (`range.lab.started`, `range.objective.passed`...), so range
 activity feeds the same rules and badges. v1 ships `MockRangeConnector`.
+
+## Adapters
+
+`src/adapters/browser` implements core interfaces with browser APIs: `IndexedDbEventStore`
+(durable log, shared live with other tabs over BroadcastChannel), `KeyVault` (signing keys)
+and `Settings`. The UI receives device services through `SessionProvider`, so tests inject
+in-memory fakes and other platforms can bring their own.
 
 ## Front end
 

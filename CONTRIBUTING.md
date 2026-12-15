@@ -6,11 +6,12 @@
 src/
   core/      framework-free engine (events, projections, rules, unlock graph, crypto, store)
   modules/   one folder per domain module (catalog, competency, recognition...)
+  adapters/  implementations of core interfaces for a platform (browser: IndexedDB...)
   ui/        React components, pages and hooks
   app/       composition root: registers modules, routes, bootstraps the runtime
 ```
 
-Imports only go downward: `app → ui → modules → core`. ESLint fails the build otherwise.
+Imports only go downward: `app → ui → modules → core`, and `app → adapters → core`. ESLint fails the build otherwise.
 `core` never imports React or browser-only APIs outside adapters.
 
 ## Adding a feature
@@ -33,6 +34,10 @@ Add a new type (or a `v2` payload field) instead.
 ## Tests
 
 - Every module gets scenario tests: given events, when command, then events and state.
+  Use `harness()` (signed runtime with users) or `acme()` (a ready organisation with an
+  owner, admin, teachers, internal and external students) from `src/modules/testing`.
+- Permission checks go through `can()` (capabilities) and `canAccess()` (content). Never
+  test role names directly in a module.
 - Core and modules must keep coverage above the thresholds in `vite.config.ts`.
 - Key user journeys get a Playwright test in `e2e/`.
 - UI tests use Testing Library and query by role and label (accessibility first).

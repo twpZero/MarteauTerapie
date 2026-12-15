@@ -8,7 +8,8 @@ rules that grant competencies, badges, levels, points and currency.
 
 ## Status
 
-Milestone **M0, foundation**: core engine, app shell, CI. See [docs/roadmap.md](docs/roadmap.md).
+Milestones **M0** (core engine, CI) and **M1** (profiles, organisations, invites, groups,
+access grants, local persistence) are done. See [docs/roadmap.md](docs/roadmap.md).
 
 ## Getting started
 
