@@ -124,6 +124,7 @@ Evaluated against projections; cycles are rejected when content is saved.
 | range        | lab exercises and objectives, range connector port, practice range, connected ranges                         |
 | keyring      | device box keys, the staff key and learners' keys for private records                                        |
 | classroom    | live sessions, attendance, rubrics and evaluations, the organisation's video server                          |
+| stats        | learning activity per learner, and statistics by course, group, learner and organisation (read-only)         |
 
 Each module exports a `ModuleDefinition`: event types (with schemas), commands,
 projections, default rules, and seed data. The app registers modules at startup; nothing
@@ -142,7 +143,8 @@ in core knows a module exists.
 - **Capabilities** are a role → capability table (`tenant.manage`, `members.invite`,
   `groups.manage`, `content.author`, `content.review`, `access.manage`), so modules ask
   `can(state, tenant, user, capability)` rather than checking roles.
-- **Groups:** created by teachers and admins; their creator manages them.
+- **Groups:** created by teachers and admins; their creator manages them. Members are
+  learners, managers or stats viewers (M12).
 - **Access:** content registers itself as a resource (owner + internal/external
   classification). Owners and admins grant `view`, `review` or `edit` to a user, a group or
   the whole organisation. `canAccess()` is the single check every module and screen uses.
@@ -323,6 +325,8 @@ in core knows a module exists.
   holds the profile after comparing a six-digit code.
 - **Private records (M11):** attendance and evaluations are sealed again, for the staff
   and the learner concerned only. See [ADR 8](adr/0008-private-records-and-live-sessions.md).
+  A group's stats viewers also receive its learners' keys (M12,
+  [ADR 9](adr/0009-statistics-and-stats-viewers.md)).
 - **Honest limit of v1:** without a server, anyone holding the organisation key can read
   its other data, and data syncs only while a peer that has it is online. Signatures still
   prevent forgery. Fine for a pilot; a relay plus group keys and key rotation close the
@@ -421,6 +425,23 @@ See [ADR 8](adr/0008-private-records-and-live-sessions.md).
 - Pages: Sessions, a session (video, register, evaluations, or the learner's own
   record), evaluation criteria, attendance sheets per group, and the video server on the
   Integrations page. Registers and sheets export to CSV (semicolons in French).
+
+## Statistics (M12)
+
+See [ADR 9](adr/0009-statistics-and-stats-viewers.md).
+
+- Roles: organisation stats viewers (`analyst`, `stats.view`), group stats viewers
+  (group role `viewer`, given with `stats.grant`), and teachers for their own groups and
+  courses. `statsScope()` says what a user may see.
+- `modules/stats`: the `stats.activity` projection (active days, first touch per lesson
+  or exercise), and pure queries: `courseStats` (completion, median days, scores, lesson
+  funnel, exercises), `learnerStats` (attendance, activity, scores, evaluations, risks),
+  `groupStats`, `overview` and `learnerReport`.
+- `modules/keyring`: `viewersOf` and `readsRecordsOf` extend who receives a learner's key,
+  and a member key is replaced once it reached someone no longer entitled.
+- Pages: Statistics (key figures, daily activity, groups, courses, learners who need
+  attention), a group (completion matrix, sessions), a course (where learners stop,
+  exercises, learners) and a learner. Every table exports to CSV.
 
 ## Path to a backend (no domain refactor)
 

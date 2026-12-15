@@ -20,8 +20,8 @@ an HTTP connector for your own range), **M8** (live, encrypted sync between devi
 with invite links and device pairing) and **M9** (badges as verifiable Open Badges 3.0
 credentials, learning records sent to your LRS with xAPI) **M10** (HTML games in
 lessons and as scored exercises) and **M11** (live sessions, attendance register,
-rubrics and evaluations, encrypted for staff and the learner) are done. **M12**
-(statistics) is next. See
+rubrics and evaluations, encrypted for staff and the learner) and **M12** (statistics
+for the organisation, groups, courses and learners, with stats viewers) are done. See
 [docs/roadmap.md](docs/roadmap.md).
 
 ## Getting started
@@ -68,6 +68,16 @@ otherwise it opens on meet.jit.si in a new tab. The session page holds the regis
 and evaluations against a rubric; **Attendance sheets** sums a group up, and both export
 to CSV. Attendance and evaluations are encrypted: only the teaching staff and the learner
 concerned can read them.
+
+### Statistics
+
+**Statistics** shows attendance and absences, active learners, course completion and time
+to complete, scores and pass rates, where learners stop in a course, and the learners who
+need attention, with the reasons. A group page shows who completed which course and the
+attendance of each session. Owners, admins and **Stats viewers** see the whole
+organisation; teachers see their own groups and courses; an admin can make someone (a
+programme lead, or an apprentice's tutor) the **stats viewer** of a group, which shares
+that group's records with them and nothing else. Every table exports to CSV.
 
 ## Documentation
 

@@ -205,7 +205,7 @@ function Invites({ tenant, userId, manage }: { tenant: Tenant; userId: string; m
     e.preventDefault();
     void create.run();
   };
-  const roles: Role[] = manage ? ['admin', 'teacher', 'student'] : ['student'];
+  const roles: Role[] = manage ? ['admin', 'teacher', 'student', 'analyst'] : ['student'];
   const invites = Object.values(tenant.invites);
 
   return (

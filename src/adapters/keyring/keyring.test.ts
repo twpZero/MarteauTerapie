@@ -6,6 +6,7 @@ import {
   wrapFor,
   type EventDraft,
 } from '@/core';
+import { groupDrafts, groupsModule } from '@/modules/groups';
 import { identityModule } from '@/modules/identity';
 import { keyringDrafts, keyringModule, keyringOf, keyringPlan } from '@/modules/keyring';
 import { tenancyDrafts, tenancyModule } from '@/modules/tenancy';
@@ -43,7 +44,7 @@ const note = (actor: string, text: string, about?: string): EventDraft => ({
 });
 
 async function setup() {
-  const h = await acme([keyringModule, notesModule]);
+  const h = await acme([groupsModule, keyringModule, notesModule]);
   /** One device per person, all on the same log (as after sync). */
   const devices = new Map<string, { runtime: Runtime; keyring: Keyring }>();
   const device = async (user: string) => {
@@ -58,7 +59,9 @@ async function setup() {
       signerFor: (actor) => (actor === user ? h.keys.get(actor) : undefined),
       requireSignatures: true,
     });
-    [identityModule, tenancyModule, keyringModule, notesModule].forEach((m) => runtime.use(m));
+    [identityModule, tenancyModule, groupsModule, keyringModule, notesModule].forEach((m) =>
+      runtime.use(m),
+    );
     keyring.attach(runtime);
     await runtime.start();
     devices.set(user, { runtime, keyring });
@@ -138,6 +141,45 @@ describe('keyring', () => {
       )!,
     );
     expect(keyringPlan(tom.state, 'acme')).toEqual({ newStaffKey: false, shares: [] });
+  });
+
+  it("shares a group's records with its stats viewers, until they leave it", async () => {
+    const { h, device, settle, notes, devices } = await setup();
+    // Xena, an outside tutor, follows the blue group, where Sara learns and Sam does not
+    await h.runtime.dispatch(groupDrafts.create('tom', 'acme', 'blue', 'Blue'));
+    await h.runtime.dispatch(groupDrafts.addMember('tom', 'acme', 'blue', 'sara'));
+    await expect(
+      h.runtime.dispatch(groupDrafts.addMember('tom', 'acme', 'blue', 'xena', 'viewer')),
+    ).rejects.toThrow('Not allowed');
+    await h.runtime.dispatch(groupDrafts.addMember('olga', 'acme', 'blue', 'xena', 'viewer'));
+    for (const u of ['tom', 'sara', 'xena']) await device(u);
+    await settle('tom', 'sara', 'xena', 'tom');
+    const tom = devices.get('tom')!.runtime;
+    await tom.dispatch(note('tom', 'sara was late', 'sara'));
+    await tom.dispatch(note('tom', 'sam was absent', 'sam'));
+    await settle('tom', 'xena');
+    expect(notes('xena')).toEqual(['sara was late']);
+
+    // Once she leaves the group, Sara's next records use a new key
+    await h.runtime.dispatch(groupDrafts.removeMember('olga', 'acme', 'blue', 'xena'));
+    await settle('tom');
+    await tom.dispatch(note('tom', 'sara was absent', 'sara'));
+    await settle('tom', 'sara', 'xena');
+    expect(notes('xena')).toEqual(['sara was late']);
+    expect(notes('sara')).toEqual(['sara was late', 'sara was absent']);
+    expect(
+      Object.values(keyringOf(tom.state, 'acme').keys).filter((k) => k.member === 'sara'),
+    ).toHaveLength(2);
+  });
+
+  it('gives stats viewers of the organisation the staff key', async () => {
+    const { h, device, settle, notes, devices } = await setup();
+    await h.runtime.dispatch(tenancyDrafts.setRoles('olga', 'acme', 'sam', ['analyst']));
+    for (const u of ['tom', 'sam']) await device(u);
+    await settle('tom', 'sam', 'tom', 'sam');
+    await devices.get('tom')!.runtime.dispatch(note('tom', 'sara was late', 'sara'));
+    await settle('sam');
+    expect(notes('sam')).toEqual(['sara was late']);
   });
 
   it('only lets staff share keys, and only with the right devices', async () => {

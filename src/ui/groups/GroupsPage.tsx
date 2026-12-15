@@ -1,6 +1,12 @@
 import { useState, type FormEvent } from 'react';
 import { Navigate } from 'react-router-dom';
-import { canManageGroup, groupDrafts as g, groupsState, type Group } from '@/modules/groups';
+import {
+  canManageGroup,
+  groupDrafts as g,
+  groupsState,
+  type Group,
+  type GroupRole,
+} from '@/modules/groups';
 import { can, type Tenant } from '@/modules/tenancy';
 import { ErrorText } from '../common/ErrorText';
 import { newId } from '../common/ids';
@@ -82,7 +88,10 @@ function GroupCard({ group, tenant, userId }: { group: Group; tenant: Tenant; us
   const runtime = useRuntime();
   const name = useDisplayNames();
   const manage = useRuntimeState((r) => canManageGroup(r.state, group, userId));
+  const grantStats = useRuntimeState((r) => can(r.state, tenant.id, userId, 'stats.grant'));
   const [candidate, setCandidate] = useState('');
+  const [role, setRole] = useState<GroupRole>('member');
+  const roles: GroupRole[] = grantStats ? ['member', 'manager', 'viewer'] : ['member', 'manager'];
   const action = useAction((draft: Parameters<typeof runtime.dispatch>[0]) =>
     runtime.dispatch(draft),
   );
@@ -92,7 +101,7 @@ function GroupCard({ group, tenant, userId }: { group: Group; tenant: Tenant; us
     e.preventDefault();
     if (candidate)
       void action
-        .run(g.addMember(userId, tenant.id, group.id, candidate))
+        .run(g.addMember(userId, tenant.id, group.id, candidate, role))
         .then(() => setCandidate(''));
   };
 
@@ -106,7 +115,7 @@ function GroupCard({ group, tenant, userId }: { group: Group; tenant: Tenant; us
           <li key={id} className="row">
             <span>
               {name(id)}
-              {role === 'manager' && <span className="tag">{t('groups.manager')}</span>}
+              {role !== 'member' && <span className="tag">{t(`groups.${role}`)}</span>}
             </span>
             {(manage || id === userId) && (
               <button
@@ -134,11 +143,22 @@ function GroupCard({ group, tenant, userId }: { group: Group; tenant: Tenant; us
               ))}
             </select>
           </label>
+          <label>
+            {t('groups.role')}
+            <select value={role} onChange={(e) => setRole(e.target.value as GroupRole)}>
+              {roles.map((r) => (
+                <option key={r} value={r}>
+                  {t(`groups.role.${r}`)}
+                </option>
+              ))}
+            </select>
+          </label>
           <button type="submit" disabled={!candidate}>
             {t('groups.add')}
           </button>
         </form>
       )}
+      {manage && grantStats && <p className="muted">{t('groups.viewerHint')}</p>}
       {manage && (
         <button
           type="button"
