@@ -381,6 +381,21 @@ in-memory fakes and other platforms can bring their own.
 - **Functional (Playwright):** key journeys on the built site.
 - CI gate: typecheck, lint (incl. dependency boundaries), unit tests with coverage, build, e2e.
 
+## Interop (M9)
+
+See [ADR 6](adr/0006-interop-credentials-and-xapi.md).
+
+- `modules/credentials`: the issuer (`did:key`), credential requests and issued
+  credentials as events; `buildCredential` makes an Open Badges 3.0 credential and
+  `proof.ts` signs and checks `eddsa-rdfc-2022` proofs (loaded on demand). The issuing
+  device runs a small signer in the UI that answers pending requests.
+- `modules/xapi`: `statementFor(event, state)` maps learning events to xAPI statements.
+- `adapters/xapi`: `LrsClient` (statements resource, Basic auth, `X-Experience-API-Version`),
+  `XapiForwarder` (one organisation, remembers sent event ids, retries) and `XapiHub` (the
+  device's forwarders and LRS settings).
+- Pages: Integrations (issuer key, LRS) for owners and admins, the credential panel on a
+  badge, and a public verify page.
+
 ## Path to a backend (no domain refactor)
 
 Swap adapters only: `EventStore` → server API, `SyncRoom` → relay/WebSocket,

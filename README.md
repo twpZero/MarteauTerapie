@@ -16,8 +16,9 @@ level tracks, milestones, organisation rules, award explanations, unlock map), *
 (feedback requests, peer, learner and teacher reviews, course ratings, aptitude points
 from feedback), **M6** (XP, coins, streaks and freezes, avatar and shop, opt-in
 leaderboard), **M7** (cyber range labs with a practice range, a simulated terminal and
-an HTTP connector for your own range) and **M8** (live, encrypted sync between devices
-with invite links and device pairing) are done. See
+an HTTP connector for your own range), **M8** (live, encrypted sync between devices
+with invite links and device pairing) and **M9** (badges as verifiable Open Badges 3.0
+credentials, learning records sent to your LRS with xAPI) are done. See
 [docs/roadmap.md](docs/roadmap.md).
 
 ## Getting started

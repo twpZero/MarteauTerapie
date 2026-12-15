@@ -18,6 +18,10 @@ What the field already does well, and what we reuse instead of reinventing.
   Covers "achievement" and "skill" claims; companion standard: CLR 2.0 (full transcript).
 - **Decision:** badges, competencies and levels are modelled as _achievements_. A user's
   award can be exported as an OB 3.0 credential signed with the issuer's key.
+- Proof formats: the conformance suite tests VC-JWT with RS256 (key found through the
+  issuer's published key list) and Data Integrity with `eddsa-rdfc-2022`. A static site
+  cannot publish key lists per organisation, so M9 uses `eddsa-rdfc-2022` with `did:key`
+  (see ADR 6).
 
 ## Competency frameworks
 
