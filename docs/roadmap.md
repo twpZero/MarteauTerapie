@@ -1,7 +1,7 @@
 # Roadmap
 
 Milestones are vertical slices: each ships working, tested features on GitHub Pages.
-M0 to M4 are done.
+M0 to M5 are done.
 
 | #   | Milestone          | Content                                                                                                                                                  |
 | --- | ------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -10,7 +10,7 @@ M0 to M4 are done.
 | M2  | Catalog            | Paths → courses → lessons → exercises (quiz, flag), editors and player, sharing, prerequisites and sequential lessons, derived pass/completion events    |
 | M3  | Competencies       | Dimensions, ECSF + NICE seed and mapping, skill tree view, sort/filter by dimension, levels, content alignments, skill prerequisites                     |
 | M4  | Recognition        | Badges, level tracks, milestones, rules editor, requirement builder, unlock map, award explanations                                                      |
-| M5  | Feedback           | Feedback requests, peer/student reviews, consolidation into aptitude points                                                                              |
+| M5  | Feedback           | Requests, peer/learner/teacher reviews, course ratings, aptitude points, review badges                                                                   |
 | M6  | Gamification       | Streaks, points, currency, avatar and shop                                                                                                               |
 | M7  | Cyber range        | Connector interface, mock range, lab player, objectives feeding rules                                                                                    |
 | M8  | Live sync          | Yjs + IndexedDB + WebRTC transport, encryption on the wire, multi-device demo                                                                            |
@@ -18,7 +18,11 @@ M0 to M4 are done.
 
 ## Carried over
 
-- Exercise kinds tied to a competency (auto-alignment from the exercise editor) (M5).
+- Exercise kinds tied to a competency (auto-alignment from the exercise editor).
+- Anonymous reviews: today the interface hides names, but events are signed by their
+  authors (needs a server or blind signatures).
+- Calibrated peer review (reviewers first grade reference work, their weight follows
+  their accuracy) and review deadlines with reminders.
 - Nested expressions (an "any of" inside an "all of") in the requirement builder; they
   are kept and shown as text, but only one level can be edited.
 - Organisation rules with conditions on the event (score, attempts) and a visual editor

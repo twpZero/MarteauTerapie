@@ -119,7 +119,7 @@ Evaluated against projections; cycles are rejected when content is saved.
 | catalog      | learning paths → courses → lessons → exercises; courseware basics                                            |
 | competency   | competencies with dimensions (domain, job, category, framework), skill trees, framework mappings (ECSF/NICE) |
 | recognition  | badges, level tracks, milestones, organisation rules, award explanations                                     |
-| feedback     | feedback requests, peer/student reviews on videos/courseware/skills, consolidation into aptitude deltas      |
+| feedback     | feedback requests, reviews, course ratings, consolidation into aptitude points                               |
 | gamification | streaks, points, currency, avatar items and shop                                                             |
 | range        | cyber range connector interface; mock range; lab sessions emit events                                        |
 
@@ -233,6 +233,34 @@ in core knows a module exists.
 - **Unlock map:** one table of every course, lesson, skill, badge, level track and
   milestone with what it requires and what it unlocks, plus cycle and missing-reference
   checks from the core unlock graph.
+
+## Feedback (M5)
+
+- **Requests:** a member asks for feedback on a skill, on their teaching (optionally a
+  course) or on a piece of work (a link to a video, write-up or repository). They invite
+  members, groups or the whole organisation, and set a rubric of one to six criteria.
+- **Reviews:** invited members rate each criterion from 1 to 5 and may comment. A
+  reviewer can update their review until the request is closed. The review records how
+  the reviewer stands to the person reviewed (`peer`, `learner` or `teacher`, from their
+  roles), and the authorizer checks that it is true.
+- **Course ratings:** a learner who finished a course rates it from 1 to 5. The rating
+  counts as feedback from a learner for the course owner, so teachers collect learner
+  feedback without having to ask.
+- **Consolidation:** closing a request on a skill runs the `feedback.consolidate` rule. It
+  takes the weighted average of the reviews (teachers count double by default), leaves
+  out the highest and the lowest from five reviews on, and emits
+  `competency.points.adjusted` worth `maxPoints × (average − 1) / 4`. Below the minimum
+  number of reviews nothing is given. Feedback adds points and never takes them away.
+  Admins set the minimum, the points and the weights per organisation.
+- **Badge criteria:** requirement counters `reviewsFromPeers`, `reviewsFromLearners`,
+  `reviewsFromTeachers` and `rating` (average received), so a teacher badge can need
+  "3 reviews from peers, 10 from learners, average 4 or more". Reviews and ratings
+  trigger the badge and level checks of the recognition module.
+- **Privacy:** the person asking sees results only once there are enough reviews, and
+  sees comments with the reviewer's relation but not their name; admins see names. The
+  events are signed by their authors and shared with the organisation, so this is
+  discretion in the interface, not anonymity: true anonymity needs a server or blind
+  signatures (see the roadmap).
 
 ## Permissions
 
