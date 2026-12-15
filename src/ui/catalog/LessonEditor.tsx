@@ -16,6 +16,7 @@ import { NotFound } from '../common/NotFound';
 import { useAction } from '../common/useAction';
 import { useI18n } from '../i18n/I18nProvider';
 import { useRuntimeState } from '../runtime/RuntimeProvider';
+import { AlignmentPanel } from '../competency/AlignmentPanel';
 import { useOrg } from '../session/RequireOrg';
 
 export function LessonEditor() {
@@ -169,6 +170,7 @@ function Editor({ lesson }: { lesson: Lesson }) {
         <ErrorText error={save.error} />
       </form>
       <Exercises lesson={lesson} />
+      <AlignmentPanel target={{ kind: 'lesson', id: lesson.id }} />
     </section>
   );
 }

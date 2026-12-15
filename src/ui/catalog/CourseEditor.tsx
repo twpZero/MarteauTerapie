@@ -17,7 +17,10 @@ import { useAction } from '../common/useAction';
 import { useI18n } from '../i18n/I18nProvider';
 import { useRuntimeState } from '../runtime/RuntimeProvider';
 import { useOrg } from '../session/RequireOrg';
-import { completedRefs, requireCompleted } from './requirements';
+import type { Requirement } from '@/core';
+import { AlignmentPanel } from '../competency/AlignmentPanel';
+import { SkillRequirementsField } from '../competency/SkillRequirementsField';
+import { allOf, flatRequirements } from './requirements';
 
 export function CourseEditor() {
   const { courseId = '' } = useParams();
@@ -75,6 +78,7 @@ function Editor({ course }: { course: Course }) {
         <ErrorText error={action.error} />
       </div>
       <Lessons course={course} />
+      <AlignmentPanel target={{ kind: 'course', id: course.id }} />
       <SharingPanel resource={{ kind: 'course', id: course.id }} />
     </section>
   );
@@ -94,17 +98,26 @@ function SettingsForm({ course }: { course: Course }) {
   const [title, setTitle] = useState(course.title);
   const [summary, setSummary] = useState(course.summary);
   const [sequential, setSequential] = useState(course.sequential);
-  const [required, setRequired] = useState(completedRefs(course.requires));
-  const save = useAction(() =>
-    dispatch(
+  // Only flat "all of" prerequisites are edited here; richer rules are kept untouched.
+  const flat = flatRequirements(course.requires);
+  const [required, setRequired] = useState(
+    (flat ?? []).filter((r) => r.kind === 'completed').map((r) => r.ref),
+  );
+  const [skills, setSkills] = useState<Requirement[]>(
+    (flat ?? []).filter((r) => r.kind === 'competency'),
+  );
+  const save = useAction(() => {
+    const kept = (flat ?? []).filter((r) => r.kind !== 'completed' && r.kind !== 'competency');
+    const leaves = [...required.map((ref) => ({ kind: 'completed', ref })), ...skills, ...kept];
+    return dispatch(
       c.updateCourse(userId, tenantId, course.id, {
         title,
         summary,
         sequential,
-        requires: requireCompleted(required),
+        ...(flat ? { requires: allOf(leaves) } : {}),
       }),
-    ),
-  );
+    );
+  });
   const submit = (e: FormEvent) => {
     e.preventDefault();
     void save.run();
@@ -133,7 +146,8 @@ function SettingsForm({ course }: { course: Course }) {
         />
         {t('editor.sequential')}
       </label>
-      {others.length > 0 && (
+      {!flat && <p className="hint">{t('editor.complexRequires')}</p>}
+      {flat && others.length > 0 && (
         <fieldset className="checks column">
           <legend>{t('editor.prerequisites')}</legend>
           {others.map((o) => (
@@ -151,6 +165,13 @@ function SettingsForm({ course }: { course: Course }) {
             </label>
           ))}
         </fieldset>
+      )}
+      {flat && (
+        <SkillRequirementsField
+          legend={t('editor.skillPrereqs')}
+          value={skills}
+          onChange={setSkills}
+        />
       )}
       <button type="submit" disabled={save.pending}>
         {t('common.save')}

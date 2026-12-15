@@ -11,6 +11,7 @@ import {
   type LearningPath,
 } from '@/modules/catalog';
 import { SharingPanel } from '../access/SharingPanel';
+import { AlignmentPanel } from '../competency/AlignmentPanel';
 import { ErrorText } from '../common/ErrorText';
 import { NotFound } from '../common/NotFound';
 import { useAction } from '../common/useAction';
@@ -77,6 +78,7 @@ export function PathPage() {
             </button>
             <ErrorText error={action.error} />
           </div>
+          <AlignmentPanel target={{ kind: 'path', id: path.id }} />
           <SharingPanel resource={{ kind: 'path', id: path.id }} />
         </>
       )}
