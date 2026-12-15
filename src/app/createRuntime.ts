@@ -5,6 +5,7 @@ import { competencyModule } from '@/modules/competency';
 import { groupsModule } from '@/modules/groups';
 import { identityModule } from '@/modules/identity';
 import { navigationModule } from '@/modules/navigation';
+import { recognitionModule } from '@/modules/recognition';
 import { tenancyModule } from '@/modules/tenancy';
 
 /** The one place where modules are registered. New features are added here. */
@@ -15,6 +16,7 @@ export const modules = [
   accessModule,
   catalogModule,
   competencyModule,
+  recognitionModule,
   navigationModule,
 ];
 
