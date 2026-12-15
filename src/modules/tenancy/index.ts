@@ -8,7 +8,7 @@ import {
 } from '@/core';
 import { GLOBAL_TENANT } from '../identity';
 
-export const ROLES = ['owner', 'admin', 'teacher', 'student'] as const;
+export const ROLES = ['owner', 'admin', 'teacher', 'student', 'analyst'] as const;
 export type Role = (typeof ROLES)[number];
 
 /**
@@ -64,8 +64,12 @@ export const CAPABILITIES = {
   'range.manage': ['owner', 'admin'],
   'credentials.issue': ['owner', 'admin'],
   /** Read attendance and evaluations: holders get the organisation's staff key. */
-  'records.keep': ['owner', 'admin', 'teacher'],
+  'records.keep': ['owner', 'admin', 'teacher', 'analyst'],
   'sessions.manage': ['owner', 'admin', 'teacher'],
+  /** Statistics of the whole organisation. Teachers and group viewers see their own scope. */
+  'stats.view': ['owner', 'admin', 'analyst'],
+  /** Make someone a stats viewer of a group, which shares its learners' records with them. */
+  'stats.grant': ['owner', 'admin'],
 } as const satisfies Record<string, readonly Role[]>;
 export type Capability = keyof typeof CAPABILITIES;
 

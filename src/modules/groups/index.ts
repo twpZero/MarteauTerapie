@@ -8,7 +8,9 @@ import {
 } from '@/core';
 import { can, memberOf } from '../tenancy';
 
-export type GroupRole = 'member' | 'manager';
+/** Members learn, managers run the group, viewers follow its statistics. */
+export type GroupRole = 'member' | 'manager' | 'viewer';
+export const GROUP_ROLES: readonly GroupRole[] = ['member', 'manager', 'viewer'];
 
 export interface Group {
   id: string;
@@ -27,6 +29,26 @@ export interface GroupsState {
 
 export const GROUPS = 'groups';
 export const groupsState = (state: StateView) => state.get<GroupsState>(GROUPS);
+
+/** Learners of a group: its members, managers and viewers aside. */
+export function learnersOfGroup(group: Group): string[] {
+  return Object.entries(group.members)
+    .filter(([, role]) => role === 'member')
+    .map(([u]) => u)
+    .sort();
+}
+
+/** Live groups of an organisation where a user holds one of these roles. */
+export function groupsWithRole(
+  state: StateView,
+  tenant: string,
+  userId: string,
+  roles: readonly GroupRole[],
+): Group[] {
+  return Object.values(groupsState(state).groups).filter(
+    (g) => g.tenant === tenant && !g.archived && roles.includes(g.members[userId]!),
+  );
+}
 
 /** Groups of an organisation a user belongs to. */
 export function groupsOf(state: StateView, tenant: string, userId: string): Group[] {
@@ -129,9 +151,9 @@ const memberErrors = (p: unknown): string[] => {
   const v = p as Partial<MemberPayload>;
   return [
     ...(typeof v.userId === 'string' && v.userId ? [] : ['userId is required']),
-    ...(v.role === undefined || v.role === 'member' || v.role === 'manager'
+    ...(v.role === undefined || GROUP_ROLES.includes(v.role)
       ? []
-      : ['role must be member or manager']),
+      : [`role must be ${GROUP_ROLES.join(', ')}`]),
   ];
 };
 
@@ -164,7 +186,10 @@ export const groupsModule = defineModule({
       validate: memberErrors,
       authorize: (e, state) => {
         const g = groupFor(e, state);
-        const { userId } = e.payload as MemberPayload;
+        const { userId, role } = e.payload as MemberPayload;
+        // Viewers read the group's records, so only those who may grant that add them.
+        if (role === 'viewer' && !can(state, e.context.tenant, e.actor, 'stats.grant'))
+          return false;
         return canManageGroup(state, g, e.actor) && !!memberOf(state, e.context.tenant, userId);
       },
     },

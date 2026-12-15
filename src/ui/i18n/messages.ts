@@ -264,6 +264,7 @@ export const en = {
   'role.admin': 'Admin',
   'role.teacher': 'Teacher',
   'role.student': 'Student',
+  'role.analyst': 'Stats viewer',
   'affiliation.internal': 'Internal',
   'affiliation.external': 'External',
 
@@ -494,6 +495,13 @@ export const en = {
   'groups.addMember': 'Add member',
   'groups.add': 'Add',
   'groups.manager': 'manager',
+  'groups.viewer': 'stats viewer',
+  'groups.role': 'Role in the group',
+  'groups.role.member': 'Learner',
+  'groups.role.manager': 'Manager',
+  'groups.role.viewer': 'Stats viewer',
+  'groups.viewerHint':
+    'Stats viewers follow the group’s statistics and read its learners’ attendance and evaluations.',
   'groups.archive': 'Archive group',
   'groups.choose': 'Choose a member',
 
@@ -1272,6 +1280,7 @@ export const fr: Record<MessageKey, string> = {
   'role.admin': 'Administrateur',
   'role.teacher': 'Enseignant',
   'role.student': 'Étudiant',
+  'role.analyst': 'Lecteur des statistiques',
   'affiliation.internal': 'Interne',
   'affiliation.external': 'Externe',
 
@@ -1509,6 +1518,13 @@ export const fr: Record<MessageKey, string> = {
   'groups.addMember': 'Ajouter un membre',
   'groups.add': 'Ajouter',
   'groups.manager': 'responsable',
+  'groups.viewer': 'lecteur des statistiques',
+  'groups.role': 'Rôle dans le groupe',
+  'groups.role.member': 'Apprenant',
+  'groups.role.manager': 'Responsable',
+  'groups.role.viewer': 'Lecteur des statistiques',
+  'groups.viewerHint':
+    'Les lecteurs des statistiques suivent celles du groupe et lisent les présences et évaluations de ses apprenants.',
   'groups.archive': 'Archiver le groupe',
   'groups.choose': 'Choisir un membre',
 

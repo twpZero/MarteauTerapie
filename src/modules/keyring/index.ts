@@ -7,12 +7,14 @@ import {
   type StateView,
   type Wrapped,
 } from '@/core';
+import { groupsState } from '../groups';
 import { can, memberOf, tenancyOf } from '../tenancy';
 
 /**
  * Keys for private records (attendance, evaluations). Each device publishes a box key.
  * The staff key is wrapped for every staff device; each learner's member key is wrapped
- * for that learner's devices and escrowed under the staff key, so staff read every record
+ * for that learner's devices and for the stats viewers of their groups, and escrowed under
+ * the staff key. So staff read every record, a group viewer reads its learners' records,
  * and a learner reads only their own. Key material never appears in clear in the log.
  */
 export type KeyPurpose = 'staff' | 'member';
@@ -57,6 +59,32 @@ export const keyringOf = (state: StateView, tenant: string): KeyringTenant =>
 export const keepsRecords = (state: StateView, tenant: string, userId: string) =>
   can(state, tenant, userId, 'records.keep');
 
+/** Stats viewers of the groups a learner belongs to. */
+export function viewersOf(state: StateView, tenant: string, learner: string): string[] {
+  const viewers = new Set<string>();
+  for (const g of Object.values(groupsState(state).groups)) {
+    if (g.tenant !== tenant || g.archived || g.members[learner] !== 'member') continue;
+    Object.entries(g.members)
+      .filter(([u, role]) => role === 'viewer' && memberOf(state, tenant, u))
+      .forEach(([u]) => viewers.add(u));
+  }
+  return [...viewers].sort();
+}
+
+/** May `reader` hold the keys of `learner`'s records? */
+export function readsRecordsOf(
+  state: StateView,
+  tenant: string,
+  reader: string,
+  learner: string,
+): boolean {
+  return (
+    reader === learner ||
+    keepsRecords(state, tenant, reader) ||
+    viewersOf(state, tenant, learner).includes(reader)
+  );
+}
+
 export function boxesOf(ring: KeyringTenant, userId: string): string[] {
   return Object.entries(ring.boxes)
     .filter(([, owner]) => owner === userId)
@@ -88,9 +116,19 @@ export function currentStaffKey(state: StateView, tenant: string): KeyInfo | und
   return current && !staffKeyExposed(state, tenant, current) ? current : undefined;
 }
 
+/** A member key that reached a device of someone no longer entitled to the learner's records. */
+export function memberKeyExposed(state: StateView, tenant: string, key: KeyInfo): boolean {
+  const ring = keyringOf(state, tenant);
+  return Object.keys(key.shares).some((box) => {
+    const owner = ring.boxes[box];
+    return !owner || !readsRecordsOf(state, tenant, owner, key.member!);
+  });
+}
+
 /**
- * The member key to seal with, or undefined when a new one is needed: none yet, or the
- * current one is escrowed only under a replaced staff key (former staff could read it).
+ * The member key to seal with, or undefined when a new one is needed: none yet, the
+ * current one is escrowed only under a replaced staff key (former staff could read it), or
+ * it reached a former viewer of the learner's groups.
  */
 export function currentMemberKey(
   state: StateView,
@@ -99,7 +137,9 @@ export function currentMemberKey(
 ): KeyInfo | undefined {
   const staff = currentStaffKey(state, tenant);
   const current = memberKeys(keyringOf(state, tenant), userId).at(-1);
-  return staff && current?.escrows[staff.keyId] ? current : undefined;
+  return staff && current?.escrows[staff.keyId] && !memberKeyExposed(state, tenant, current)
+    ? current
+    : undefined;
 }
 
 /** What a staff device should do next: replace the staff key, then wrap keys for boxes. */
@@ -121,11 +161,12 @@ export function keyringPlan(state: StateView, tenant: string): KeyringPlan {
       .forEach((box) => shares.push({ keyId: key.keyId, box }));
   // Every staff key, old ones too: they open the escrows of older records.
   staffKeys(ring).forEach((k) => share(k, staff));
-  // Every key of a learner, so a new device of theirs reads their past records.
+  // Every key of a learner, so a new device of theirs reads their past records, and so do
+  // the current viewers of their groups.
   ring.order
     .map((id) => ring.keys[id]!)
     .filter((k) => k.purpose === 'member' && memberOf(state, tenant, k.member!))
-    .forEach((k) => share(k, [k.member!]));
+    .forEach((k) => share(k, [k.member!, ...viewersOf(state, tenant, k.member!)]));
   return { newStaffKey: staff.length > 0 && !currentStaffKey(state, tenant), shares };
 }
 
@@ -245,7 +286,7 @@ export const keyringModule = defineModule({
         if (!owner) return false;
         return p.purpose === 'staff'
           ? keepsRecords(state, tenant, owner)
-          : owner === p.member || keepsRecords(state, tenant, owner);
+          : readsRecordsOf(state, tenant, owner, p.member!);
       },
     },
   },
