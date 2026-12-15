@@ -1,0 +1,33 @@
+# MarteauTerapie
+
+Cybersecurity learning platform: learning paths, courses, lessons, exercises and a built-in
+cyber range, with competencies, badges and levels granted to students **and** teachers.
+
+Every action on the platform is an event. Events are logged, can be replayed, and trigger
+rules that grant competencies, badges, levels, points and currency.
+
+## Status
+
+Milestone **M0, foundation**: core engine, app shell, CI. See [docs/roadmap.md](docs/roadmap.md).
+
+## Getting started
+
+```bash
+nvm use          # Node 22
+npm ci
+npm run dev      # http://localhost:5173
+```
+
+| Command            | What it does                                      |
+| ------------------ | ------------------------------------------------- |
+| `npm run check`    | typecheck, lint, format check, unit tests         |
+| `npm run coverage` | unit tests with coverage thresholds               |
+| `npm run e2e`      | Playwright functional tests against the built app |
+| `npm run build`    | production build in `dist/`                       |
+
+## Documentation
+
+- [Architecture](docs/architecture.md)
+- [Research notes](docs/research.md) (standards we build on: xAPI, Open Badges 3.0, ECSF, NICE)
+- [Decisions](docs/adr)
+- [Contributing](CONTRIBUTING.md)
