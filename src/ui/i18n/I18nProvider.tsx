@@ -3,10 +3,15 @@ import { catalogs, type Locale, type MessageKey } from './messages';
 
 type Translate = (key: MessageKey, params?: Record<string, string | number>) => string;
 
+/** Keys that have `_one` / `_other` variants, used with `tn`. */
+type PluralBase = MessageKey extends infer K ? (K extends `${infer B}_other` ? B : never) : never;
+
 interface I18n {
   locale: Locale;
   setLocale: (l: Locale) => void;
   t: Translate;
+  /** Plural-aware translation: picks `<key>_one` or `<key>_other` for `count`. */
+  tn: (key: PluralBase, count: number, params?: Record<string, string | number>) => string;
 }
 
 const I18nContext = createContext<I18n | null>(null);
@@ -26,7 +31,14 @@ export function I18nProvider({ children, initial }: { children: ReactNode; initi
       catalogs[locale][key].replace(/\{(\w+)\}/g, (_, p: string) => String(params[p] ?? `{${p}}`)),
     [locale],
   );
-  const value = useMemo(() => ({ locale, setLocale, t }), [locale, setLocale, t]);
+  const tn = useCallback<I18n['tn']>(
+    (key, count, params = {}) => {
+      const form = new Intl.PluralRules(locale).select(count) === 'one' ? 'one' : 'other';
+      return t(`${key}_${form}` as MessageKey, { count, ...params });
+    },
+    [locale, t],
+  );
+  const value = useMemo(() => ({ locale, setLocale, t, tn }), [locale, setLocale, t, tn]);
   return <I18nContext.Provider value={value}>{children}</I18nContext.Provider>;
 }
 
