@@ -197,7 +197,6 @@ export const en = {
   'activity.stateAt': 'State at this point',
 
   'nav.skills': 'Skills',
-  'editor.complexRequires': 'Prerequisites use an advanced rule and are kept as they are.',
   'skills.title': 'Skills',
   'skills.intro':
     'Competencies of your organisation as a skill tree. Levels come from finished content and from teachers.',
@@ -350,6 +349,8 @@ export const en = {
   'rec.holders_other': '{count} holders',
   'rec.revoked': 'Revoked',
   'rec.award': 'Award this badge',
+  'rec.holdersTitle': 'Holders and awards',
+  'rec.noCandidates': 'Nobody else in the organisation can receive this badge.',
   'rec.awardButton': 'Award',
   'rec.revoke': 'Revoke',
   'ev.catalog.exercise.passed': '{actor} passed “{name}”',
@@ -623,8 +624,6 @@ export const fr: Record<MessageKey, string> = {
   'activity.stateAt': 'État à ce moment',
 
   'nav.skills': 'Compétences',
-  'editor.complexRequires':
-    'Les prérequis utilisent une règle avancée et sont conservés tels quels.',
   'skills.title': 'Compétences',
   'skills.intro':
     'Les compétences de votre organisation sous forme d’arbre. Les niveaux viennent des contenus terminés et des enseignants.',
@@ -777,6 +776,8 @@ export const fr: Record<MessageKey, string> = {
   'rec.holders_other': '{count} titulaires',
   'rec.revoked': 'Retiré',
   'rec.award': 'Attribuer ce badge',
+  'rec.holdersTitle': 'Titulaires et attributions',
+  'rec.noCandidates': 'Personne d’autre dans l’organisation ne peut recevoir ce badge.',
   'rec.awardButton': 'Attribuer',
   'rec.revoke': 'Retirer',
   'ev.catalog.exercise.passed': '{actor} a réussi « {name} »',

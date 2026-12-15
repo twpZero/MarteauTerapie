@@ -36,6 +36,20 @@ const SkillTreePage = lazy(() =>
 const CompetencyPage = lazy(() =>
   import('@/ui/competency/CompetencyPage').then((m) => ({ default: m.CompetencyPage })),
 );
+const BadgesPage = lazy(() =>
+  import('@/ui/recognition/BadgesPage').then((m) => ({ default: m.BadgesPage })),
+);
+const BadgePage = lazy(() =>
+  import('@/ui/recognition/BadgePage').then((m) => ({ default: m.BadgePage })),
+);
+const ManageRecognitionPage = lazy(() =>
+  import('@/ui/recognition/ManageRecognitionPage').then((m) => ({
+    default: m.ManageRecognitionPage,
+  })),
+);
+const UnlockMapPage = lazy(() =>
+  import('@/ui/recognition/UnlockMapPage').then((m) => ({ default: m.UnlockMapPage })),
+);
 const ManagePage = lazy(() =>
   import('@/ui/competency/ManagePage').then((m) => ({ default: m.ManagePage })),
 );
@@ -65,6 +79,10 @@ const routes = [
       { path: 'competencies', element: org(<SkillTreePage />) },
       { path: 'competencies/manage', element: org(<ManagePage />) },
       { path: 'competencies/:competencyId', element: org(<CompetencyPage />) },
+      { path: 'badges', element: org(<BadgesPage />) },
+      { path: 'badges/manage', element: org(<ManageRecognitionPage />) },
+      { path: 'badges/:badgeId', element: org(<BadgePage />) },
+      { path: 'unlocks', element: org(<UnlockMapPage />) },
       { path: '*', element: <NotFound /> },
     ],
   },

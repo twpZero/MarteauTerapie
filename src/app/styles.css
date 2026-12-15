@@ -483,3 +483,61 @@ select[multiple] {
 .framework .inline {
   flex-shrink: 0;
 }
+
+/* ---- recognition ---- */
+.badge-grid {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(14rem, 1fr));
+  gap: 1rem;
+}
+.badge-card {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.5rem;
+}
+.badge-icon {
+  display: inline-grid;
+  place-items: center;
+  width: 2.5rem;
+  height: 2.5rem;
+  border-radius: 50%;
+  border: 2px solid var(--accent);
+  font-size: 1.3rem;
+}
+.badge-icon--locked {
+  filter: grayscale(1);
+  opacity: 0.6;
+  border-style: dashed;
+}
+.checklist li {
+  padding: 0.1rem 0;
+}
+.checklist .met {
+  color: var(--accent);
+}
+.checklist .unmet {
+  color: var(--muted);
+}
+.chain {
+  margin: 0;
+  padding-left: 1.25rem;
+}
+.chain li {
+  padding: 0.15rem 0;
+}
+progress {
+  width: 100%;
+  accent-color: var(--accent);
+}
+.title-row {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+}
+.title-row > h1 {
+  margin: 0;
+}
