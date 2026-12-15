@@ -1,0 +1,160 @@
+import { useState, type FormEvent } from 'react';
+import { Link, useNavigate } from 'react-router-dom';
+import type { Classification } from '@/modules/access';
+import {
+  canSeeCourse,
+  canSeePath,
+  catalogDrafts as c,
+  catalogOf,
+  courseProgress,
+  courseStatus,
+  type Course,
+  type LearningPath,
+} from '@/modules/catalog';
+import { can } from '@/modules/tenancy';
+import { ErrorText } from '../common/ErrorText';
+import { newId } from '../common/ids';
+import { useAction } from '../common/useAction';
+import { useI18n } from '../i18n/I18nProvider';
+import { useRuntimeState } from '../runtime/RuntimeProvider';
+import { useOrg } from '../session/RequireOrg';
+import { RequirementList } from './RequirementList';
+
+export function CatalogPage() {
+  const { t } = useI18n();
+  const { tenantId, userId } = useOrg();
+  const author = useRuntimeState((r) => can(r.state, tenantId, userId, 'content.author'));
+  const courses = useRuntimeState((r) =>
+    Object.values(catalogOf(r.state).courses).filter(
+      (x) => x.tenant === tenantId && canSeeCourse(r.state, tenantId, userId, x.id),
+    ),
+  );
+  const paths = useRuntimeState((r) =>
+    Object.values(catalogOf(r.state).paths).filter(
+      (x) => x.tenant === tenantId && canSeePath(r.state, tenantId, userId, x.id),
+    ),
+  );
+
+  return (
+    <section className="stack">
+      <h1>{t('catalog.title')}</h1>
+      <p className="lead">{t('catalog.intro')}</p>
+      {author && <NewContent />}
+      {paths.length > 0 && (
+        <>
+          <h2>{t('catalog.paths')}</h2>
+          <div className="grid-2">
+            {paths.map((p) => (
+              <PathCard key={p.id} path={p} />
+            ))}
+          </div>
+        </>
+      )}
+      <h2>{t('catalog.courses')}</h2>
+      {courses.length === 0 ? (
+        <p className="muted">{t('catalog.none')}</p>
+      ) : (
+        <div className="grid-2">
+          {courses.map((course) => (
+            <CourseCard key={course.id} course={course} />
+          ))}
+        </div>
+      )}
+    </section>
+  );
+}
+
+function CourseCard({ course }: { course: Course }) {
+  const { t } = useI18n();
+  const { tenantId, userId } = useOrg();
+  const status = useRuntimeState((r) => courseStatus(r.state, tenantId, userId, course.id));
+  const progress = useRuntimeState((r) => courseProgress(r.state, tenantId, userId, course.id));
+  return (
+    <article className="card stack" aria-labelledby={`c-${course.id}`}>
+      <h3 id={`c-${course.id}`}>
+        <Link to={`/courses/${course.id}`}>{course.title}</Link>
+      </h3>
+      {course.summary && <p className="muted">{course.summary}</p>}
+      <p className="badges">
+        {!course.published && <span className="tag muted-tag">{t('catalog.draft')}</span>}
+        {!status.unlocked && <span className="tag muted-tag">{t('catalog.locked')}</span>}
+        {progress.completed && <span className="tag">{t('catalog.completed')}</span>}
+      </p>
+      <progress
+        max={Math.max(progress.total, 1)}
+        value={progress.done}
+        aria-label={t('catalog.progress', { done: progress.done, total: progress.total })}
+      />
+      <span className="hint">
+        {t('catalog.progress', { done: progress.done, total: progress.total })}
+      </span>
+      <RequirementList missing={status.missing} />
+    </article>
+  );
+}
+
+function PathCard({ path }: { path: LearningPath }) {
+  const { t } = useI18n();
+  return (
+    <article className="card stack" aria-labelledby={`p-${path.id}`}>
+      <h3 id={`p-${path.id}`}>
+        <Link to={`/paths/${path.id}`}>{path.title}</Link>
+      </h3>
+      {path.summary && <p className="muted">{path.summary}</p>}
+      {!path.published && <span className="tag muted-tag">{t('catalog.draft')}</span>}
+    </article>
+  );
+}
+
+function NewContent() {
+  const { t } = useI18n();
+  const { tenantId, userId, dispatch } = useOrg();
+  const navigate = useNavigate();
+  const [kind, setKind] = useState<'course' | 'path'>('course');
+  const [title, setTitle] = useState('');
+  const [classification, setClassification] = useState<Classification>('internal');
+  const create = useAction(async () => {
+    if (kind === 'course') {
+      const id = newId('course');
+      await dispatch(c.createCourse(userId, tenantId, id, { title, classification }));
+      navigate(`/courses/${id}/edit`);
+    } else {
+      const id = newId('path');
+      await dispatch(c.createPath(userId, tenantId, id, { title, classification, courses: [] }));
+      navigate(`/paths/${id}`);
+    }
+  });
+  const submit = (e: FormEvent) => {
+    e.preventDefault();
+    void create.run();
+  };
+  return (
+    <form className="card inline" onSubmit={submit} aria-label={t('catalog.newCourse')}>
+      <label>
+        {t('catalog.create')}
+        <select value={kind} onChange={(e) => setKind(e.target.value as 'course' | 'path')}>
+          <option value="course">{t('catalog.newCourse')}</option>
+          <option value="path">{t('catalog.newPath')}</option>
+        </select>
+      </label>
+      <label>
+        {t('common.title')}
+        <input value={title} onChange={(e) => setTitle(e.target.value)} required maxLength={120} />
+      </label>
+      <label>
+        {t('catalog.classification')}
+        <select
+          value={classification}
+          onChange={(e) => setClassification(e.target.value as Classification)}
+        >
+          <option value="internal">{t('affiliation.internal')}</option>
+          <option value="external">{t('affiliation.external')}</option>
+        </select>
+      </label>
+      <button type="submit" disabled={create.pending}>
+        {t('catalog.create')}
+      </button>
+      <ErrorText error={create.error} />
+    </form>
+  );
+}

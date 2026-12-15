@@ -24,7 +24,7 @@ export default defineConfig({
       },
       {
         extends: true,
-        test: { name: 'ui', environment: 'jsdom', include: ['src/{ui,app}/**/*.test.tsx'] },
+        test: { name: 'ui', environment: 'jsdom', include: ['src/{ui,app}/**/*.test.{ts,tsx}'] },
       },
     ],
     coverage: {

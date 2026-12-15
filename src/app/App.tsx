@@ -1,6 +1,7 @@
-import { useState } from 'react';
+import { lazy, Suspense, useState, type ReactNode } from 'react';
 import { createHashRouter, RouterProvider } from 'react-router-dom';
 import type { Runtime } from '@/core';
+import { NotFound } from '@/ui/common/NotFound';
 import { GroupsPage } from '@/ui/groups/GroupsPage';
 import { I18nProvider } from '@/ui/i18n/I18nProvider';
 import type { Locale } from '@/ui/i18n/messages';
@@ -9,7 +10,32 @@ import { OrganisationPage } from '@/ui/org/OrganisationPage';
 import { ActivityLog } from '@/ui/pages/ActivityLog';
 import { Home } from '@/ui/pages/Home';
 import { RuntimeProvider } from '@/ui/runtime/RuntimeProvider';
+import { RequireOrg } from '@/ui/session/RequireOrg';
 import { SessionProvider, type DeviceServices } from '@/ui/session/SessionProvider';
+
+// Course pages pull in the Markdown renderer: load them on demand.
+const CatalogPage = lazy(() =>
+  import('@/ui/catalog/CatalogPage').then((m) => ({ default: m.CatalogPage })),
+);
+const CoursePage = lazy(() =>
+  import('@/ui/catalog/CoursePage').then((m) => ({ default: m.CoursePage })),
+);
+const CourseEditor = lazy(() =>
+  import('@/ui/catalog/CourseEditor').then((m) => ({ default: m.CourseEditor })),
+);
+const LessonPage = lazy(() =>
+  import('@/ui/catalog/LessonPage').then((m) => ({ default: m.LessonPage })),
+);
+const LessonEditor = lazy(() =>
+  import('@/ui/catalog/LessonEditor').then((m) => ({ default: m.LessonEditor })),
+);
+const PathPage = lazy(() => import('@/ui/catalog/PathPage').then((m) => ({ default: m.PathPage })));
+
+const org = (page: ReactNode) => (
+  <RequireOrg>
+    <Suspense fallback={<p aria-busy="true">…</p>}>{page}</Suspense>
+  </RequireOrg>
+);
 
 // Hash routing: GitHub Pages has no server-side rewrites.
 const routes = [
@@ -21,6 +47,13 @@ const routes = [
       { path: 'organisation', element: <OrganisationPage /> },
       { path: 'groups', element: <GroupsPage /> },
       { path: 'activity', element: <ActivityLog /> },
+      { path: 'catalog', element: org(<CatalogPage />) },
+      { path: 'courses/:courseId', element: org(<CoursePage />) },
+      { path: 'courses/:courseId/edit', element: org(<CourseEditor />) },
+      { path: 'courses/:courseId/lessons/:lessonId', element: org(<LessonPage />) },
+      { path: 'courses/:courseId/lessons/:lessonId/edit', element: org(<LessonEditor />) },
+      { path: 'paths/:pathId', element: org(<PathPage />) },
+      { path: '*', element: <NotFound /> },
     ],
   },
 ];

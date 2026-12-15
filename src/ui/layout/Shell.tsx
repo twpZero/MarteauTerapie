@@ -26,6 +26,7 @@ export function Shell() {
             <NavLink to="/" end>
               {t('nav.home')}
             </NavLink>
+            {tenant && <NavLink to="/catalog">{t('nav.catalog')}</NavLink>}
             {tenant && <NavLink to="/organisation">{t('nav.organisation')}</NavLink>}
             {tenant && <NavLink to="/groups">{t('nav.groups')}</NavLink>}
             <NavLink to="/activity">{t('nav.activity')}</NavLink>

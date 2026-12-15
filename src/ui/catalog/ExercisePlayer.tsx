@@ -1,0 +1,156 @@
+import { useState, type FormEvent } from 'react';
+import {
+  catalogDrafts as c,
+  catalogOf,
+  progressOf,
+  type Exercise,
+  type FlagSpec,
+  type QuizSpec,
+} from '@/modules/catalog';
+import { ErrorText } from '../common/ErrorText';
+import { useAction } from '../common/useAction';
+import { useI18n } from '../i18n/I18nProvider';
+import { useRuntimeState } from '../runtime/RuntimeProvider';
+import { useOrg } from '../session/RequireOrg';
+
+export function ExercisePlayer({ exercise, disabled }: { exercise: Exercise; disabled: boolean }) {
+  const { t, tn } = useI18n();
+  const { tenantId, userId, dispatch } = useOrg();
+  const [lastAttempt, setLastAttempt] = useState<string | null>(null);
+  const stats = useRuntimeState(
+    (r) => progressOf(r.state, tenantId, userId).exercises[exercise.id],
+  );
+  const grade = useRuntimeState((r) =>
+    lastAttempt ? catalogOf(r.state).grades[lastAttempt] : undefined,
+  );
+  const submit = useAction(async (answer: unknown) => {
+    const event = await dispatch(c.attempt(userId, tenantId, exercise.id, answer));
+    setLastAttempt(event.id);
+  });
+
+  return (
+    <article className="card stack" aria-labelledby={`x-${exercise.id}`}>
+      <h3 id={`x-${exercise.id}`}>
+        {exercise.title} {stats?.passed && <span className="tag">{t('exercise.passed')}</span>}
+      </h3>
+      {exercise.kind === 'quiz' && (
+        <QuizForm
+          spec={exercise.spec as QuizSpec}
+          disabled={disabled || submit.pending}
+          onSubmit={submit.run}
+        />
+      )}
+      {exercise.kind === 'flag' && (
+        <FlagForm
+          spec={exercise.spec as FlagSpec}
+          disabled={disabled || submit.pending}
+          onSubmit={submit.run}
+        />
+      )}
+      {grade && !grade.success && (
+        <p role="status" className="error">
+          {t('exercise.failed', { score: Math.round(grade.score * 100) })}
+        </p>
+      )}
+      {grade?.success && (
+        <p role="status" className="success">
+          {t('exercise.passed')}
+        </p>
+      )}
+      {stats && (
+        <p className="hint">
+          {tn('exercise.attempts', stats.attempts, { best: Math.round(stats.best * 100) })}
+        </p>
+      )}
+      <ErrorText error={submit.error} />
+    </article>
+  );
+}
+
+function QuizForm({
+  spec,
+  disabled,
+  onSubmit,
+}: {
+  spec: QuizSpec;
+  disabled: boolean;
+  onSubmit: (answer: unknown) => Promise<boolean>;
+}) {
+  const { t } = useI18n();
+  const [answers, setAnswers] = useState<Record<string, string[]>>({});
+  const toggle = (q: string, choice: string, multiple: boolean, on: boolean) =>
+    setAnswers((a) => {
+      const current = a[q] ?? [];
+      const next = multiple
+        ? on
+          ? [...current, choice]
+          : current.filter((x) => x !== choice)
+        : [choice];
+      return { ...a, [q]: next };
+    });
+  const submit = (e: FormEvent) => {
+    e.preventDefault();
+    void onSubmit({ answers });
+  };
+  return (
+    <form className="stack" onSubmit={submit}>
+      {spec.questions.map((q) => {
+        const multiple = q.correct.length > 1;
+        return (
+          <fieldset key={q.id} className="question">
+            <legend>{q.prompt}</legend>
+            {q.choices.map((choice) => (
+              <label key={choice.id} className="choice">
+                <input
+                  type={multiple ? 'checkbox' : 'radio'}
+                  name={q.id}
+                  checked={(answers[q.id] ?? []).includes(choice.id)}
+                  onChange={(e) => toggle(q.id, choice.id, multiple, e.target.checked)}
+                />
+                {choice.text}
+              </label>
+            ))}
+          </fieldset>
+        );
+      })}
+      <button type="submit" disabled={disabled}>
+        {t('exercise.submit')}
+      </button>
+    </form>
+  );
+}
+
+function FlagForm({
+  spec,
+  disabled,
+  onSubmit,
+}: {
+  spec: FlagSpec;
+  disabled: boolean;
+  onSubmit: (answer: unknown) => Promise<boolean>;
+}) {
+  const { t } = useI18n();
+  const [flag, setFlag] = useState('');
+  const submit = (e: FormEvent) => {
+    e.preventDefault();
+    void onSubmit({ flag });
+  };
+  return (
+    <form className="stack" onSubmit={submit}>
+      <p>{spec.prompt}</p>
+      <label>
+        {t('exercise.flag')}
+        <input
+          value={flag}
+          onChange={(e) => setFlag(e.target.value)}
+          required
+          autoComplete="off"
+          spellCheck={false}
+        />
+      </label>
+      <button type="submit" disabled={disabled}>
+        {t('exercise.submit')}
+      </button>
+    </form>
+  );
+}

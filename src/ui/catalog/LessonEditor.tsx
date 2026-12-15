@@ -1,0 +1,362 @@
+import { useState, type FormEvent } from 'react';
+import { Link, useParams } from 'react-router-dom';
+import {
+  canEditCourse,
+  catalogDrafts as c,
+  exerciseOf,
+  flagSpec,
+  lessonOf,
+  type Block,
+  type Lesson,
+  type QuizSpec,
+} from '@/modules/catalog';
+import { ErrorText } from '../common/ErrorText';
+import { newId } from '../common/ids';
+import { NotFound } from '../common/NotFound';
+import { useAction } from '../common/useAction';
+import { useI18n } from '../i18n/I18nProvider';
+import { useRuntimeState } from '../runtime/RuntimeProvider';
+import { useOrg } from '../session/RequireOrg';
+
+export function LessonEditor() {
+  const { courseId = '', lessonId = '' } = useParams();
+  const { tenantId, userId } = useOrg();
+  const lesson = useRuntimeState((r) => {
+    const l = lessonOf(r.state, tenantId, lessonId);
+    return l && l.course === courseId && canEditCourse(r.state, tenantId, userId, courseId)
+      ? l
+      : undefined;
+  });
+  if (!lesson) return <NotFound />;
+  return <Editor key={lesson.id} lesson={lesson} />;
+}
+
+function Editor({ lesson }: { lesson: Lesson }) {
+  const { t } = useI18n();
+  const { tenantId, userId, dispatch } = useOrg();
+  const [title, setTitle] = useState(lesson.title);
+  const [blocks, setBlocks] = useState<Block[]>(lesson.blocks);
+  const [saved, setSaved] = useState(false);
+  const save = useAction(async () => {
+    await dispatch(c.updateLesson(userId, tenantId, lesson.id, { title, blocks }));
+    setSaved(true);
+  });
+
+  const update = (i: number, patch: Partial<Block>) => {
+    setSaved(false);
+    setBlocks((b) => b.map((x, j) => (j === i ? ({ ...x, ...patch } as Block) : x)));
+  };
+  const move = (i: number, by: number) =>
+    setBlocks((b) => {
+      const next = [...b];
+      const [item] = next.splice(i, 1);
+      next.splice(i + by, 0, item!);
+      return next;
+    });
+  const add = (block: Block) => {
+    setSaved(false);
+    setBlocks((b) => [...b, block]);
+  };
+  const submit = (e: FormEvent) => {
+    e.preventDefault();
+    void save.run();
+  };
+
+  return (
+    <section className="stack">
+      <p>
+        <Link to={`/courses/${lesson.course}/edit`}>← {t('editor.course')}</Link> ·{' '}
+        <Link to={`/courses/${lesson.course}/lessons/${lesson.id}`}>{t('common.preview')}</Link>
+      </p>
+      <h1>{t('editor.lesson')}</h1>
+      <form className="stack" onSubmit={submit} aria-label={t('editor.lesson')}>
+        <label>
+          {t('common.title')}
+          <input
+            value={title}
+            onChange={(e) => {
+              setSaved(false);
+              setTitle(e.target.value);
+            }}
+            required
+            maxLength={120}
+          />
+        </label>
+        <h2>{t('editor.blocks')}</h2>
+        {blocks.map((block, i) => (
+          <fieldset key={block.id} className="card stack">
+            <legend className="visually-hidden">
+              {t('editor.blocks')} {i + 1}
+            </legend>
+            {block.type === 'text' ? (
+              <label>
+                {t('editor.text')}
+                <textarea
+                  rows={8}
+                  value={block.markdown}
+                  onChange={(e) => update(i, { markdown: e.target.value })}
+                  maxLength={20000}
+                />
+              </label>
+            ) : (
+              <>
+                <label>
+                  {t('editor.videoUrl')}
+                  <input
+                    type="url"
+                    pattern="https://.*"
+                    value={block.url}
+                    onChange={(e) => update(i, { url: e.target.value })}
+                    required
+                  />
+                </label>
+                <label>
+                  {t('editor.videoTitle')}
+                  <input
+                    value={block.title ?? ''}
+                    onChange={(e) => update(i, { title: e.target.value })}
+                  />
+                </label>
+              </>
+            )}
+            <span className="inline">
+              <button
+                type="button"
+                className="secondary"
+                disabled={i === 0}
+                onClick={() => move(i, -1)}
+              >
+                {t('common.moveUp')}
+              </button>
+              <button
+                type="button"
+                className="secondary"
+                disabled={i === blocks.length - 1}
+                onClick={() => move(i, 1)}
+              >
+                {t('common.moveDown')}
+              </button>
+              <button
+                type="button"
+                className="secondary"
+                onClick={() => setBlocks((b) => b.filter((_, j) => j !== i))}
+              >
+                {t('common.delete')}
+              </button>
+            </span>
+          </fieldset>
+        ))}
+        <div className="inline">
+          <button
+            type="button"
+            className="secondary"
+            onClick={() => add({ id: newId('b'), type: 'text', markdown: '' })}
+          >
+            {t('editor.addText')}
+          </button>
+          <button
+            type="button"
+            className="secondary"
+            onClick={() => add({ id: newId('b'), type: 'video', url: '' })}
+          >
+            {t('editor.addVideo')}
+          </button>
+          <button type="submit" disabled={save.pending}>
+            {t('editor.saveLesson')}
+          </button>
+          {saved && <span role="status">{t('common.saved')}</span>}
+        </div>
+        <ErrorText error={save.error} />
+      </form>
+      <Exercises lesson={lesson} />
+    </section>
+  );
+}
+
+function Exercises({ lesson }: { lesson: Lesson }) {
+  const { t } = useI18n();
+  const { tenantId, userId, dispatch } = useOrg();
+  const exercises = useRuntimeState((r) =>
+    lesson.exercises.map((id) => exerciseOf(r.state, tenantId, id)!),
+  );
+  const [adding, setAdding] = useState<'quiz' | 'flag' | null>(null);
+  const remove = useAction(dispatch);
+  return (
+    <section className="stack" aria-labelledby="exercises-title">
+      <h2 id="exercises-title">{t('lesson.exercises')}</h2>
+      <ul className="plain">
+        {exercises.map((x) => (
+          <li key={x.id} className="row card">
+            <span>
+              {x.title} <span className="muted">({x.kind})</span>
+            </span>
+            <button
+              type="button"
+              className="secondary"
+              onClick={() => void remove.run(c.removeExercise(userId, tenantId, x.id))}
+            >
+              {t('common.delete')}
+            </button>
+          </li>
+        ))}
+      </ul>
+      <ErrorText error={remove.error} />
+      <div className="inline">
+        <button type="button" className="secondary" onClick={() => setAdding('quiz')}>
+          {t('editor.addQuiz')}
+        </button>
+        <button type="button" className="secondary" onClick={() => setAdding('flag')}>
+          {t('editor.addFlag')}
+        </button>
+      </div>
+      {adding === 'quiz' && <QuizBuilder lesson={lesson} onDone={() => setAdding(null)} />}
+      {adding === 'flag' && <FlagBuilder lesson={lesson} onDone={() => setAdding(null)} />}
+    </section>
+  );
+}
+
+/** "*Correct answer" lines mark the right choices. */
+export function parseChoices(text: string) {
+  const lines = text
+    .split('\n')
+    .map((l) => l.trim())
+    .filter(Boolean);
+  const choices = lines.map((l, i) => ({ id: `c${i + 1}`, text: l.replace(/^\*\s*/, '') }));
+  const correct = lines.flatMap((l, i) => (l.startsWith('*') ? [`c${i + 1}`] : []));
+  return { choices, correct };
+}
+
+function QuizBuilder({ lesson, onDone }: { lesson: Lesson; onDone: () => void }) {
+  const { t } = useI18n();
+  const { tenantId, userId, dispatch } = useOrg();
+  const [title, setTitle] = useState('');
+  const [passScore, setPassScore] = useState(100);
+  const [questions, setQuestions] = useState([{ prompt: '', choices: '' }]);
+  const save = useAction(async () => {
+    const spec: QuizSpec = {
+      passScore: passScore / 100,
+      questions: questions.map((q, i) => ({
+        id: `q${i + 1}`,
+        prompt: q.prompt,
+        ...parseChoices(q.choices),
+      })),
+    };
+    await dispatch(
+      c.createExercise(userId, tenantId, lesson.id, newId('ex'), { title, kind: 'quiz', spec }),
+    );
+    onDone();
+  });
+  const set = (i: number, patch: Partial<{ prompt: string; choices: string }>) =>
+    setQuestions((qs) => qs.map((q, j) => (j === i ? { ...q, ...patch } : q)));
+  const submit = (e: FormEvent) => {
+    e.preventDefault();
+    void save.run();
+  };
+  return (
+    <form className="card stack" onSubmit={submit} aria-label={t('editor.addQuiz')}>
+      <label>
+        {t('editor.exerciseTitle')}
+        <input value={title} onChange={(e) => setTitle(e.target.value)} required maxLength={120} />
+      </label>
+      <label>
+        {t('editor.passScore')}
+        <input
+          type="number"
+          min={0}
+          max={100}
+          value={passScore}
+          onChange={(e) => setPassScore(Number(e.target.value))}
+        />
+      </label>
+      {questions.map((q, i) => (
+        <fieldset key={i} className="stack">
+          <legend>
+            {t('editor.question')} {i + 1}
+          </legend>
+          <label>
+            {t('editor.question')}
+            <input value={q.prompt} onChange={(e) => set(i, { prompt: e.target.value })} required />
+          </label>
+          <label>
+            {t('editor.choices')}
+            <textarea
+              rows={4}
+              value={q.choices}
+              onChange={(e) => set(i, { choices: e.target.value })}
+              required
+            />
+          </label>
+        </fieldset>
+      ))}
+      <div className="inline">
+        <button
+          type="button"
+          className="secondary"
+          onClick={() => setQuestions((qs) => [...qs, { prompt: '', choices: '' }])}
+        >
+          {t('editor.addQuestion')}
+        </button>
+        <button type="submit" disabled={save.pending}>
+          {t('editor.saveExercise')}
+        </button>
+        <button type="button" className="secondary" onClick={onDone}>
+          {t('common.cancel')}
+        </button>
+      </div>
+      <ErrorText error={save.error} />
+    </form>
+  );
+}
+
+function FlagBuilder({ lesson, onDone }: { lesson: Lesson; onDone: () => void }) {
+  const { t } = useI18n();
+  const { tenantId, userId, dispatch } = useOrg();
+  const [title, setTitle] = useState('');
+  const [prompt, setPrompt] = useState('');
+  const [flag, setFlag] = useState('');
+  const [caseSensitive, setCaseSensitive] = useState(false);
+  const save = useAction(async () => {
+    const spec = flagSpec(prompt, flag, newId('salt', 16), caseSensitive);
+    await dispatch(
+      c.createExercise(userId, tenantId, lesson.id, newId('ex'), { title, kind: 'flag', spec }),
+    );
+    onDone();
+  });
+  const submit = (e: FormEvent) => {
+    e.preventDefault();
+    void save.run();
+  };
+  return (
+    <form className="card stack" onSubmit={submit} aria-label={t('editor.addFlag')}>
+      <label>
+        {t('editor.exerciseTitle')}
+        <input value={title} onChange={(e) => setTitle(e.target.value)} required maxLength={120} />
+      </label>
+      <label>
+        {t('editor.prompt')}
+        <textarea rows={3} value={prompt} onChange={(e) => setPrompt(e.target.value)} required />
+      </label>
+      <label>
+        {t('editor.flagValue')}
+        <input value={flag} onChange={(e) => setFlag(e.target.value)} required autoComplete="off" />
+      </label>
+      <label className="check">
+        <input
+          type="checkbox"
+          checked={caseSensitive}
+          onChange={(e) => setCaseSensitive(e.target.checked)}
+        />
+        {t('editor.caseSensitive')}
+      </label>
+      <div className="inline">
+        <button type="submit" disabled={save.pending}>
+          {t('editor.saveExercise')}
+        </button>
+        <button type="button" className="secondary" onClick={onDone}>
+          {t('common.cancel')}
+        </button>
+      </div>
+      <ErrorText error={save.error} />
+    </form>
+  );
+}
