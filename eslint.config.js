@@ -17,6 +17,7 @@ export default tseslint.config(
       'boundaries/elements': [
         { type: 'core', pattern: 'src/core' },
         { type: 'module', pattern: 'src/modules/*', capture: ['name'] },
+        { type: 'adapter', pattern: 'src/adapters/*', capture: ['name'] },
         { type: 'ui', pattern: 'src/ui' },
         { type: 'app', pattern: 'src/app' },
       ],
@@ -40,12 +41,16 @@ export default tseslint.config(
               allow: { to: { element: { types: ['core', 'module'] } } },
             },
             {
+              from: { element: { type: 'adapter' } },
+              allow: { to: { element: { types: ['core', 'adapter'] } } },
+            },
+            {
               from: { element: { type: 'ui' } },
               allow: { to: { element: { types: ['core', 'module', 'ui'] } } },
             },
             {
               from: { element: { type: 'app' } },
-              allow: { to: { element: { types: ['core', 'module', 'ui', 'app'] } } },
+              allow: { to: { element: { types: ['core', 'module', 'adapter', 'ui', 'app'] } } },
             },
           ],
         },

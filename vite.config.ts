@@ -16,7 +16,11 @@ export default defineConfig({
     projects: [
       {
         extends: true,
-        test: { name: 'logic', environment: 'node', include: ['src/{core,modules}/**/*.test.ts'] },
+        test: {
+          name: 'logic',
+          environment: 'node',
+          include: ['src/{core,modules,adapters}/**/*.test.ts'],
+        },
       },
       {
         extends: true,
@@ -25,7 +29,7 @@ export default defineConfig({
     ],
     coverage: {
       provider: 'v8',
-      include: ['src/core/**', 'src/modules/**'],
+      include: ['src/core/**', 'src/modules/**', 'src/adapters/**'],
       thresholds: { lines: 85, functions: 85, branches: 80 },
     },
   },
