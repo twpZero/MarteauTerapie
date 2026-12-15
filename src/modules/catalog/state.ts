@@ -252,6 +252,16 @@ export function createCatalogProjection(kinds: Record<string, ExerciseKind>) {
             };
           });
         }
+        case 'catalog.exercise.passed': {
+          // Exercises passed outside attempts (labs) carry their score.
+          const score = typeof e.result?.score === 'number' ? e.result.score : 0;
+          return updateProgress(s, e, (p) => {
+            const before = p.exercises[id] ?? { attempts: 0, best: 0, passed: false };
+            if (before.passed) return p;
+            const after = { ...before, passed: true, best: Math.max(before.best, score) };
+            return { ...p, exercises: { ...p.exercises, [id]: after } };
+          });
+        }
         case 'catalog.lesson.completed':
           return updateProgress(s, e, (p) => ({ ...p, lessons: { ...p.lessons, [id]: e.time } }));
         case 'catalog.course.completed':

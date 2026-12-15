@@ -1,6 +1,6 @@
 import { InMemoryEventStore, Runtime, type EventStore, type SigningIdentity } from '@/core';
 import { accessModule } from '@/modules/access';
-import { catalogModule } from '@/modules/catalog';
+import { createCatalogModule, defaultExerciseKinds } from '@/modules/catalog';
 import { competencyModule } from '@/modules/competency';
 import { groupsModule } from '@/modules/groups';
 import { identityModule } from '@/modules/identity';
@@ -8,6 +8,7 @@ import { navigationModule } from '@/modules/navigation';
 import { recognitionModule } from '@/modules/recognition';
 import { feedbackModule } from '@/modules/feedback';
 import { gamificationModule } from '@/modules/gamification';
+import { labExercise, rangeModule } from '@/modules/range';
 import { tenancyModule } from '@/modules/tenancy';
 
 /** The one place where modules are registered. New features are added here. */
@@ -16,11 +17,12 @@ export const modules = [
   tenancyModule,
   groupsModule,
   accessModule,
-  catalogModule,
+  createCatalogModule({ ...defaultExerciseKinds, lab: labExercise }),
   competencyModule,
   recognitionModule,
   feedbackModule,
   gamificationModule,
+  rangeModule,
   navigationModule,
 ];
 

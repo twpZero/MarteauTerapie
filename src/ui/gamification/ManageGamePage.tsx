@@ -2,6 +2,7 @@ import { useState, type FormEvent } from 'react';
 import { Link } from 'react-router-dom';
 import {
   AVATAR_SLOTS,
+  DEFAULT_SETTINGS,
   FRAMES,
   gameDrafts as g,
   REWARDED_TYPES,
@@ -58,7 +59,8 @@ function SettingsForm() {
     setSaved(false);
     void save.run();
   };
-  const reward = (type: string) => draft.rewards[type] ?? { xp: 0, coins: 0 };
+  const reward = (type: string) =>
+    draft.rewards[type] ?? DEFAULT_SETTINGS.rewards[type] ?? { xp: 0, coins: 0 };
   const setReward = (type: string, patch: Partial<{ xp: number; coins: number }>) =>
     setDraft({ ...draft, rewards: { ...draft.rewards, [type]: { ...reward(type), ...patch } } });
   const setBonus = (i: number, patch: Partial<GameSettings['streakBonuses'][number]>) =>

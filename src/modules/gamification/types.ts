@@ -141,6 +141,7 @@ export const REWARDED = {
   'recognition.level.reached': 'payload.user',
   'feedback.review.submitted': 'actor',
   'feedback.course.rated': 'actor',
+  'range.objective.passed': 'actor',
 } as const satisfies Record<string, 'actor' | 'payload.user'>;
 export type Rewarded = keyof typeof REWARDED;
 export const REWARDED_TYPES = Object.keys(REWARDED) as Rewarded[];
@@ -151,6 +152,8 @@ export const ACTIVITY = [
   'catalog.lesson.completed',
   'feedback.review.submitted',
   'feedback.course.rated',
+  'range.lab.started',
+  'range.objective.submitted',
 ] as const;
 
 export const DEFAULT_SETTINGS: GameSettings = {
@@ -166,6 +169,7 @@ export const DEFAULT_SETTINGS: GameSettings = {
     'recognition.level.reached': { xp: 50, coins: 10 },
     'feedback.review.submitted': { xp: 15, coins: 5 },
     'feedback.course.rated': { xp: 5, coins: 1 },
+    'range.objective.passed': { xp: 15, coins: 3 },
   },
   streakBonuses: [
     { days: 3, xp: 20, coins: 10 },
