@@ -1,0 +1,40 @@
+import { canonicalize } from '../events/canonical';
+import type { DomainEvent } from '../events/types';
+import { fromBase64Url, sha256, toBase64Url, utf8 } from './encoding';
+
+export interface SigningIdentity {
+  /** Stable id of the public key (hash of the raw key). */
+  keyId: string;
+  publicKey: string;
+  privateKey: CryptoKey;
+}
+
+const ALGO = { name: 'Ed25519' } as const;
+
+export async function generateSigningIdentity(): Promise<SigningIdentity> {
+  const pair = (await crypto.subtle.generateKey(ALGO, true, ['sign', 'verify'])) as CryptoKeyPair;
+  const raw = new Uint8Array(await crypto.subtle.exportKey('raw', pair.publicKey));
+  const publicKey = toBase64Url(raw);
+  return { keyId: (await sha256(publicKey)).slice(0, 16), publicKey, privateKey: pair.privateKey };
+}
+
+function signedBytes(event: DomainEvent): Uint8Array<ArrayBuffer> {
+  const { sig: _sig, ...rest } = event;
+  return utf8.encode(canonicalize(rest)) as Uint8Array<ArrayBuffer>;
+}
+
+export async function signEvent(event: DomainEvent, identity: SigningIdentity): Promise<DomainEvent> {
+  const unsigned = { ...event, signer: identity.keyId };
+  const sig = await crypto.subtle.sign(ALGO, identity.privateKey, signedBytes(unsigned));
+  return { ...unsigned, sig: toBase64Url(new Uint8Array(sig)) };
+}
+
+export async function verifyEvent(event: DomainEvent, publicKey: string): Promise<boolean> {
+  if (!event.sig) return false;
+  try {
+    const key = await crypto.subtle.importKey('raw', fromBase64Url(publicKey), ALGO, false, ['verify']);
+    return await crypto.subtle.verify(ALGO, key, fromBase64Url(event.sig), signedBytes(event));
+  } catch {
+    return false;
+  }
+}
