@@ -472,4 +472,71 @@ describe('trainers: logbook, plan and seasons', () => {
     expect(coachingReaders(h.s(), 'acme', 'tom')).toEqual(['olga', 'tom']);
     await expect(h.run(d.awardGrade('adam', 'acme', 'tom', 1))).rejects.toThrow('Not allowed');
   });
+
+  it('refuses malformed records', async () => {
+    const h = await setup();
+    const fails = (draft: EventDraft, message: RegExp) =>
+      expect(h.run(draft)).rejects.toThrow(message);
+    await fails(
+      d.observe('adam', 'acme', 'tom', {
+        ...seen('H1', 1, 'dev', 'yesterday'),
+        evidence: 'ftp://x',
+        actionPoint: 'x'.repeat(501),
+        note: 'x'.repeat(2001),
+      }),
+      /date.*evidence.*action point.*note/,
+    );
+    await fails(
+      d.assess('adam', 'acme', 'tom', { stars: { H1: 9 }, priorTeaching: -1, priorDeliberate: -1 }),
+      /stars.*priorTeaching.*priorDeliberate/,
+    );
+    await fails(d.assess('adam', 'acme', 'tom', { stars: null as never }), /stars/);
+    await fails(
+      d.log('tom', 'acme', {
+        week: '2027-01-04',
+        teaching: 100,
+        deliberate: -1,
+        skill: 'bad id!',
+        actionPoint: 'x'.repeat(501),
+        measures: { checks: 1.5, retention: 101, extra: 1 } as never,
+        note: 'x'.repeat(2001),
+      }),
+      /teaching.*deliberate.*skill.*action point.*measures.*note/,
+    );
+    await fails(
+      d.log('tom', 'acme', {
+        week: '2027-01-04',
+        teaching: 1,
+        deliberate: 1,
+        measures: { checks: 1.5, retention: 101 },
+      }),
+      /retention.*checks/,
+    );
+    await fails(
+      d.plan('adam', 'acme', 'tom', {
+        targets: [
+          { id: 'a', kind: 'grade', grade: 9, due: 'soon' },
+          { id: 'a', kind: 'star', skill: 'H1', level: 0, due: '2027-01-01' },
+        ],
+      }),
+      /target 1: due date.*target 1: grade.*target 2: id.*target 2: skill and level/,
+    );
+    await fails(d.plan('adam', 'acme', 'tom', { targets: 'none' as never }), /targets/);
+    await fails(
+      d.season('olga', 'acme', 's', {
+        title: '',
+        goal: '',
+        unit: 'x'.repeat(31),
+        start: 'x',
+        end: 'y',
+        target: 0,
+      }),
+      /title.*goal.*unit.*start and end.*target/,
+    );
+    await fails(d.awardBadge('tina', 'acme', 'tom', 'bad id!', 'x'.repeat(1001)), /badge.*note/);
+    await fails(d.awardAchievement('adam', 'acme', 'tom', ''), /achievement/);
+    await fails(d.revoke('adam', 'acme', 'tom', 'x' as never, ''), /kind.*id/);
+    await fails(d.enrol('olga', 'acme', 'sam', 'x' as never), /coaches/);
+    await fails(d.settings('olga', 'acme', { theme: 'bad id!' }), /theme/);
+  });
 });
