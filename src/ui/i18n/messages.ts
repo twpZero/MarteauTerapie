@@ -195,6 +195,8 @@ export const en = {
   'keys.notStaff': 'Only the teaching staff can write these records.',
   'keys.notYet':
     'This device has not received the staff key yet. Open the app on a device of a teacher or admin who already has it, then try again.',
+  'keys.notReader':
+    'Only the trainer, their coaches and the programme’s managers can write these records.',
   'editor.addVideo': 'Add video',
   'gameBlock.addBlock': 'Add game',
   'gameBlock.addExercise': 'Add scored game',
@@ -1297,6 +1299,8 @@ export const fr: Record<MessageKey, string> = {
   'keys.notStaff': 'Seule l’équipe pédagogique peut écrire ces enregistrements.',
   'keys.notYet':
     'Cet appareil n’a pas encore reçu la clé de l’équipe. Ouvrez l’application sur l’appareil d’un formateur ou d’un administrateur qui l’a déjà, puis réessayez.',
+  'keys.notReader':
+    'Seuls le formateur, ses coachs et les responsables du programme peuvent écrire ces enregistrements.',
   'editor.addVideo': 'Ajouter une vidéo',
   'gameBlock.addBlock': 'Ajouter un jeu',
   'gameBlock.addExercise': 'Ajouter un jeu noté',

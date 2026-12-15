@@ -12,12 +12,20 @@ export interface KeyringService {
     reopen(): Promise<void>;
   }): boolean;
   keep(tenant: string, userId: string): Promise<void>;
-  canRead(tenant: string, keyRef: 'staff' | `member:${string}`): Promise<boolean>;
+  canRead(
+    tenant: string,
+    keyRef: 'staff' | `member:${string}` | `coaching:${string}`,
+  ): Promise<boolean>;
 }
 
 /** Problems the keyring reports, as message keys. */
-export function keyProblem(error: string | null): 'keys.notStaff' | 'keys.notYet' | undefined {
+export function keyProblem(
+  error: string | null,
+): 'keys.notStaff' | 'keys.notYet' | 'keys.notReader' | undefined {
   if (error === 'Only staff can open records') return 'keys.notStaff';
+  if (error === 'Only the trainer, their coaches and managers can open these records') {
+    return 'keys.notReader';
+  }
   if (error === 'This device has not received the key yet') return 'keys.notYet';
   return undefined;
 }
@@ -49,7 +57,9 @@ export function KeyKeeper() {
     keep();
     const unsubscribe = runtime.subscribe((entries) => {
       // Only membership and key changes call for work.
-      if (entries.some((e) => /^(keyring|tenancy|groups)\./.test(e.event.type))) keep();
+      if (entries.some((e) => /^(keyring|tenancy|groups|trainers\.trainer)\./.test(e.event.type))) {
+        keep();
+      }
     });
     return () => {
       stopped = true;

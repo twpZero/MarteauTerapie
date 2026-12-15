@@ -19,6 +19,8 @@ import {
 } from '@/core';
 import {
   boxesOf,
+  coachingPlan,
+  currentCoachingKey,
   currentMemberKey,
   currentStaffKey,
   keepsRecords,
@@ -28,6 +30,7 @@ import {
   type KeyInfo,
 } from '@/modules/keyring';
 import { memberOf, tenancyOf } from '@/modules/tenancy';
+import { coachingReaders } from '@/modules/trainers';
 
 /** What the keyring needs from the runtime it serves. */
 export interface KeyringHost {
@@ -46,15 +49,19 @@ export interface KeyringSettings {
 /** Box key pairs of this device's profiles, by user id. */
 const BOXES = 'keyring.boxes';
 
+const PROBLEMS = {
+  'not-staff': 'Only staff can open records',
+  'no-key-yet': 'This device has not received the key yet',
+  'not-reader': 'Only the trainer, their coaches and managers can open these records',
+} as const;
+
 export class KeyringError extends Error {
-  constructor(readonly code: 'not-staff' | 'no-key-yet') {
-    super(
-      code === 'not-staff'
-        ? 'Only staff can open records'
-        : 'This device has not received the key yet',
-    );
+  constructor(readonly code: keyof typeof PROBLEMS) {
+    super(PROBLEMS[code]);
   }
 }
+
+export type KeyRef = 'staff' | `member:${string}` | `coaching:${string}`;
 
 /**
  * This device's keys for private records. Box key pairs stay on the device (their private
@@ -102,7 +109,9 @@ export class Keyring implements PayloadVault {
           ? await this.staffKey(tenant, event.actor)
           : keyRef.startsWith('member:')
             ? await this.memberKey(tenant, event.actor, keyRef.slice('member:'.length))
-            : undefined;
+            : keyRef.startsWith('coaching:')
+              ? await this.coachingKey(tenant, event.actor, keyRef.slice('coaching:'.length))
+              : undefined;
       if (!key) throw new Error(`Unknown key reference: ${keyRef}`);
       return seal(event.payload, key);
     });
@@ -117,8 +126,8 @@ export class Keyring implements PayloadVault {
 
   /**
    * Duties of a profile on this device: publish its box; on staff devices, replace an
-   * exposed staff key and wrap keys for devices that lack them. Then opens records whose
-   * keys have arrived.
+   * exposed staff key and wrap keys for devices that lack them; pass on the coaching keys
+   * it holds. Then opens records whose keys have arrived.
    */
   keep(tenant: string, userId: string): Promise<void> {
     return this.exclusive(async () => {
@@ -132,16 +141,23 @@ export class Keyring implements PayloadVault {
           if (key && info) await this.wrapForBox(tenant, userId, info, key, box);
         }
       }
+      for (const { keyId, box } of coachingPlan(this.state, tenant, userId)) {
+        const key = await this.obtain(tenant, keyId);
+        const info = keyringOf(this.state, tenant).keys[keyId];
+        if (key && info) await this.wrapForBox(tenant, userId, info, key, box);
+      }
       if (await this.collect(tenant)) await this.host!.reopen();
     });
   }
 
   /** Whether this device can read records sealed for `keyRef` right now. */
-  async canRead(tenant: string, keyRef: 'staff' | `member:${string}`): Promise<boolean> {
+  async canRead(tenant: string, keyRef: KeyRef): Promise<boolean> {
     const info =
       keyRef === 'staff'
         ? currentStaffKey(this.state, tenant)
-        : currentMemberKey(this.state, tenant, keyRef.slice('member:'.length));
+        : keyRef.startsWith('coaching:')
+          ? currentCoachingKey(this.state, tenant, keyRef.slice('coaching:'.length))
+          : currentMemberKey(this.state, tenant, keyRef.slice('member:'.length));
     return !!info && !!(await this.obtain(tenant, info.keyId));
   }
 
@@ -275,6 +291,35 @@ export class Keyring implements PayloadVault {
     for (const box of boxesOf(keyringOf(this.state, tenant), member)) {
       await this.wrapForBox(tenant, actor, info, key, box);
     }
+    return key;
+  }
+
+  /**
+   * A trainer's coaching key. A reader whose device does not hold the current key makes a
+   * new one rather than wait: older records stay under the older keys, which the readers'
+   * devices pass on to each other.
+   */
+  private async coachingKey(tenant: string, actor: string, trainer: string): Promise<SymmetricKey> {
+    const readers = coachingReaders(this.state, tenant, trainer);
+    if (!readers.includes(actor)) throw new KeyringError('not-reader');
+    const current = currentCoachingKey(this.state, tenant, trainer);
+    const held = current && (await this.obtain(tenant, current.keyId));
+    if (held) return held;
+    await this.publishBox(tenant, actor);
+    const key = await generateSymmetricKey(crypto.randomUUID());
+    this.held.set(key.keyId, key);
+    const ring = keyringOf(this.state, tenant);
+    const mine = (await this.boxFor(actor)).publicKey;
+    const boxes = [mine, ...readers.flatMap((u) => boxesOf(ring, u)).filter((b) => b !== mine)];
+    const info: KeyInfo = {
+      keyId: key.keyId,
+      purpose: 'coaching',
+      member: trainer,
+      createdBy: actor,
+      shares: {},
+      escrows: {},
+    };
+    for (const box of boxes) await this.wrapForBox(tenant, actor, info, key, box);
     return key;
   }
 
