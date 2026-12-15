@@ -1,0 +1,326 @@
+import {
+  defineModule,
+  leaves,
+  Verbs,
+  type DomainEvent,
+  type RequirementExpr,
+  type StateView,
+} from '@/core';
+import { canAccess } from '../access';
+import { can } from '../tenancy';
+import {
+  canEditCourse,
+  canLearn,
+  catalogOf,
+  completedProgress,
+  courseOf,
+  createCatalogProjection,
+  exerciseOf,
+  lessonExercisesPassed,
+  lessonOf,
+  pathOf,
+  progressOf,
+  type CourseSettings,
+  type ExerciseContent,
+  type LessonContent,
+} from './state';
+import type { Block, ExerciseKind } from './types';
+
+// ---- validation -----------------------------------------------------------------
+
+const text = (v: unknown, field: string, max: number, required = true): string[] => {
+  if (v === undefined && !required) return [];
+  if (typeof v !== 'string' || (required && !v.trim())) return [`${field} is required`];
+  return v.length > max ? [`${field} must be at most ${max} characters`] : [];
+};
+
+const infoErrors = (p: unknown) => {
+  const v = p as { title?: unknown; summary?: unknown };
+  return [...text(v.title, 'title', 120), ...text(v.summary, 'summary', 1000, false)];
+};
+
+const classificationErrors = (p: unknown) => {
+  const c = (p as { classification?: unknown }).classification;
+  return c === 'internal' || c === 'external'
+    ? []
+    : ['classification must be internal or external'];
+};
+
+function requiresErrors(r: unknown): string[] {
+  if (r === undefined || r === null) return [];
+  if (typeof r !== 'object') return ['requires must be an expression'];
+  const ok = leaves(r as RequirementExpr).every(
+    (l) =>
+      typeof l?.kind === 'string' &&
+      typeof l?.ref === 'string' &&
+      (l.min === undefined || typeof l.min === 'number'),
+  );
+  return ok ? [] : ['requires has invalid requirements'];
+}
+
+function blocksErrors(blocks: unknown): string[] {
+  if (!Array.isArray(blocks)) return ['blocks must be a list'];
+  if (blocks.length > 100) return ['a lesson has at most 100 blocks'];
+  return (blocks as Partial<Block>[]).flatMap((b, i) => {
+    if (typeof b?.id !== 'string') return [`block ${i + 1} needs an id`];
+    if (b.type === 'text') return text(b.markdown, `block ${i + 1} text`, 20000);
+    if (b.type === 'video') {
+      return typeof b.url === 'string' && /^https:\/\/\S{1,500}$/.test(b.url)
+        ? []
+        : [`block ${i + 1} video must be an https URL`];
+    }
+    return [`block ${i + 1} has an unknown type`];
+  });
+}
+
+// ---- authorization helpers --------------------------------------------------------
+
+const tenantOf = (e: DomainEvent) => e.context.tenant;
+const editsCourse = (e: DomainEvent, state: StateView, courseId = e.object.id) =>
+  canEditCourse(state, tenantOf(e), e.actor, courseId);
+const editsLesson = (e: DomainEvent, state: StateView) => {
+  const l = lessonOf(state, tenantOf(e), e.object.id);
+  return !!l && editsCourse(e, state, l.course);
+};
+const editsExercise = (e: DomainEvent, state: StateView) => {
+  const x = exerciseOf(state, tenantOf(e), e.object.id);
+  const l = x && lessonOf(state, tenantOf(e), x.lesson);
+  return !!l && editsCourse(e, state, l.course);
+};
+const editsPath = (e: DomainEvent, state: StateView) =>
+  !!pathOf(state, tenantOf(e), e.object.id) &&
+  canAccess(state, tenantOf(e), e.actor, { kind: 'path', id: e.object.id }, 'edit');
+const coursesExist = (e: DomainEvent, state: StateView) =>
+  (e.payload as { courses: string[] }).courses.every((c) => courseOf(state, tenantOf(e), c));
+const unused = (e: DomainEvent, state: StateView) => {
+  const s = catalogOf(state);
+  const id = e.object.id;
+  return !s.courses[id] && !s.lessons[id] && !s.exercises[id] && !s.paths[id];
+};
+const onlyRules = () => false;
+
+const ctx = '{{event.context.tenant}}';
+
+export function createCatalogModule(kinds: Record<string, ExerciseKind>) {
+  const exerciseErrors = (p: unknown): string[] => {
+    const v = p as Partial<ExerciseContent>;
+    const kind = typeof v.kind === 'string' ? kinds[v.kind] : undefined;
+    if (!kind) return [`unknown exercise kind: ${String(v.kind)}`];
+    return [...text(v.title, 'title', 120), ...kind.validate(v.spec)];
+  };
+
+  return defineModule({
+    id: 'catalog',
+    eventTypes: {
+      // ---- authoring: courses ----
+      'catalog.course.created': {
+        verb: Verbs.created,
+        validate: (p) => [...infoErrors(p), ...classificationErrors(p)],
+        authorize: (e, state) =>
+          unused(e, state) && can(state, tenantOf(e), e.actor, 'content.author'),
+      },
+      'catalog.course.updated': {
+        verb: Verbs.updated,
+        validate: (p) => [...infoErrors(p), ...requiresErrors((p as CourseSettings).requires)],
+        authorize: (e, state) => editsCourse(e, state),
+      },
+      'catalog.course.published': {
+        verb: Verbs.updated,
+        authorize: (e, state) => editsCourse(e, state),
+      },
+      'catalog.course.unpublished': {
+        verb: Verbs.updated,
+        authorize: (e, state) => editsCourse(e, state),
+      },
+      'catalog.course.archived': {
+        verb: Verbs.deleted,
+        authorize: (e, state) => editsCourse(e, state),
+      },
+      'catalog.course.lessonsReordered': {
+        verb: Verbs.updated,
+        validate: (p) =>
+          Array.isArray((p as { lessons?: unknown }).lessons) ? [] : ['lessons must be a list'],
+        authorize: (e, state) => {
+          const c = courseOf(state, tenantOf(e), e.object.id);
+          const next = (e.payload as { lessons: string[] }).lessons;
+          const same =
+            !!c && next.length === c.lessons.length && c.lessons.every((l) => next.includes(l));
+          return same && editsCourse(e, state);
+        },
+      },
+
+      // ---- authoring: lessons and exercises ----
+      'catalog.lesson.created': {
+        verb: Verbs.created,
+        validate: (p) => [
+          ...text((p as { title?: unknown }).title, 'title', 120),
+          ...text((p as { course?: unknown }).course, 'course', 200),
+        ],
+        authorize: (e, state) =>
+          unused(e, state) && editsCourse(e, state, (e.payload as { course: string }).course),
+      },
+      'catalog.lesson.updated': {
+        verb: Verbs.updated,
+        validate: (p) => {
+          const v = p as Partial<LessonContent>;
+          return [
+            ...text(v.title, 'title', 120),
+            ...blocksErrors(v.blocks),
+            ...requiresErrors(v.requires),
+          ];
+        },
+        authorize: editsLesson,
+      },
+      'catalog.lesson.removed': { verb: Verbs.deleted, authorize: editsLesson },
+      'catalog.exercise.created': {
+        verb: Verbs.created,
+        validate: (p) => [
+          ...exerciseErrors(p),
+          ...text((p as { lesson?: unknown }).lesson, 'lesson', 200),
+        ],
+        authorize: (e, state) => {
+          const l = lessonOf(state, tenantOf(e), (e.payload as { lesson: string }).lesson);
+          return unused(e, state) && !!l && editsCourse(e, state, l.course);
+        },
+      },
+      'catalog.exercise.updated': {
+        verb: Verbs.updated,
+        validate: exerciseErrors,
+        authorize: (e, state) =>
+          editsExercise(e, state) &&
+          exerciseOf(state, tenantOf(e), e.object.id)?.kind === (e.payload as ExerciseContent).kind,
+      },
+      'catalog.exercise.removed': { verb: Verbs.deleted, authorize: editsExercise },
+
+      // ---- authoring: learning paths ----
+      'catalog.path.created': {
+        verb: Verbs.created,
+        validate: (p) => [
+          ...infoErrors(p),
+          ...classificationErrors(p),
+          ...(Array.isArray((p as { courses?: unknown }).courses)
+            ? []
+            : ['courses must be a list']),
+        ],
+        authorize: (e, state) =>
+          unused(e, state) &&
+          can(state, tenantOf(e), e.actor, 'content.author') &&
+          coursesExist(e, state),
+      },
+      'catalog.path.updated': {
+        verb: Verbs.updated,
+        validate: (p) => [
+          ...infoErrors(p),
+          ...(Array.isArray((p as { courses?: unknown }).courses)
+            ? []
+            : ['courses must be a list']),
+        ],
+        authorize: (e, state) => editsPath(e, state) && coursesExist(e, state),
+      },
+      'catalog.path.published': { verb: Verbs.updated, authorize: editsPath },
+      'catalog.path.unpublished': { verb: Verbs.updated, authorize: editsPath },
+      'catalog.path.archived': { verb: Verbs.deleted, authorize: editsPath },
+
+      // ---- learning ----
+      'catalog.exercise.attempted': {
+        verb: Verbs.answered,
+        authorize: (e, state) => {
+          const x = exerciseOf(state, tenantOf(e), e.object.id);
+          return !!x && canLearn(state, tenantOf(e), e.actor, x.lesson);
+        },
+      },
+      'catalog.lesson.completed': {
+        verb: Verbs.completed,
+        authorize: (e, state) => {
+          const t = tenantOf(e);
+          const l = lessonOf(state, t, e.object.id);
+          return (
+            !!l &&
+            (e.payload as { course?: string }).course === l.course &&
+            !progressOf(state, t, e.actor).lessons[l.id] &&
+            canLearn(state, t, e.actor, l.id) &&
+            lessonExercisesPassed(state, t, e.actor, l.id)
+          );
+        },
+      },
+      // Derived only: produced by the rules below, never authored.
+      'catalog.exercise.passed': { verb: Verbs.passed, authorize: onlyRules },
+      'catalog.course.completed': { verb: Verbs.completed, authorize: onlyRules },
+    },
+    projections: [createCatalogProjection(kinds)],
+    queries: {
+      'catalog.attemptPassed': (state, args) =>
+        catalogOf(state).grades[String(args.attempt)]?.success ?? false,
+      'catalog.courseDone': (state, args) => {
+        const tenant = String(args.tenant);
+        const c = courseOf(state, tenant, String(args.course));
+        const p = progressOf(state, tenant, String(args.user));
+        return !!c && c.lessons.length > 0 && c.lessons.every((l) => p.lessons[l]);
+      },
+      'catalog.lessonsCompleted': (state, args) =>
+        Object.keys(progressOf(state, String(args.tenant), String(args.user)).lessons).length,
+      'catalog.coursesCompleted': (state, args) =>
+        Object.keys(progressOf(state, String(args.tenant), String(args.user)).courses).length,
+    },
+    progress: {
+      completed: (state, subject, req) =>
+        completedProgress(state, subject.tenant, subject.user, req.ref),
+    },
+    rules: [
+      {
+        id: 'catalog.register-course-access',
+        description: 'A new course is registered for access control, owned by its author.',
+        when: { type: 'catalog.course.created' },
+        then: [
+          {
+            type: 'access.resource.registered',
+            object: { kind: 'course', id: '{{event.object.id}}' },
+            payload: { classification: '{{event.payload.classification}}' },
+          },
+        ],
+      },
+      {
+        id: 'catalog.register-path-access',
+        description: 'A new learning path is registered for access control, owned by its author.',
+        when: { type: 'catalog.path.created' },
+        then: [
+          {
+            type: 'access.resource.registered',
+            object: { kind: 'path', id: '{{event.object.id}}' },
+            payload: { classification: '{{event.payload.classification}}' },
+          },
+        ],
+      },
+      {
+        id: 'catalog.exercise-passed',
+        description: 'A successful attempt passes the exercise (once per learner).',
+        when: { type: 'catalog.exercise.attempted' },
+        if: { query: 'catalog.attemptPassed', args: { attempt: '{{event.id}}' }, eq: true },
+        onceKey: `{{event.actor}}|${ctx}|{{event.object.id}}`,
+        then: [
+          {
+            type: 'catalog.exercise.passed',
+            object: { kind: 'exercise', id: '{{event.object.id}}' },
+          },
+        ],
+      },
+      {
+        id: 'catalog.course-completed',
+        description: 'Completing the last lesson of a course completes the course.',
+        when: { type: 'catalog.lesson.completed' },
+        if: {
+          query: 'catalog.courseDone',
+          args: { tenant: ctx, user: '{{event.actor}}', course: '{{event.payload.course}}' },
+          eq: true,
+        },
+        onceKey: `{{event.actor}}|${ctx}|{{event.payload.course}}`,
+        then: [
+          {
+            type: 'catalog.course.completed',
+            object: { kind: 'course', id: '{{event.payload.course}}' },
+          },
+        ],
+      },
+    ],
+  });
+}

@@ -1,0 +1,411 @@
+import {
+  defineProjection,
+  meets,
+  type DomainEvent,
+  type RequirementExpr,
+  type StateView,
+} from '@/core';
+import { canAccess } from '../access';
+import type {
+  Block,
+  CatalogState,
+  Course,
+  Exercise,
+  ExerciseKind,
+  Grade,
+  LearningPath,
+  Lesson,
+  Progress,
+} from './types';
+
+export const CATALOG = 'catalog';
+export const catalogOf = (state: StateView) => state.get<CatalogState>(CATALOG);
+export const progressKey = (tenant: string, user: string) => `${tenant}|${user}`;
+const EMPTY: Progress = { lessons: {}, courses: {}, exercises: {} };
+
+export function progressOf(state: StateView, tenant: string, user: string): Progress {
+  return catalogOf(state).progress[progressKey(tenant, user)] ?? EMPTY;
+}
+
+// ---- payloads ---------------------------------------------------------------
+
+export interface CourseInfo {
+  title: string;
+  summary: string;
+}
+export interface CourseSettings extends CourseInfo {
+  sequential?: boolean;
+  requires?: RequirementExpr | null;
+}
+export interface LessonContent {
+  title: string;
+  blocks: Block[];
+  requires?: RequirementExpr | null;
+}
+export interface ExerciseContent {
+  title: string;
+  kind: string;
+  spec: unknown;
+}
+
+// ---- projection -------------------------------------------------------------
+
+type Entities = 'courses' | 'lessons' | 'exercises' | 'paths';
+
+function patch<K extends Entities>(
+  s: CatalogState,
+  kind: K,
+  id: string,
+  f: (x: CatalogState[K][string]) => CatalogState[K][string],
+): CatalogState {
+  const current = s[kind][id];
+  return current
+    ? { ...s, [kind]: { ...s[kind], [id]: f(current as CatalogState[K][string]) } }
+    : s;
+}
+
+const withRequires = <T extends { requires?: RequirementExpr }>(
+  x: T,
+  r: RequirementExpr | null | undefined,
+): T => {
+  if (r === undefined) return x;
+  const { requires: _old, ...rest } = x;
+  return (r === null ? rest : { ...rest, requires: r }) as T;
+};
+
+function updateProgress(
+  s: CatalogState,
+  e: DomainEvent,
+  f: (p: Progress) => Progress,
+): CatalogState {
+  const key = progressKey(e.context.tenant, e.actor);
+  return { ...s, progress: { ...s.progress, [key]: f(s.progress[key] ?? EMPTY) } };
+}
+
+export function createCatalogProjection(kinds: Record<string, ExerciseKind>) {
+  return defineProjection<CatalogState>({
+    name: CATALOG,
+    initial: () => ({
+      courses: {},
+      lessons: {},
+      exercises: {},
+      paths: {},
+      progress: {},
+      grades: {},
+    }),
+    apply: (s, e) => {
+      const id = e.object.id;
+      const tenant = e.context.tenant;
+      switch (e.type) {
+        case 'catalog.course.created': {
+          const p = e.payload as CourseInfo;
+          const course: Course = {
+            id,
+            tenant,
+            title: p.title.trim(),
+            summary: p.summary?.trim() ?? '',
+            owner: e.actor,
+            published: false,
+            archived: false,
+            lessons: [],
+            sequential: false,
+            updatedAt: e.time,
+          };
+          return { ...s, courses: { ...s.courses, [id]: course } };
+        }
+        case 'catalog.course.updated': {
+          const p = e.payload as CourseSettings;
+          return patch(s, 'courses', id, (c) =>
+            withRequires(
+              {
+                ...c,
+                title: p.title.trim(),
+                summary: p.summary?.trim() ?? c.summary,
+                sequential: p.sequential ?? c.sequential,
+                updatedAt: e.time,
+              },
+              p.requires,
+            ),
+          );
+        }
+        case 'catalog.course.published':
+          return patch(s, 'courses', id, (c) => ({ ...c, published: true }));
+        case 'catalog.course.unpublished':
+          return patch(s, 'courses', id, (c) => ({ ...c, published: false }));
+        case 'catalog.course.archived':
+          return patch(s, 'courses', id, (c) => ({ ...c, archived: true, published: false }));
+        case 'catalog.course.lessonsReordered':
+          return patch(s, 'courses', id, (c) => ({
+            ...c,
+            lessons: (e.payload as { lessons: string[] }).lessons,
+          }));
+
+        case 'catalog.lesson.created': {
+          const p = e.payload as { course: string; title: string };
+          const lesson: Lesson = {
+            id,
+            tenant,
+            course: p.course,
+            title: p.title.trim(),
+            blocks: [],
+            exercises: [],
+          };
+          const next = { ...s, lessons: { ...s.lessons, [id]: lesson } };
+          return patch(next, 'courses', p.course, (c) => ({ ...c, lessons: [...c.lessons, id] }));
+        }
+        case 'catalog.lesson.updated': {
+          const p = e.payload as LessonContent;
+          return patch(s, 'lessons', id, (l) =>
+            withRequires({ ...l, title: p.title.trim(), blocks: p.blocks }, p.requires),
+          );
+        }
+        case 'catalog.lesson.removed': {
+          const lesson = s.lessons[id];
+          if (!lesson) return s;
+          const { [id]: _gone, ...lessons } = s.lessons;
+          return patch({ ...s, lessons }, 'courses', lesson.course, (c) => ({
+            ...c,
+            lessons: c.lessons.filter((l) => l !== id),
+          }));
+        }
+
+        case 'catalog.exercise.created': {
+          const p = e.payload as ExerciseContent & { lesson: string };
+          const exercise: Exercise = {
+            id,
+            tenant,
+            lesson: p.lesson,
+            title: p.title.trim(),
+            kind: p.kind,
+            spec: p.spec,
+          };
+          const next = { ...s, exercises: { ...s.exercises, [id]: exercise } };
+          return patch(next, 'lessons', p.lesson, (l) => ({
+            ...l,
+            exercises: [...l.exercises, id],
+          }));
+        }
+        case 'catalog.exercise.updated': {
+          const p = e.payload as Omit<ExerciseContent, 'kind'>;
+          return patch(s, 'exercises', id, (x) => ({ ...x, title: p.title.trim(), spec: p.spec }));
+        }
+        case 'catalog.exercise.removed': {
+          const exercise = s.exercises[id];
+          if (!exercise) return s;
+          const { [id]: _gone, ...exercises } = s.exercises;
+          return patch({ ...s, exercises }, 'lessons', exercise.lesson, (l) => ({
+            ...l,
+            exercises: l.exercises.filter((x) => x !== id),
+          }));
+        }
+
+        case 'catalog.path.created': {
+          const p = e.payload as CourseInfo & { courses: string[] };
+          const path: LearningPath = {
+            id,
+            tenant,
+            title: p.title.trim(),
+            summary: p.summary?.trim() ?? '',
+            owner: e.actor,
+            courses: p.courses,
+            published: false,
+            archived: false,
+          };
+          return { ...s, paths: { ...s.paths, [id]: path } };
+        }
+        case 'catalog.path.updated': {
+          const p = e.payload as CourseInfo & { courses: string[] };
+          return patch(s, 'paths', id, (x) => ({
+            ...x,
+            title: p.title.trim(),
+            summary: p.summary?.trim() ?? x.summary,
+            courses: p.courses,
+          }));
+        }
+        case 'catalog.path.published':
+          return patch(s, 'paths', id, (x) => ({ ...x, published: true }));
+        case 'catalog.path.unpublished':
+          return patch(s, 'paths', id, (x) => ({ ...x, published: false }));
+        case 'catalog.path.archived':
+          return patch(s, 'paths', id, (x) => ({ ...x, archived: true, published: false }));
+
+        // ---- learners ----
+        case 'catalog.exercise.attempted': {
+          const exercise = s.exercises[id];
+          const kind = exercise && kinds[exercise.kind];
+          const grade: Grade = kind
+            ? kind.grade(exercise.spec, e.payload)
+            : { score: 0, success: false };
+          const next = { ...s, grades: { ...s.grades, [e.id]: grade } };
+          return updateProgress(next, e, (p) => {
+            const before = p.exercises[id] ?? { attempts: 0, best: 0, passed: false };
+            return {
+              ...p,
+              exercises: {
+                ...p.exercises,
+                [id]: {
+                  attempts: before.attempts + 1,
+                  best: Math.max(before.best, grade.score),
+                  passed: before.passed || grade.success,
+                },
+              },
+            };
+          });
+        }
+        case 'catalog.lesson.completed':
+          return updateProgress(s, e, (p) => ({ ...p, lessons: { ...p.lessons, [id]: e.time } }));
+        case 'catalog.course.completed':
+          return updateProgress(s, e, (p) => ({ ...p, courses: { ...p.courses, [id]: e.time } }));
+        default:
+          return s;
+      }
+    },
+  });
+}
+
+// ---- selectors used by authorization, rules and the UI ---------------------
+
+export function courseOf(state: StateView, tenant: string, id: string): Course | undefined {
+  const c = catalogOf(state).courses[id];
+  return c && c.tenant === tenant ? c : undefined;
+}
+export function lessonOf(state: StateView, tenant: string, id: string): Lesson | undefined {
+  const l = catalogOf(state).lessons[id];
+  return l && l.tenant === tenant ? l : undefined;
+}
+export function exerciseOf(state: StateView, tenant: string, id: string): Exercise | undefined {
+  const x = catalogOf(state).exercises[id];
+  return x && x.tenant === tenant ? x : undefined;
+}
+export function pathOf(state: StateView, tenant: string, id: string): LearningPath | undefined {
+  const p = catalogOf(state).paths[id];
+  return p && p.tenant === tenant ? p : undefined;
+}
+
+const courseRef = (id: string) => ({ kind: 'course', id });
+
+export function canEditCourse(
+  state: StateView,
+  tenant: string,
+  user: string,
+  courseId: string,
+): boolean {
+  const c = courseOf(state, tenant, courseId);
+  return !!c && !c.archived && canAccess(state, tenant, user, courseRef(courseId), 'edit');
+}
+
+/** Visible to a learner: published and shared with them, or editable by them (preview). */
+export function canSeeCourse(
+  state: StateView,
+  tenant: string,
+  user: string,
+  courseId: string,
+): boolean {
+  const c = courseOf(state, tenant, courseId);
+  if (!c || c.archived) return false;
+  if (canAccess(state, tenant, user, courseRef(courseId), 'edit')) return true;
+  return c.published && canAccess(state, tenant, user, courseRef(courseId), 'view');
+}
+
+export function canSeePath(
+  state: StateView,
+  tenant: string,
+  user: string,
+  pathId: string,
+): boolean {
+  const p = pathOf(state, tenant, pathId);
+  if (!p || p.archived) return false;
+  const ref = { kind: 'path', id: pathId };
+  if (canAccess(state, tenant, user, ref, 'edit')) return true;
+  return p.published && canAccess(state, tenant, user, ref, 'view');
+}
+
+export interface LockStatus {
+  unlocked: boolean;
+  missing: { kind: string; ref: string; min?: number }[];
+}
+
+export function courseStatus(
+  state: StateView,
+  tenant: string,
+  user: string,
+  courseId: string,
+): LockStatus {
+  const c = courseOf(state, tenant, courseId);
+  if (!c) return { unlocked: false, missing: [] };
+  const { ok, missing } = meets(state, c.requires, { tenant, user });
+  return { unlocked: ok, missing };
+}
+
+export function lessonStatus(
+  state: StateView,
+  tenant: string,
+  user: string,
+  lessonId: string,
+): LockStatus {
+  const l = lessonOf(state, tenant, lessonId);
+  const c = l && courseOf(state, tenant, l.course);
+  if (!l || !c) return { unlocked: false, missing: [] };
+  const course = courseStatus(state, tenant, user, c.id);
+  if (!course.unlocked) return course;
+  const index = c.lessons.indexOf(l.id);
+  const previous = c.sequential && index > 0 ? c.lessons[index - 1] : undefined;
+  const requires: RequirementExpr | undefined =
+    previous && l.requires
+      ? { all: [{ kind: 'completed', ref: previous }, l.requires] }
+      : previous
+        ? { kind: 'completed', ref: previous }
+        : l.requires;
+  const { ok, missing } = meets(state, requires, { tenant, user });
+  return { unlocked: ok, missing };
+}
+
+/** May this user record learning activity in this lesson right now? */
+export function canLearn(
+  state: StateView,
+  tenant: string,
+  user: string,
+  lessonId: string,
+): boolean {
+  const l = lessonOf(state, tenant, lessonId);
+  return (
+    !!l &&
+    canSeeCourse(state, tenant, user, l.course) &&
+    lessonStatus(state, tenant, user, lessonId).unlocked
+  );
+}
+
+export function lessonExercisesPassed(
+  state: StateView,
+  tenant: string,
+  user: string,
+  lessonId: string,
+): boolean {
+  const l = lessonOf(state, tenant, lessonId);
+  const p = progressOf(state, tenant, user);
+  return !!l && l.exercises.every((x) => p.exercises[x]?.passed);
+}
+
+export function courseProgress(state: StateView, tenant: string, user: string, courseId: string) {
+  const c = courseOf(state, tenant, courseId);
+  const p = progressOf(state, tenant, user);
+  const done = c ? c.lessons.filter((l) => p.lessons[l]).length : 0;
+  const total = c?.lessons.length ?? 0;
+  return { done, total, completed: !!(c && p.courses[c.id]) };
+}
+
+/** "completed" requirement kind: course, lesson, exercise or path. */
+export function completedProgress(
+  state: StateView,
+  tenant: string,
+  user: string,
+  ref: string,
+): boolean {
+  const s = catalogOf(state);
+  const p = progressOf(state, tenant, user);
+  if (s.courses[ref]) return !!p.courses[ref];
+  if (s.lessons[ref]) return !!p.lessons[ref];
+  if (s.exercises[ref]) return !!p.exercises[ref]?.passed;
+  const path = s.paths[ref];
+  return !!path && path.courses.length > 0 && path.courses.every((c) => p.courses[c]);
+}
