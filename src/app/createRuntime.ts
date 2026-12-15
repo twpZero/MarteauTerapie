@@ -14,6 +14,7 @@ import { gamificationModule } from '@/modules/gamification';
 import { labExercise, rangeModule } from '@/modules/range';
 import { statsModule } from '@/modules/stats';
 import { tenancyModule } from '@/modules/tenancy';
+import { timekeepingModule } from '@/modules/timekeeping';
 import { trainersModule } from '@/modules/trainers';
 
 /** The one place where modules are registered. New features are added here. */
@@ -33,6 +34,7 @@ export const modules = [
   classroomModule,
   statsModule,
   trainersModule,
+  timekeepingModule,
   navigationModule,
 ];
 

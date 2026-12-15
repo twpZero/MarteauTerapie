@@ -1,0 +1,333 @@
+import { generateSymmetricKey, open, seal, type EventDraft, type PayloadVault } from '@/core';
+import { accessDrafts, accessModule } from '../access';
+import { catalogDrafts as c, catalogModule } from '../catalog';
+import { classroomDrafts as cl, classroomModule, type SessionInput } from '../classroom';
+import { DEFAULT_SETTINGS, gameDrafts, gamificationModule } from '../gamification';
+import { groupDrafts, groupsModule } from '../groups';
+import { acme } from '../testing/org';
+import {
+  attendedMinutes,
+  certificateErrors,
+  certificatesOf,
+  learnerTime,
+  modalityOf,
+  providerErrors,
+  providerReady,
+  timeErrors,
+  timekeepingDrafts as d,
+  timekeepingModule,
+  timekeepingOf,
+  timeRecordsOf,
+  type TimePayload,
+} from '.';
+
+async function vault(): Promise<PayloadVault & { refs: string[] }> {
+  const key = await generateSymmetricKey('k');
+  const refs: string[] = [];
+  return {
+    refs,
+    seal: async (event, ref) => {
+      refs.push(ref);
+      return seal(event.payload, key);
+    },
+    open: async (_tenant, sealed) => open(sealed, key),
+  };
+}
+
+const at = (day: string, time: string) => `2026-01-${day}T${time}:00.000Z`;
+
+const lesson = (day: string, from: string, to: string, active: number): TimePayload => ({
+  activity: 'lesson',
+  course: 'web-101',
+  lesson: 'l1',
+  start: at(day, from),
+  end: at(day, to),
+  active,
+});
+
+const lecture = (id: string, meeting: SessionInput['meeting']): SessionInput => ({
+  title: `Lecture ${id}`,
+  course: 'web-101',
+  groups: ['blue'],
+  start: at('06', '09:00'),
+  end: at('06', '11:00'),
+  meeting,
+});
+
+/**
+ * Tom teaches "web-101" to the blue group (Sara, Sam). Lesson 1 takes 30 minutes; lesson 2
+ * has no standard duration. The clock of the harness is moved to 2026-01-08.
+ */
+async function setup() {
+  const h = await acme([
+    groupsModule,
+    accessModule,
+    catalogModule,
+    classroomModule,
+    gamificationModule,
+    timekeepingModule,
+  ]);
+  const v = await vault();
+  h.runtime.useVault(v);
+  const run = (draft: EventDraft) => h.runtime.dispatch(draft);
+  await run(groupDrafts.create('tom', 'acme', 'blue', 'Blue team'));
+  await run(groupDrafts.addMember('tom', 'acme', 'blue', 'sara'));
+  await run(groupDrafts.addMember('tom', 'acme', 'blue', 'sam'));
+  await run(
+    c.createCourse('tom', 'acme', 'web-101', { title: 'Web basics', classification: 'internal' }),
+  );
+  await run(c.createLesson('tom', 'acme', 'web-101', 'l1', 'HTTP'));
+  await run(c.updateLesson('tom', 'acme', 'l1', { title: 'HTTP', blocks: [], minutes: 30 }));
+  await run(c.createLesson('tom', 'acme', 'web-101', 'l2', 'Recon'));
+  await run(c.publishCourse('tom', 'acme', 'web-101'));
+  await run(
+    accessDrafts.grant(
+      'tom',
+      'acme',
+      { kind: 'course', id: 'web-101' },
+      { to: { kind: 'group', id: 'blue' }, permission: 'view' },
+    ),
+  );
+  h.advance(Date.parse('2026-01-08T00:00:00.000Z') - Date.parse('2026-01-01T00:00:00.000Z'));
+  const s = () => h.runtime.state;
+  return { ...h, run, s, vault: v };
+}
+
+describe('timekeeping: records', () => {
+  it('keeps the time a learner measured, sealed for their key', async () => {
+    const h = await setup();
+    await h.run(d.record('sara', 'acme', lesson('05', '09:00', '09:30', 1500)));
+    expect(h.vault.refs).toEqual(['member:sara']);
+    expect(timeRecordsOf(h.s(), 'acme', 'sara')).toMatchObject([{ active: 1500, lesson: 'l1' }]);
+  });
+
+  it('lets nobody record time for someone else, nor an outsider record any', async () => {
+    const h = await setup();
+    const forged = { ...d.record('sam', 'acme', lesson('05', '09:00', '09:30', 60)) };
+    forged.object = { kind: 'learner', id: 'sara' };
+    await expect(h.run(forged)).rejects.toThrow();
+    await expect(
+      h.run(d.record('eve', 'acme', lesson('05', '09:00', '09:30', 60))),
+    ).rejects.toThrow();
+  });
+
+  it('ignores records from a clock running ahead', async () => {
+    const h = await setup();
+    await h.run(d.record('sara', 'acme', lesson('09', '09:00', '09:30', 600)));
+    expect(timeRecordsOf(h.s(), 'acme', 'sara')).toEqual([]);
+  });
+
+  it('refuses malformed records', () => {
+    const ok = lesson('05', '09:00', '09:30', 1500);
+    expect(timeErrors(ok)).toEqual([]);
+    expect(timeErrors({ ...ok, active: 1900 })).toContain('active is longer than the span');
+    expect(timeErrors({ ...ok, active: 0 })).toContain('active');
+    expect(timeErrors({ ...ok, start: 'yesterday' })).toContain('start');
+    expect(timeErrors({ ...ok, activity: 'nap' })).toContain('activity');
+    expect(timeErrors({ ...ok, lesson: undefined })).toContain(
+      'a lesson or lab needs its course and lesson',
+    );
+    expect(timeErrors({ ...ok, activity: 'lab' })).toContain('a lab needs its exercise');
+    expect(timeErrors({ ...ok, course: 'a b' })).toContain('course');
+    expect(timeErrors({ ...ok, end: at('07', '09:30'), active: 600 })).toContain('span');
+    expect(timeErrors(null)).toContain('activity');
+    expect(timeErrors({ activity: 'range', start: ok.start, end: ok.end, active: 60 })).toEqual([]);
+  });
+});
+
+describe('timekeeping: hours', () => {
+  it('counts standard time for completed lessons, measured time otherwise, and live hours', async () => {
+    const h = await setup();
+    await h.run(d.record('sara', 'acme', lesson('05', '09:00', '09:25', 1200)));
+    await h.run(
+      d.record('sara', 'acme', {
+        ...lesson('05', '10:00', '10:15', 420),
+        lesson: 'l2',
+      }),
+    );
+    await h.run(
+      d.record('sara', 'acme', {
+        ...lesson('05', '10:15', '10:20', 300),
+        activity: 'lab',
+        lesson: 'l2',
+        exercise: 'x-lab',
+      }),
+    );
+    await h.run(
+      d.record('sara', 'acme', {
+        activity: 'range',
+        start: at('07', '18:00'),
+        end: at('07', '18:10'),
+        active: 600,
+      }),
+    );
+    await h.run(c.completeLesson('sara', 'acme', 'web-101', 'l1'));
+    await h.run(c.completeLesson('sara', 'acme', 'web-101', 'l2'));
+    // Two hours in a room: arrived 15 minutes late and left 15 minutes early.
+    await h.run(cl.schedule('tom', 'acme', 'room', lecture('room', { kind: 'none' })));
+    await h.run(
+      cl.mark('tom', 'acme', 'room', {
+        learner: 'sara',
+        status: 'late',
+        minutesLate: 15,
+        minutesLeftEarly: 15,
+      }),
+    );
+    // An online lecture she missed, and a cancelled one.
+    await h.run(cl.schedule('tom', 'acme', 'web', lecture('web', { kind: 'room', room: 'r1' })));
+    await h.run(cl.mark('tom', 'acme', 'web', { learner: 'sara', status: 'absent' }));
+    await h.run(cl.schedule('tom', 'acme', 'off', lecture('off', { kind: 'none' })));
+    await h.run(cl.mark('tom', 'acme', 'off', { learner: 'sara', status: 'present' }));
+    await h.run(cl.cancel('tom', 'acme', 'off', 'Snow'));
+
+    const time = learnerTime(h.s(), 'acme', 'sara');
+    expect(time.active).toEqual({ lesson: 1620, lab: 300, range: 600 });
+    expect(time.live).toBe(90);
+    expect(time.days).toEqual(['2026-01-05', '2026-01-06', '2026-01-07', '2026-01-08']);
+    const [course] = time.courses;
+    expect(course).toMatchObject({
+      course: 'web-101',
+      title: 'Web basics',
+      active: 1920,
+      lab: 300,
+      standard: 30,
+      measured: 12,
+      live: 90,
+      realised: 132,
+      untimed: 1,
+      first: '2026-01-05',
+      last: '2026-01-08',
+    });
+    expect(course!.lessons.map((l) => [l.lesson, l.standard, l.credited])).toEqual([
+      ['l1', 30, 30],
+      ['l2', undefined, 12],
+    ]);
+    expect(course!.sessions.map((a) => [a.session.id, a.minutes])).toEqual([
+      ['room', 90],
+      ['web', 0],
+    ]);
+    expect(time.realised).toBe(132);
+    expect(modalityOf(course!)).toBe('mixed');
+
+    // Over a period that holds only the lecture
+    const sixth = learnerTime(h.s(), 'acme', 'sara', { from: '2026-01-06', to: '2026-01-06' });
+    expect(sixth.active).toEqual({ lesson: 0, lab: 0, range: 0 });
+    expect(sixth.courses[0]).toMatchObject({ standard: 0, live: 90, realised: 90 });
+    expect(modalityOf(sixth.courses[0]!)).toBe('inPerson');
+
+    // Nothing for Sam
+    expect(learnerTime(h.s(), 'acme', 'sam')).toMatchObject({ realised: 0, courses: [] });
+  });
+
+  it('uses the organisation time zone for days', async () => {
+    const h = await setup();
+    await h.run(
+      gameDrafts.saveSettings('olga', 'acme', {
+        ...DEFAULT_SETTINGS,
+        timezone: 'Pacific/Auckland',
+      }),
+    );
+    await h.run(d.record('sara', 'acme', lesson('05', '22:00', '22:30', 1200)));
+    expect(learnerTime(h.s(), 'acme', 'sara').days).toEqual(['2026-01-06']);
+  });
+
+  it('counts the minutes a learner attended a session', () => {
+    const session = {
+      ...lecture('x', { kind: 'none' }),
+      id: 'x',
+      tenant: 'acme',
+      teachers: [],
+      createdBy: 'tom',
+      cancelled: false,
+    };
+    const rec = (status: 'present' | 'excused', more = {}) => ({
+      status,
+      by: 'tom',
+      at: '',
+      ...more,
+    });
+    expect(attendedMinutes(session, rec('present'))).toBe(120);
+    expect(attendedMinutes(session, rec('present', { minutesLeftEarly: 200 }))).toBe(0);
+    expect(attendedMinutes(session, rec('excused'))).toBe(0);
+    expect(attendedMinutes(session)).toBe(0);
+  });
+
+  it('reads the standard duration of a lesson, and refuses odd ones', async () => {
+    const h = await setup();
+    await expect(
+      h.run(c.updateLesson('tom', 'acme', 'l2', { title: 'Recon', blocks: [], minutes: 0 })),
+    ).rejects.toThrow('minutes');
+    await h.run(c.updateLesson('tom', 'acme', 'l1', { title: 'HTTP', blocks: [] }));
+    await h.run(c.completeLesson('sara', 'acme', 'web-101', 'l1'));
+    expect(learnerTime(h.s(), 'acme', 'sara').courses[0]).toMatchObject({
+      standard: 0,
+      untimed: 1,
+    });
+  });
+});
+
+describe('timekeeping: certificates', () => {
+  it('lets owners and admins set the provider and sign certificates', async () => {
+    const h = await setup();
+    expect(providerReady(h.s(), 'acme')).toBe(false);
+    await expect(
+      h.run(d.provider('tom', 'acme', { name: 'ACME Academy', signatory: 'Tom' })),
+    ).rejects.toThrow();
+    await h.run(
+      d.provider('olga', 'acme', {
+        name: ' ACME Academy ',
+        declaration: '11 75 12345 75',
+        signatory: 'Olga Owner',
+        city: '',
+      }),
+    );
+    expect(timekeepingOf(h.s(), 'acme').provider).toEqual({
+      name: 'ACME Academy',
+      declaration: '11 75 12345 75',
+      signatory: 'Olga Owner',
+    });
+    expect(providerReady(h.s(), 'acme')).toBe(true);
+
+    const certificate = {
+      course: 'web-101',
+      from: '2026-01-05',
+      to: '2026-01-08',
+      minutes: 132,
+      modality: 'mixed' as const,
+    };
+    h.vault.refs.length = 0;
+    await h.run(d.certify('adam', 'acme', 'sara', certificate));
+    expect(h.vault.refs).toEqual(['member:sara']);
+    await expect(h.run(d.certify('tom', 'acme', 'sara', certificate))).rejects.toThrow();
+    await expect(h.run(d.certify('olga', 'acme', 'eve', certificate))).rejects.toThrow();
+    expect(certificatesOf(h.s(), 'acme', 'sara')).toMatchObject([
+      { ...certificate, learner: 'sara', by: 'adam' },
+    ]);
+  });
+
+  it('refuses malformed certificates and provider details', () => {
+    const ok = {
+      course: 'c',
+      from: '2026-01-01',
+      to: '2026-01-31',
+      minutes: 60,
+      modality: 'distance',
+    };
+    expect(certificateErrors(ok)).toEqual([]);
+    expect(certificateErrors({ ...ok, from: '2026-02-01' })).toContain(
+      'the period ends before it starts',
+    );
+    expect(certificateErrors({ ...ok, minutes: -1, modality: 'by post', to: 'soon' })).toEqual([
+      'to',
+      'minutes',
+      'modality',
+    ]);
+    expect(certificateErrors({ ...ok, course: '', employer: 1 })).toEqual(['course', 'employer']);
+    expect(certificateErrors(undefined)).toContain('course');
+    expect(providerErrors({ name: 'x'.repeat(201), colour: 'red' })).toEqual([
+      'unknown field colour',
+      'name',
+    ]);
+    expect(providerErrors('ACME')).toEqual(['provider']);
+  });
+});
