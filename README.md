@@ -9,7 +9,8 @@ rules that grant competencies, badges, levels, points and currency.
 ## Status
 
 Milestones **M0** (core engine, CI) and **M1** (profiles, organisations, invites, groups,
-access grants, local persistence) are done. See [docs/roadmap.md](docs/roadmap.md).
+access grants, local persistence) and **M2** (courses, lessons, quizzes and flag
+challenges, learning paths, prerequisites) are done. See [docs/roadmap.md](docs/roadmap.md).
 
 ## Getting started
 

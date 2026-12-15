@@ -144,6 +144,26 @@ in core knows a module exists.
   Internal content never reaches an external member, except through a grant made to them
   by name (e.g. an outside expert reviewer).
 
+## Catalog (M2)
+
+- **Structure:** learning paths → courses → lessons → exercises. Lessons hold content
+  blocks (Markdown text, video). Exercise kinds are plugins with pure `validate` and
+  `grade` functions (`quiz`, `flag` today; `range` comes with M7).
+- **Publishing and visibility:** a new course or path is registered with the access module
+  by a rule, owned by its author. Learners see it once it is published _and_ shared with
+  them; editors always see it (preview).
+- **Grading is part of the projection:** an attempt event carries the raw answer and the
+  projection computes the score, so a client cannot claim a pass. Flags are stored as
+  salted SHA-256 hashes, never in clear.
+- **Derived events:** `catalog.exercise.passed` and `catalog.course.completed` are emitted by
+  rules (and rejected if authored), so badges and competencies can react to them later.
+- **Unlocks:** courses and lessons take a requirement expression; courses can also be
+  sequential. Requirement kinds are pluggable: the catalog answers `completed` for courses,
+  lessons, exercises and paths; competency and badge kinds will come from their modules.
+- **Known limit:** quiz answers are part of the tenant's log, so a member who inspects the
+  data can read them (flags are safe). Server-side grading, or graders that only publish a
+  commitment, will close this once a server is allowed.
+
 ## Permissions
 
 - Roles at tenant level; visibility grants on content to **groups** (or users).
