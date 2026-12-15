@@ -400,5 +400,8 @@ describe('competency: alignments', () => {
     );
     expect(q('competency.count', { tenant: 'acme', user: 'sara' })).toBe(2);
     expect(q('competency.count', { tenant: 'acme', user: 'sara', min: 2 })).toBe(1);
+    expect(
+      h.s().progress({ kind: 'competencies', ref: '', min: 2 }, { tenant: 'acme', user: 'sara' }),
+    ).toBe(2);
   });
 });

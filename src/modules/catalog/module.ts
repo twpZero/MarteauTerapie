@@ -269,6 +269,13 @@ export function createCatalogModule(kinds: Record<string, ExerciseKind>) {
     progress: {
       completed: (state, subject, req) =>
         completedProgress(state, subject.tenant, subject.user, req.ref),
+      // Counters for criteria such as "any 3 courses": the ref is not used.
+      lessons: (state, subject) =>
+        Object.keys(progressOf(state, subject.tenant, subject.user).lessons).length,
+      courses: (state, subject) =>
+        Object.keys(progressOf(state, subject.tenant, subject.user).courses).length,
+      paths: (state, subject) =>
+        Object.keys(progressOf(state, subject.tenant, subject.user).paths).length,
     },
     rules: [
       {

@@ -504,6 +504,10 @@ describe('catalog: learning paths', () => {
       ]),
     ).toEqual([['sara', 'p1', 'catalog.path-completed']]);
     expect(progressOf(h.s(), 'acme', 'sara').paths.p1).toBeDefined();
+    const sara = { tenant: 'acme', user: 'sara' };
+    expect(
+      ['lessons', 'courses', 'paths'].map((kind) => h.s().progress({ kind, ref: '' }, sara)),
+    ).toEqual([2, 1, 1]);
     expect(
       h.s().progress({ kind: 'completed', ref: 'nothing' }, { tenant: 'acme', user: 'sara' }),
     ).toBe(false);

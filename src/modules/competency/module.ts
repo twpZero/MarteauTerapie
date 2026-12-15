@@ -359,6 +359,9 @@ export const competencyModule = defineModule({
   },
   progress: {
     competency: (state, subject, req) => levelOf(state, subject.tenant, subject.user, req.ref),
+    // "any N competencies": the ref is not used.
+    competencies: (state, subject) =>
+      competenciesReached(state, subject.tenant, subject.user).length,
   },
   rules: [
     {
