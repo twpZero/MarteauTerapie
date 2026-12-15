@@ -12,9 +12,10 @@ Milestones **M0** (core engine, CI), **M1** (profiles, organisations, invites, g
 access grants, local persistence), **M2** (courses, lessons, quizzes and flag challenges,
 learning paths, prerequisites), **M3** (competency framework with ECSF and NICE seeds,
 skill tree, levels from content and teachers, skill prerequisites), **M4** (badges,
-level tracks, milestones, organisation rules, award explanations, unlock map) and **M5**
+level tracks, milestones, organisation rules, award explanations, unlock map), **M5**
 (feedback requests, peer, learner and teacher reviews, course ratings, aptitude points
-from feedback) are done. See
+from feedback) and **M6** (XP, coins, streaks and freezes, avatar and shop, opt-in
+leaderboard) are done. See
 [docs/roadmap.md](docs/roadmap.md).
 
 ## Getting started

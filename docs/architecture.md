@@ -120,7 +120,7 @@ Evaluated against projections; cycles are rejected when content is saved.
 | competency   | competencies with dimensions (domain, job, category, framework), skill trees, framework mappings (ECSF/NICE) |
 | recognition  | badges, level tracks, milestones, organisation rules, award explanations                                     |
 | feedback     | feedback requests, reviews, course ratings, consolidation into aptitude points                               |
-| gamification | streaks, points, currency, avatar items and shop                                                             |
+| gamification | XP, coins, streaks and freezes, avatar and shop, opt-in leaderboard                                          |
 | range        | cyber range connector interface; mock range; lab sessions emit events                                        |
 
 Each module exports a `ModuleDefinition`: event types (with schemas), commands,
@@ -261,6 +261,30 @@ in core knows a module exists.
   events are signed by their authors and shared with the organisation, so this is
   discretion in the interface, not anonymity: true anonymity needs a server or blind
   signatures (see the roadmap).
+
+## Gamification (M6)
+
+- **XP and coins:** the rules `gamification.reward-actor` and `gamification.reward-subject`
+  emit `gamification.reward.granted` when an exercise is passed, a lesson, course or path
+  is completed, a badge or level is awarded, a review is written or a course is rated.
+  The `onceKey` holds the event type and the object, so a learner is paid once per thing:
+  passing the same exercise again gives nothing. Admins set the amounts per organisation,
+  can turn any reward off, or switch the whole game off.
+- **Streaks:** a day counts when the member attempts an exercise, completes a lesson,
+  writes a review or rates a course. Days follow the organisation's time zone. Today does
+  not break a streak until it is over. A streak freeze bought on or before a missed day
+  covers that day. Streak bonuses (3, 7 and 30 days by default) are paid once per streak.
+- **Shop and avatar:** coins buy avatar parts (glyphs, backgrounds, frames) and streak
+  freezes. Every organisation opens with a stocked shop; admins edit prices, add items or
+  withdraw them. The shop is cosmetic only: coins never buy content, grades or skills.
+  Members can wear only free or owned parts, and the authorizer checks it.
+- **Coins by hand:** anyone who can review content can give a member up to 500 coins
+  with a reason, never to themselves.
+- **Leaderboard:** off by default. When an admin turns it on, it shows the XP of the last
+  seven days or of all time, and each member can hide themselves.
+- **Badge criteria:** requirement counters `xp` and `streak` (best streak), so a badge can
+  need "1000 XP" or "a 7 day streak".
+- **Header chip:** the current streak and balance link to the rewards page.
 
 ## Permissions
 
