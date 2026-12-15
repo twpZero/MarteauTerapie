@@ -9,6 +9,7 @@ import {
 } from '@/core';
 import { groupsState } from '../groups';
 import { can, memberOf, tenancyOf } from '../tenancy';
+import { coachingReaders } from '../trainers';
 
 /**
  * Keys for private records (attendance, evaluations). Each device publishes a box key.
@@ -16,12 +17,17 @@ import { can, memberOf, tenancyOf } from '../tenancy';
  * for that learner's devices and for the stats viewers of their groups, and escrowed under
  * the staff key. So staff read every record, a group viewer reads its learners' records,
  * and a learner reads only their own. Key material never appears in clear in the log.
+ *
+ * A trainer's coaching key (M13) is apart: it is wrapped only for the trainer, their
+ * coaches and the programme's managers, and never escrowed under the staff key, so other
+ * teachers cannot read a trainer's logbook or observations.
  */
-export type KeyPurpose = 'staff' | 'member';
+export type KeyPurpose = 'staff' | 'member' | 'coaching';
 
 export interface KeyInfo {
   keyId: string;
   purpose: KeyPurpose;
+  /** The learner (member keys) or the trainer (coaching keys). */
   member?: string;
   createdBy: string;
   /** The key wrapped for each box (device public key) that received it. */
@@ -142,6 +148,60 @@ export function currentMemberKey(
     : undefined;
 }
 
+export function coachingKeys(ring: KeyringTenant, trainer: string): KeyInfo[] {
+  return ring.order
+    .map((id) => ring.keys[id]!)
+    .filter((k) => k.purpose === 'coaching' && k.member === trainer);
+}
+
+/** A coaching key that reached someone no longer coaching or managing the trainer. */
+export function coachingKeyExposed(state: StateView, tenant: string, key: KeyInfo): boolean {
+  const ring = keyringOf(state, tenant);
+  const readers = coachingReaders(state, tenant, key.member!);
+  return Object.keys(key.shares).some((box) => {
+    const owner = ring.boxes[box];
+    return !owner || !readers.includes(owner);
+  });
+}
+
+/** The coaching key to seal a trainer's records with, or undefined when a new one is needed. */
+export function currentCoachingKey(
+  state: StateView,
+  tenant: string,
+  trainer: string,
+): KeyInfo | undefined {
+  const current = coachingKeys(keyringOf(state, tenant), trainer).at(-1);
+  return current && !coachingKeyExposed(state, tenant, current) ? current : undefined;
+}
+
+/**
+ * Coaching keys `userId` should pass on: every key of each trainer they read, to the boxes
+ * of that trainer's readers that lack it (a new coach, a new device). Only key holders can
+ * do it, so any reader's device may.
+ */
+export function coachingPlan(
+  state: StateView,
+  tenant: string,
+  userId: string,
+): { keyId: string; box: string }[] {
+  const ring = keyringOf(state, tenant);
+  const shares: { keyId: string; box: string }[] = [];
+  const byTrainer = new Map<string, string[]>();
+  for (const id of ring.order) {
+    const key = ring.keys[id]!;
+    if (key.purpose !== 'coaching') continue;
+    const trainer = key.member!;
+    if (!byTrainer.has(trainer)) byTrainer.set(trainer, coachingReaders(state, tenant, trainer));
+    const readers = byTrainer.get(trainer)!;
+    if (!readers.includes(userId)) continue;
+    readers
+      .flatMap((u) => boxesOf(ring, u))
+      .filter((box) => !key.shares[box])
+      .forEach((box) => shares.push({ keyId: id, box }));
+  }
+  return shares;
+}
+
 /** What a staff device should do next: replace the staff key, then wrap keys for boxes. */
 export interface KeyringPlan {
   newStaffKey: boolean;
@@ -195,8 +255,10 @@ function shareErrors(p: unknown): string[] {
     sealed: unknown;
   }>;
   const errors: string[] = [];
-  if (s.purpose !== 'staff' && s.purpose !== 'member') errors.push('purpose');
-  if (s.purpose === 'member' && !isString(s.member)) errors.push('member');
+  if (s.purpose !== 'staff' && s.purpose !== 'member' && s.purpose !== 'coaching') {
+    errors.push('purpose');
+  }
+  if (s.purpose !== 'staff' && !isString(s.member)) errors.push('member');
   if (s.purpose === 'staff' && s.member !== undefined) errors.push('member');
   const toBox = isString(s.box) && isWrapped(s.wrapped);
   const toEscrow = isString(s.escrow) && isSealed(s.sealed);
@@ -275,11 +337,16 @@ export const keyringModule = defineModule({
       validate: shareErrors,
       authorize: (e, state) => {
         const tenant = e.context.tenant;
-        if (!keepsRecords(state, tenant, e.actor)) return false;
         const p = e.payload as SharePayload;
         const ring = keyringOf(state, tenant);
         const known = ring.keys[e.object.id];
         if (known && (known.purpose !== p.purpose || known.member !== p.member)) return false;
+        if (p.purpose === 'coaching') {
+          // Between the trainer's readers only, and never escrowed.
+          const readers = coachingReaders(state, tenant, p.member!);
+          return 'box' in p && readers.includes(e.actor) && readers.includes(ring.boxes[p.box]!);
+        }
+        if (!keepsRecords(state, tenant, e.actor)) return false;
         if (p.purpose === 'member' && !memberOf(state, tenant, p.member!)) return false;
         if ('escrow' in p) return ring.keys[p.escrow]?.purpose === 'staff';
         const owner = ring.boxes[p.box];

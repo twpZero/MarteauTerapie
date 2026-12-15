@@ -8,8 +8,16 @@ import {
 } from '@/core';
 import { groupDrafts, groupsModule } from '@/modules/groups';
 import { identityModule } from '@/modules/identity';
-import { keyringDrafts, keyringModule, keyringOf, keyringPlan } from '@/modules/keyring';
+import {
+  coachingPlan,
+  currentCoachingKey,
+  keyringDrafts,
+  keyringModule,
+  keyringOf,
+  keyringPlan,
+} from '@/modules/keyring';
 import { tenancyDrafts, tenancyModule } from '@/modules/tenancy';
+import { cyberTrainers, trainerOf, trainersDrafts, trainersModule } from '@/modules/trainers';
 import { acme } from '@/modules/testing/org';
 import { Keyring } from './Keyring';
 
@@ -236,5 +244,126 @@ describe('keyring', () => {
         }),
       ),
     ).rejects.toThrow('only member keys are escrowed');
+  });
+});
+
+describe('keyring: coaching keys', () => {
+  async function programme() {
+    const h = await acme([groupsModule, keyringModule, trainersModule]);
+    await h.runtime.dispatch(trainersDrafts.importFramework('olga', 'acme', cyberTrainers));
+    await h.runtime.dispatch(trainersDrafts.enrol('olga', 'acme', 'tom', ['adam']));
+    await h.runtime.dispatch(trainersDrafts.enrol('olga', 'acme', 'tina', []));
+    const devices = new Map<string, { runtime: Runtime; keyring: Keyring }>();
+    const device = async (user: string) => {
+      const settings = new Map<string, unknown>();
+      const keyring = new Keyring({
+        get: <T>(k: string) => settings.get(k) as T | undefined,
+        set: async (k, v) => void settings.set(k, v),
+      });
+      const runtime = new Runtime({
+        store: h.store,
+        node: user,
+        signerFor: (actor) => (actor === user ? h.keys.get(actor) : undefined),
+        requireSignatures: true,
+      });
+      [identityModule, tenancyModule, groupsModule, keyringModule, trainersModule].forEach((m) =>
+        runtime.use(m),
+      );
+      keyring.attach(runtime);
+      await runtime.start();
+      devices.set(user, { runtime, keyring });
+    };
+    const settle = async (...users: string[]) => {
+      for (const u of users) {
+        const dev = devices.get(u)!;
+        await dev.runtime.reopen();
+        await dev.keyring.keep('acme', u);
+      }
+    };
+    const weeks = (user: string) =>
+      Object.keys(trainerOf(devices.get(user)!.runtime.state, 'acme', 'tom')?.log ?? {});
+    const log = (week: string) =>
+      devices
+        .get('tom')!
+        .runtime.dispatch(trainersDrafts.log('tom', 'acme', { week, teaching: 6, deliberate: 2 }));
+    return { h, devices, device, settle, weeks, log };
+  }
+
+  it("keeps a trainer's records between the trainer, the coaches and the managers", async () => {
+    const { devices, device, settle, weeks, log } = await programme();
+    for (const u of ['tom', 'adam', 'olga', 'tina']) await device(u);
+    await settle('tom', 'adam', 'olga', 'tina', 'tom');
+    await log('2027-01-04');
+    await settle('adam', 'olga', 'tina');
+    expect(weeks('tom')).toEqual(['2027-01-04']);
+    expect(weeks('adam')).toEqual(['2027-01-04']);
+    expect(weeks('olga')).toEqual(['2027-01-04']);
+    // Tina is staff and a trainer too, but not Tom's coach
+    expect(weeks('tina')).toEqual([]);
+    expect(await devices.get('tina')!.keyring.canRead('acme', 'coaching:tom')).toBe(false);
+    expect(await devices.get('adam')!.keyring.canRead('acme', 'coaching:tom')).toBe(true);
+    // Nor can she write in his file
+    await expect(
+      devices.get('tina')!.runtime.dispatch(
+        trainersDrafts.observe('tina', 'acme', 'tom', {
+          skill: 'S1',
+          level: 1,
+          audience: 'dev',
+          date: '2027-01-05',
+        }),
+      ),
+    ).rejects.toThrow('Only the trainer, their coaches and managers');
+  });
+
+  it('hands past records to a new coach, and changes key when a coach leaves', async () => {
+    const { h, devices, device, settle, weeks, log } = await programme();
+    // Adam coaches as a teacher: as an admin he would read every trainer's records
+    await h.runtime.dispatch(tenancyDrafts.setRoles('olga', 'acme', 'adam', ['teacher']));
+    for (const u of ['tom', 'adam', 'tina']) await device(u);
+    await settle('tom', 'adam', 'tina');
+    await log('2027-01-04');
+
+    await h.runtime.dispatch(trainersDrafts.setCoaches('olga', 'acme', 'tom', ['tina']));
+    await settle('tom', 'tina');
+    expect(weeks('tina')).toEqual(['2027-01-04']);
+    await log('2027-01-11');
+    await settle('adam', 'tina');
+    expect(weeks('adam')).toEqual(['2027-01-04']); // no longer his coach
+    expect(weeks('tina')).toEqual(['2027-01-04', '2027-01-11']);
+    const ring = keyringOf(devices.get('tom')!.runtime.state, 'acme');
+    expect(Object.values(ring.keys).filter((k) => k.purpose === 'coaching')).toHaveLength(2);
+    expect(currentCoachingKey(devices.get('tom')!.runtime.state, 'acme', 'tom')).toBeDefined();
+    expect(coachingPlan(devices.get('tom')!.runtime.state, 'acme', 'tom')).toEqual([]);
+  });
+
+  it('only shares coaching keys between readers, and never in escrow', async () => {
+    const { h, devices, device, settle, log } = await programme();
+    for (const u of ['tom', 'tina']) await device(u);
+    await settle('tom', 'tina', 'tom');
+    await log('2027-01-04');
+    await h.runtime.reopen();
+    const ring = keyringOf(h.runtime.state, 'acme');
+    const keyId = ring.order.find((id) => ring.keys[id]!.purpose === 'coaching')!;
+    const tinaBox = Object.keys(ring.boxes).find((b) => ring.boxes[b] === 'tina')!;
+    const wrapped = await wrapFor(tinaBox, new Uint8Array(32));
+    const share = (actor: string, payload: Parameters<typeof keyringDrafts.share>[3]) =>
+      devices.get(actor)!.runtime.dispatch(keyringDrafts.share(actor, 'acme', keyId, payload));
+    await expect(
+      share('tom', { purpose: 'coaching', member: 'tom', box: tinaBox, wrapped }),
+    ).rejects.toThrow('Not allowed');
+    await expect(
+      share('tina', { purpose: 'coaching', member: 'tom', box: tinaBox, wrapped }),
+    ).rejects.toThrow('Not allowed');
+    await expect(
+      share('tom', {
+        purpose: 'coaching',
+        member: 'tom',
+        escrow: 'k',
+        sealed: { v: 1, keyId: 'x', iv: 'a', data: 'b' },
+      }),
+    ).rejects.toThrow('only member keys are escrowed');
+    await expect(
+      share('tom', { purpose: 'coaching', box: tinaBox, wrapped } as never),
+    ).rejects.toThrow('member');
   });
 });

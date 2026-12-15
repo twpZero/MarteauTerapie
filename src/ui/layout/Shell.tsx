@@ -10,6 +10,7 @@ import { CredentialSigner } from '../credentials/CredentialSigner';
 import { useRuntimeState } from '../runtime/RuntimeProvider';
 import { hasStats, statsScope } from '@/modules/stats';
 import { can } from '@/modules/tenancy';
+import { inProgramme } from '@/modules/trainers';
 
 const NEW_PROFILE = '__new__';
 
@@ -26,6 +27,9 @@ export function Shell() {
   );
   const stats = useRuntimeState((r) =>
     user && tenant ? hasStats(statsScope(r.state, tenant.id, user.id)) : false,
+  );
+  const trainers = useRuntimeState((r) =>
+    user && tenant ? inProgramme(r.state, tenant.id, user.id) : false,
   );
   return (
     <div className="shell">
@@ -45,6 +49,7 @@ export function Shell() {
             {tenant && <NavLink to="/catalog">{t('nav.catalog')}</NavLink>}
             {tenant && <NavLink to="/sessions">{t('nav.sessions')}</NavLink>}
             {stats && <NavLink to="/stats">{t('nav.stats')}</NavLink>}
+            {trainers && <NavLink to="/trainers">{t('nav.trainers')}</NavLink>}
             {tenant && <NavLink to="/labs">{t('nav.labs')}</NavLink>}
             {tenant && <NavLink to="/competencies">{t('nav.skills')}</NavLink>}
             {tenant && <NavLink to="/badges">{t('nav.badges')}</NavLink>}

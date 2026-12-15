@@ -20,8 +20,10 @@ an HTTP connector for your own range), **M8** (live, encrypted sync between devi
 with invite links and device pairing) and **M9** (badges as verifiable Open Badges 3.0
 credentials, learning records sent to your LRS with xAPI) **M10** (HTML games in
 lessons and as scored exercises) and **M11** (live sessions, attendance register,
-rubrics and evaluations, encrypted for staff and the learner) and **M12** (statistics
-for the organisation, groups, courses and learners, with stats viewers) are done. See
+rubrics and evaluations, encrypted for staff and the learner), **M12** (statistics
+for the organisation, groups, courses and learners, with stats viewers) and **M13** (a
+programme to grow trainers: teaching skills, micro-badges, stars, grades and coaching)
+are done. See
 [docs/roadmap.md](docs/roadmap.md).
 
 ## Getting started
@@ -78,6 +80,18 @@ attendance of each session. Owners, admins and **Stats viewers** see the whole
 organisation; teachers see their own groups and courses; an admin can make someone (a
 programme lead, or an apprentice's tutor) the **stats viewer** of a group, which shares
 that group's records with them and nothing else. Every table exports to CSV.
+
+### Trainers
+
+**Trainers** runs a programme to grow the people who teach. An owner or admin picks the
+framework (the cyber trainer framework ships with the app: sixteen teaching and people
+skills rated from one to five stars, 48 micro-badges, five grades), enrols trainers and
+names their coaches. A trainer keeps a weekly logbook, claims micro-badges, sets a plan
+and races against it; coaches record observed sessions, which earn the stars, and confirm
+badges; grades are awarded at an observed exam. The logbook, observations and plan are
+encrypted for the trainer, their coaches and managers only. Ranks show only if the trainer
+chooses, as a ring around their photo they can download, and nothing ranks people against
+each other.
 
 ## Documentation
 

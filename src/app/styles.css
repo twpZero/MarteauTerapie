@@ -1125,3 +1125,143 @@ input.narrow {
 .matrix td.course-notStarted {
   color: var(--muted);
 }
+
+/* Trainers */
+.stack-tight {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+}
+.stack-tight > h1,
+.stack-tight > h3,
+.stack-tight > p {
+  margin: 0;
+}
+.rank-ring {
+  display: inline-block;
+  flex: none;
+}
+.rank-ring > svg {
+  width: 100%;
+  height: 100%;
+}
+.trainer-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(17rem, 1fr));
+  gap: 1rem;
+}
+.trainer-card {
+  display: flex;
+  gap: 1rem;
+  align-items: center;
+}
+.trainer-card .meter-cell {
+  flex-wrap: wrap;
+}
+.trainer-head {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1.25rem;
+  align-items: center;
+}
+.skill-badges {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(20rem, 1fr));
+  gap: 0.75rem;
+}
+.skill-badges h3 {
+  margin: 0 0 0.5rem;
+  font-size: 1rem;
+}
+.micro-badge summary {
+  cursor: pointer;
+}
+.micro-badge.is-earned summary {
+  color: var(--accent);
+}
+.twi {
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  gap: 0.25rem 0.75rem;
+  margin: 0.5rem 0;
+  font-size: 0.9rem;
+}
+.twi dt {
+  font-weight: 600;
+}
+.twi dd {
+  margin: 0;
+}
+.achievements {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(14rem, 1fr));
+  gap: 0.75rem;
+}
+.achievement {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  padding: 0.75rem;
+  border: 1px dashed var(--border);
+  border-radius: 0.5rem;
+}
+.achievement.is-earned {
+  border-style: solid;
+  border-color: var(--accent);
+}
+.stars {
+  color: #d4a72c;
+  letter-spacing: 0.05em;
+  white-space: nowrap;
+}
+.assessment-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(16rem, 1fr));
+  gap: 0.5rem 1rem;
+}
+.ghost__item {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem 1rem;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0.5rem 0.75rem;
+  border-left: 4px solid var(--border);
+  background: var(--surface);
+  border-radius: 0.25rem;
+}
+.ghost__item.is-ahead {
+  border-left-color: #3fb950;
+}
+.ghost__item.is-behind,
+.ghost__item.is-late {
+  border-left-color: #f47067;
+}
+.ghost__item.is-open {
+  border-left-color: var(--accent);
+}
+.sentences {
+  padding-left: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+}
+.rank-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  margin: 0.15rem 0.3rem 0.15rem 0;
+  padding: 0.1rem 0.5rem;
+  border: 2px solid;
+  border-radius: 1rem;
+  font-size: 0.85rem;
+}
+.rank-chip__dot {
+  width: 0.7rem;
+  height: 0.7rem;
+  border-radius: 50%;
+}
