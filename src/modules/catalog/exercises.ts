@@ -1,5 +1,6 @@
 import { sha256 } from '@noble/hashes/sha2.js';
 import { bytesToHex, utf8ToBytes } from '@noble/hashes/utils.js';
+import { game } from './games';
 import type { ExerciseKind, Grade } from './types';
 
 const FAIL: Grade = { score: 0, success: false };
@@ -103,4 +104,4 @@ export const flag: ExerciseKind = {
   },
 };
 
-export const defaultExerciseKinds: Record<string, ExerciseKind> = { quiz, flag };
+export const defaultExerciseKinds: Record<string, ExerciseKind> = { quiz, flag, game };

@@ -411,6 +411,34 @@ progress {
   font-size: 0.85rem;
 }
 
+/* Games run in a sandboxed frame; the author picks the height, the width follows the page. */
+.game {
+  margin: 0;
+  max-width: 64rem;
+}
+.game iframe {
+  display: block;
+  width: 100%;
+  border: 1px solid var(--border);
+  border-radius: 0.5rem;
+  background: #fff;
+}
+.game figcaption {
+  color: var(--muted);
+  font-size: 0.85rem;
+  margin-top: 0.25rem;
+}
+.game figcaption span {
+  flex: 1;
+}
+pre.brief {
+  white-space: pre-wrap;
+  background: var(--surface);
+  padding: 0.75rem;
+  border-radius: 0.375rem;
+  font-size: 0.85rem;
+}
+
 /* ---- competencies ---- */
 .pips {
   display: inline-flex;

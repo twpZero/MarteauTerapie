@@ -1,7 +1,7 @@
 # Roadmap
 
 Milestones are vertical slices: each ships working, tested features on GitHub Pages.
-M0 to M9 are done.
+M0 to M10 are done.
 
 | #   | Milestone          | Content                                                                                                                                                  |
 | --- | ------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -15,6 +15,7 @@ M0 to M9 are done.
 | M7  | Cyber range        | Connector port, practice range with a simulated terminal, HTTP connector, lab exercises, objectives, hints, time limits                                  |
 | M8  | Live sync          | Encrypted rooms per organisation (Yjs over WebRTC, IndexedDB), invite links, presence, device pairing, configurable signaling                            |
 | M9  | Interop            | Open Badges 3.0 credentials (eddsa-rdfc-2022, did:key) with a public verify page, xAPI forwarding to an LRS from one admin device                        |
+| M10 | Games              | HTML games (made with Claude, for example) as lesson blocks and scored exercises, sandboxed, stored in the lesson, instructions to paste into Claude     |
 
 ## Carried over
 
@@ -51,3 +52,6 @@ M0 to M9 are done.
 - Handing the issuer key to another admin's device instead of making a new one.
 - Voiding xAPI statements when a badge is revoked, and an xAPI profile (cmi5) for courses.
 - Encrypting the LRS secret at rest, and LTI 1.3 launch when a server is allowed.
+- Verified game results (a server replaying the game, or signed results), so a scored
+  game can prove a skill; today a learner can fake the result from the console.
+- Embedding games hosted elsewhere by URL, and games larger than 180 KB (needs storage).

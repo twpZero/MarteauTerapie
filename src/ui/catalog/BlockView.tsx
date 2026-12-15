@@ -1,5 +1,6 @@
 import Markdown from 'react-markdown';
 import type { Block } from '@/modules/catalog';
+import { GameFrame } from './GameFrame';
 
 /** YouTube links become privacy-friendly embeds; other URLs play natively. */
 function youtubeId(url: string): string | undefined {
@@ -14,6 +15,9 @@ export function BlockView({ block }: { block: Block }) {
         <Markdown>{block.markdown}</Markdown>
       </div>
     );
+  }
+  if (block.type === 'game') {
+    return <GameFrame title={block.title} html={block.html} height={block.height} />;
   }
   const yt = youtubeId(block.url);
   return (

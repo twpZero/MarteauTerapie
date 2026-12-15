@@ -150,8 +150,11 @@ in core knows a module exists.
 ## Catalog (M2)
 
 - **Structure:** learning paths → courses → lessons → exercises. Lessons hold content
-  blocks (Markdown text, video). Exercise kinds are plugins with pure `validate` and
-  `grade` functions (`quiz`, `flag` today; `range` comes with M7).
+  blocks (Markdown text, video, HTML game). Exercise kinds are plugins with pure
+  `validate` and `grade` functions (`quiz`, `flag`, `game`; `lab` comes with M7).
+- **Games** (see [ADR 7](adr/0007-html-games-in-lessons.md)): HTML stored in the lesson
+  event, at most 180 KB per lesson so sync can carry it, run in a sandboxed `srcdoc`
+  frame with an opaque origin. A `game` exercise grades the score the game posts back.
 - **Publishing and visibility:** a new course or path is registered with the access module
   by a rule, owned by its author. Learners see it once it is published _and_ shared with
   them; editors always see it (preview).
