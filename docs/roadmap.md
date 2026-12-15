@@ -1,7 +1,7 @@
 # Roadmap
 
 Milestones are vertical slices: each ships working, tested features on GitHub Pages.
-M0 to M3 are done.
+M0 to M4 are done.
 
 | #   | Milestone          | Content                                                                                                                                                  |
 | --- | ------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -9,7 +9,7 @@ M0 to M3 are done.
 | M1  | Identity & tenancy | Local profiles and keys, roles, tenants and invites, internal/external affiliation, groups, access grants, IndexedDB persistence, live sync between tabs |
 | M2  | Catalog            | Paths → courses → lessons → exercises (quiz, flag), editors and player, sharing, prerequisites and sequential lessons, derived pass/completion events    |
 | M3  | Competencies       | Dimensions, ECSF + NICE seed and mapping, skill tree view, sort/filter by dimension, levels, content alignments, skill prerequisites                     |
-| M4  | Recognition        | Badges, levels, mapping editor, rules editor, unlock graph editor, award explanations                                                                    |
+| M4  | Recognition        | Badges, level tracks, milestones, rules editor, requirement builder, unlock map, award explanations                                                      |
 | M5  | Feedback           | Feedback requests, peer/student reviews, consolidation into aptitude points                                                                              |
 | M6  | Gamification       | Streaks, points, currency, avatar and shop                                                                                                               |
 | M7  | Cyber range        | Connector interface, mock range, lab player, objectives feeding rules                                                                                    |
@@ -18,9 +18,11 @@ M0 to M3 are done.
 
 ## Carried over
 
-- Exercise kinds tied to a competency (auto-alignment from the exercise editor) (M4).
-- Rich prerequisite expressions (`any`, `atLeast`) in the editors; the engine already has
-  them, the forms only edit "all of" lists and keep richer rules untouched (M4).
+- Exercise kinds tied to a competency (auto-alignment from the exercise editor) (M5).
+- Nested expressions (an "any of" inside an "all of") in the requirement builder; they
+  are kept and shown as text, but only one level can be edited.
+- Organisation rules with conditions on the event (score, attempts) and a visual editor
+  for the unlock map; the map is a table for now.
 - A path assembled after its courses were finished counts as done for unlocking, but its
   `catalog.path.completed` event only appears with the next course completion.
 - Official NICE work role ids and ECSF e-competences/knowledge items in the seed (needs a

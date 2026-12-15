@@ -10,8 +10,9 @@ rules that grant competencies, badges, levels, points and currency.
 
 Milestones **M0** (core engine, CI), **M1** (profiles, organisations, invites, groups,
 access grants, local persistence), **M2** (courses, lessons, quizzes and flag challenges,
-learning paths, prerequisites) and **M3** (competency framework with ECSF and NICE seeds,
-skill tree, levels from content and teachers, skill prerequisites) are done. See
+learning paths, prerequisites), **M3** (competency framework with ECSF and NICE seeds,
+skill tree, levels from content and teachers, skill prerequisites) and **M4** (badges,
+level tracks, milestones, organisation rules, award explanations, unlock map) are done. See
 [docs/roadmap.md](docs/roadmap.md).
 
 ## Getting started

@@ -118,7 +118,7 @@ Evaluated against projections; cycles are rejected when content is saved.
 | groups       | groups of users; visibility grants given to groups                                                           |
 | catalog      | learning paths → courses → lessons → exercises; courseware basics                                            |
 | competency   | competencies with dimensions (domain, job, category, framework), skill trees, framework mappings (ECSF/NICE) |
-| recognition  | badges, levels, mapping competencies → badges/levels, aptitude points                                        |
+| recognition  | badges, level tracks, milestones, organisation rules, award explanations                                     |
 | feedback     | feedback requests, peer/student reviews on videos/courseware/skills, consolidation into aptitude deltas      |
 | gamification | streaks, points, currency, avatar items and shop                                                             |
 | range        | cyber range connector interface; mock range; lab sessions emit events                                        |
@@ -200,6 +200,39 @@ in core knows a module exists.
 - **Manual recognition:** reviewers (`content.review`) grant levels or points to someone
   else, with a note; managers revoke. `competency.points.adjusted` is reserved for rules,
   and feedback consolidation (M5) will use it.
+
+## Recognition (M4)
+
+- **Badges** belong to an organisation, have an audience (everyone, learners or
+  teachers) and either criteria, a requirement expression checked after every relevant
+  event, or none, in which case reviewers award them by hand with a note. Awards are
+  permanent: if criteria stop being met later, the badge stays. A manager can revoke an
+  award; a revoked automatic badge is not awarded again by the rules.
+- **Level tracks** are ordered steps, each with its own requirement ("Rookie", "Scout",
+  "Expert"). A member's level on a track only goes up, one `recognition.level.reached`
+  event per step, so the log shows when each step was reached.
+- **Milestones** are named requirement expressions. They are computed, not stored: a
+  milestone is reached while its expression holds. Other content can require one.
+- **Organisation rules:** a manager writes "when _a course is completed_ (optionally
+  _this course_), grant _a badge_ or _level 2 and 20 points in a skill_". They are
+  stored as events and compiled into ordinary engine rules through a **rule source**
+  (`ModuleDefinition.ruleSources`): the engine asks each source for the rules that are
+  active in the current state, so a saved rule applies from that point in history and
+  replays the same way. A rule can only grant what exists, and it is checked when saved.
+- **Requirement kinds** added by recognition: `badge`, `level` (with the step as
+  minimum), `milestone`, plus counters for "any N" criteria: `courses`, `lessons`,
+  `paths` (catalog), `competencies` (competency) and `badges`. Expressions are validated
+  once, in core (`requirementErrors`: at most 200 leaves, depth 8).
+- **One requirement builder** edits every prerequisite and criterion in the app (course,
+  lesson, skill, badge, level step, milestone): all of, any of, or at least N of a list
+  of requirements of any kind. Deeper expressions are kept and shown as text.
+- **Explanations:** a badge page walks `runtime.explain(event)` back to the first event
+  that caused the award and lists each step with the rule that produced it, for example
+  "Sara completed the lesson", then "completed the course" (catalog rule), then "earned
+  the badge" (badge criteria rule).
+- **Unlock map:** one table of every course, lesson, skill, badge, level track and
+  milestone with what it requires and what it unlocks, plus cycle and missing-reference
+  checks from the core unlock graph.
 
 ## Permissions
 
