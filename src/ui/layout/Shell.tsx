@@ -6,6 +6,9 @@ import { usePageViews } from '../runtime/usePageViews';
 import { Onboarding } from '../session/Onboarding';
 import { useSession } from '../session/SessionProvider';
 import { SyncChip } from '../sync/SyncChip';
+import { CredentialSigner } from '../credentials/CredentialSigner';
+import { useRuntimeState } from '../runtime/RuntimeProvider';
+import { can } from '@/modules/tenancy';
 
 const NEW_PROFILE = '__new__';
 
@@ -15,6 +18,11 @@ export function Shell() {
   usePageViews();
   // A new device pairs before it has a profile of its own.
   const pairing = useMatch('/pair');
+  // Anyone shown a credential can check it, without a profile.
+  const verifying = useMatch('/verify');
+  const integrations = useRuntimeState((r) =>
+    user && tenant ? can(r.state, tenant.id, user.id, 'credentials.issue') : false,
+  );
   return (
     <div className="shell">
       <a className="skip-link" href="#main">
@@ -37,6 +45,7 @@ export function Shell() {
             {tenant && <NavLink to="/feedback">{t('nav.feedback')}</NavLink>}
             {tenant && <NavLink to="/organisation">{t('nav.organisation')}</NavLink>}
             {tenant && <NavLink to="/groups">{t('nav.groups')}</NavLink>}
+            {integrations && <NavLink to="/integrations">{t('nav.integrations')}</NavLink>}
             <NavLink to="/activity">{t('nav.activity')}</NavLink>
             <NavLink to="/devices">{t('nav.devices')}</NavLink>
           </nav>
@@ -84,7 +93,8 @@ export function Shell() {
         </div>
       </header>
       <main id="main" className="shell__main">
-        {user || pairing ? <Outlet /> : <Onboarding />}
+        {user || pairing || verifying ? <Outlet /> : <Onboarding />}
+        {user && tenant && <CredentialSigner tenantId={tenant.id} userId={user.id} />}
       </main>
     </div>
   );

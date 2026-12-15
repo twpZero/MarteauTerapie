@@ -15,6 +15,7 @@ import { useI18n } from '../i18n/I18nProvider';
 import { RequirementChecklist } from '../requirements/RequirementChecklist';
 import { useRuntimeState } from '../runtime/RuntimeProvider';
 import { useOrg } from '../session/RequireOrg';
+import { CredentialPanel } from '../credentials/CredentialPanel';
 import { BadgeIcon } from './BadgeIcon';
 import { useDescribeEvent } from './explain';
 
@@ -62,6 +63,7 @@ function Details({ badge }: { badge: Badge }) {
       </dl>
       <p className="muted">{tn('rec.holders', holders.length)}</p>
       {held && <Why event={award.event} at={award.at} note={award.note} />}
+      {held && <CredentialPanel badge={badge} award={award} />}
       {award?.revoked && <p className="tag muted-tag">{t('rec.revoked')}</p>}
       {reviewer && !badge.archived && <AwardPanel badge={badge} holders={holders} />}
     </section>

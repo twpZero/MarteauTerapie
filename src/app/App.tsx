@@ -14,6 +14,7 @@ import { RuntimeProvider } from '@/ui/runtime/RuntimeProvider';
 import { RequireOrg } from '@/ui/session/RequireOrg';
 import { SessionProvider, type DeviceServices } from '@/ui/session/SessionProvider';
 import { SyncProvider } from '@/ui/sync/SyncProvider';
+import { XapiForwarding } from '@/ui/integrations/xapi';
 
 // Course pages pull in the Markdown renderer: load them on demand.
 const CatalogPage = lazy(() =>
@@ -73,6 +74,12 @@ const PairPage = lazy(() => import('@/ui/sync/PairPage').then((m) => ({ default:
 const DevicesPage = lazy(() =>
   import('@/ui/sync/DevicesPage').then((m) => ({ default: m.DevicesPage })),
 );
+const IntegrationsPage = lazy(() =>
+  import('@/ui/integrations/IntegrationsPage').then((m) => ({ default: m.IntegrationsPage })),
+);
+const VerifyPage = lazy(() =>
+  import('@/ui/credentials/VerifyPage').then((m) => ({ default: m.VerifyPage })),
+);
 const ManagePage = lazy(() =>
   import('@/ui/competency/ManagePage').then((m) => ({ default: m.ManagePage })),
 );
@@ -100,6 +107,8 @@ const routes = [
       { path: 'join', element: lazyPage(<JoinPage />) },
       { path: 'pair', element: lazyPage(<PairPage />) },
       { path: 'devices', element: lazyPage(<DevicesPage />) },
+      { path: 'verify', element: lazyPage(<VerifyPage />) },
+      { path: 'integrations', element: org(<IntegrationsPage />) },
       { path: 'catalog', element: org(<CatalogPage />) },
       { path: 'courses/:courseId', element: org(<CoursePage />) },
       { path: 'courses/:courseId/edit', element: org(<CourseEditor />) },
@@ -136,6 +145,7 @@ export function App({ runtime, device, locale }: AppProps) {
     <I18nProvider {...(locale ? { initial: locale } : {})}>
       <RuntimeProvider runtime={runtime}>
         <SessionProvider device={device}>
+          <XapiForwarding />
           <SyncProvider service={device.sync}>
             <RangesProvider services={device.ranges}>
               <RouterProvider router={router} />
