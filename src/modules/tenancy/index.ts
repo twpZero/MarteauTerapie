@@ -83,7 +83,7 @@ export function tenantsOf(state: StateView, userId: string): Tenant[] {
   return Object.values(tenancyOf(state).tenants).filter((t) => t.members[userId]);
 }
 
-export function inviteUsable(invite: Invite | undefined, at: string): invite is Invite {
+export function inviteUsable(invite: Invite | undefined, at: string): boolean {
   return (
     !!invite &&
     !invite.revoked &&

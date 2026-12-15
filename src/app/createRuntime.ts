@@ -1,12 +1,29 @@
-import { InMemoryEventStore, Runtime, type EventStore } from '@/core';
+import { InMemoryEventStore, Runtime, type EventStore, type SigningIdentity } from '@/core';
+import { accessModule } from '@/modules/access';
+import { groupsModule } from '@/modules/groups';
+import { identityModule } from '@/modules/identity';
 import { navigationModule } from '@/modules/navigation';
+import { tenancyModule } from '@/modules/tenancy';
 
 /** The one place where modules are registered. New features are added here. */
-export const modules = [navigationModule];
+export const modules = [
+  identityModule,
+  tenancyModule,
+  groupsModule,
+  accessModule,
+  navigationModule,
+];
 
-export function createRuntime(store: EventStore = new InMemoryEventStore()): Runtime {
-  const node = crypto.randomUUID().slice(0, 8);
-  const runtime = new Runtime({ store, node });
+export function createRuntime(options: {
+  store?: EventStore;
+  signerFor: (actor: string) => SigningIdentity | undefined;
+}): Runtime {
+  const runtime = new Runtime({
+    store: options.store ?? new InMemoryEventStore(),
+    node: crypto.randomUUID().slice(0, 8),
+    signerFor: options.signerFor,
+    requireSignatures: true,
+  });
   modules.forEach((m) => runtime.use(m));
   return runtime;
 }

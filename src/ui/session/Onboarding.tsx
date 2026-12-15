@@ -1,0 +1,48 @@
+import { useState, type FormEvent } from 'react';
+import { ErrorText } from '../common/ErrorText';
+import { useAction } from '../common/useAction';
+import { useI18n } from '../i18n/I18nProvider';
+import { useSession } from './SessionProvider';
+
+export function Onboarding() {
+  const { t } = useI18n();
+  const { createProfile, localProfiles, switchProfile } = useSession();
+  const [name, setName] = useState('');
+  const create = useAction(createProfile);
+
+  const submit = (e: FormEvent) => {
+    e.preventDefault();
+    void create.run(name);
+  };
+
+  return (
+    <section className="card narrow">
+      <h1>{t('onboarding.title')}</h1>
+      <p className="lead">{t('onboarding.intro')}</p>
+      <form onSubmit={submit} className="stack">
+        <label>
+          {t('onboarding.displayName')}
+          <input value={name} onChange={(e) => setName(e.target.value)} required maxLength={60} />
+        </label>
+        <button type="submit" disabled={create.pending}>
+          {t('onboarding.create')}
+        </button>
+        <ErrorText error={create.error} />
+      </form>
+      {localProfiles.length > 0 && (
+        <>
+          <h2>{t('onboarding.existing')}</h2>
+          <ul className="plain">
+            {localProfiles.map((p) => (
+              <li key={p.id}>
+                <button type="button" className="link" onClick={() => void switchProfile(p.id)}>
+                  {p.displayName}
+                </button>
+              </li>
+            ))}
+          </ul>
+        </>
+      )}
+    </section>
+  );
+}

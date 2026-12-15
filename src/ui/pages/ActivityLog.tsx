@@ -4,7 +4,7 @@ import { useEventLog, useRuntime } from '../runtime/RuntimeProvider';
 
 export function ActivityLog() {
   const { t, locale } = useI18n();
-  const { runtime } = useRuntime();
+  const runtime = useRuntime();
   const log = useEventLog();
   const [position, setPosition] = useState<number | null>(null);
   const at = position ?? log.length;

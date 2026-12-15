@@ -1,0 +1,106 @@
+import { createContext, useCallback, useContext, useMemo, useState, type ReactNode } from 'react';
+import { generateSigningIdentity, type SigningIdentity } from '@/core';
+import { identityOf, registerUser, type UserProfile } from '@/modules/identity';
+import { tenantsOf, type Tenant } from '@/modules/tenancy';
+import { newId } from '../common/ids';
+import { useRuntime, useRuntimeState } from '../runtime/RuntimeProvider';
+
+/** Device services the UI needs; the app wires real adapters, tests wire fakes. */
+export interface DeviceServices {
+  keys: {
+    get(userId: string): SigningIdentity | undefined;
+    users(): string[];
+    save(userId: string, identity: SigningIdentity): Promise<void>;
+  };
+  settings: {
+    get<T>(key: string): T | undefined;
+    set(key: string, value: unknown): Promise<void>;
+  };
+}
+
+interface Session {
+  /** Active local profile, if any. */
+  user: UserProfile | undefined;
+  /** Active organisation, if the user belongs to it. */
+  tenant: Tenant | undefined;
+  /** Profiles that have a key on this device. */
+  localProfiles: UserProfile[];
+  myTenants: Tenant[];
+  createProfile(displayName: string): Promise<void>;
+  switchProfile(userId: string | undefined): Promise<void>;
+  switchTenant(tenantId: string | undefined): Promise<void>;
+}
+
+const Ctx = createContext<Session | null>(null);
+
+export function SessionProvider({
+  device,
+  children,
+}: {
+  device: DeviceServices;
+  children: ReactNode;
+}) {
+  const runtime = useRuntime();
+  const [userId, setUserId] = useState(device.settings.get<string>('activeUser'));
+  const [tenantId, setTenantId] = useState(device.settings.get<string>('activeTenant'));
+  const [localIds, setLocalIds] = useState(() => device.keys.users());
+
+  const identity = useRuntimeState((r) => identityOf(r.state));
+  const myTenants = useRuntimeState((r) => (userId ? tenantsOf(r.state, userId) : []));
+
+  const user = userId ? identity.users[userId] : undefined;
+  const tenant = myTenants.find((t) => t.id === tenantId) ?? myTenants[0];
+  const localProfiles = useMemo(
+    () => localIds.map((id) => identity.users[id]).filter((u): u is UserProfile => !!u),
+    [localIds, identity],
+  );
+
+  const switchProfile = useCallback(
+    async (id: string | undefined) => {
+      await device.settings.set('activeUser', id);
+      await device.settings.set('activeTenant', undefined);
+      setUserId(id);
+      setTenantId(undefined);
+    },
+    [device],
+  );
+
+  const createProfile = useCallback(
+    async (displayName: string) => {
+      const id = newId('user');
+      const key = await generateSigningIdentity();
+      await device.keys.save(id, key);
+      setLocalIds(device.keys.users());
+      await runtime.dispatch(registerUser(id, displayName, key.publicKey));
+      await switchProfile(id);
+    },
+    [device, runtime, switchProfile],
+  );
+
+  const switchTenant = useCallback(
+    async (id: string | undefined) => {
+      await device.settings.set('activeTenant', id);
+      setTenantId(id);
+    },
+    [device],
+  );
+
+  const value = useMemo<Session>(
+    () => ({ user, tenant, localProfiles, myTenants, createProfile, switchProfile, switchTenant }),
+    [user, tenant, localProfiles, myTenants, createProfile, switchProfile, switchTenant],
+  );
+  return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
+}
+
+export function useSession(): Session {
+  const ctx = useContext(Ctx);
+  if (!ctx) throw new Error('useSession must be used inside SessionProvider');
+  return ctx;
+}
+
+/** Session for screens that require a signed-in profile. */
+export function useSignedIn() {
+  const session = useSession();
+  if (!session.user) throw new Error('No active profile');
+  return { ...session, user: session.user };
+}
