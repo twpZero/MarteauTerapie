@@ -34,6 +34,82 @@ export interface ShopItem {
   available: boolean;
 }
 
+/** The shop every organisation starts with: premium avatar parts and a streak freeze. */
+const STARTER: (Omit<ShopItem, 'available' | 'description'> & { description?: string })[] = [
+  {
+    id: 'freeze',
+    kind: 'freeze',
+    name: 'Streak freeze',
+    description: 'Covers one missed day.',
+    price: 50,
+  },
+  {
+    id: 'glyph-alien',
+    kind: 'avatar',
+    slot: 'glyph',
+    value: '👾',
+    name: 'Space invader',
+    price: 40,
+  },
+  { id: 'glyph-octopus', kind: 'avatar', slot: 'glyph', value: '🐙', name: 'Octopus', price: 40 },
+  { id: 'glyph-ninja', kind: 'avatar', slot: 'glyph', value: '🥷', name: 'Ninja', price: 80 },
+  { id: 'glyph-ufo', kind: 'avatar', slot: 'glyph', value: '🛸', name: 'Flying saucer', price: 80 },
+  {
+    id: 'bg-midnight',
+    kind: 'avatar',
+    slot: 'background',
+    value: '#111827',
+    name: 'Midnight',
+    price: 30,
+  },
+  {
+    id: 'bg-magenta',
+    kind: 'avatar',
+    slot: 'background',
+    value: '#be185d',
+    name: 'Magenta',
+    price: 30,
+  },
+  {
+    id: 'frame-bronze',
+    kind: 'avatar',
+    slot: 'frame',
+    value: 'bronze',
+    name: 'Bronze frame',
+    price: 60,
+  },
+  {
+    id: 'frame-silver',
+    kind: 'avatar',
+    slot: 'frame',
+    value: 'silver',
+    name: 'Silver frame',
+    price: 120,
+  },
+  {
+    id: 'frame-gold',
+    kind: 'avatar',
+    slot: 'frame',
+    value: 'gold',
+    name: 'Gold frame',
+    price: 250,
+  },
+  {
+    id: 'frame-neon',
+    kind: 'avatar',
+    slot: 'frame',
+    value: 'neon',
+    name: 'Neon frame',
+    price: 400,
+  },
+];
+
+export const STARTER_ITEMS: ShopItem[] = STARTER.map((i) => ({
+  description: '',
+  ...i,
+  available: true,
+}));
+
 export interface Reward {
   xp: number;
   coins: number;

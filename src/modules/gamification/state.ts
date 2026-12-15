@@ -5,6 +5,7 @@ import {
   DEFAULT_AVATAR,
   DEFAULT_SETTINGS,
   FREE_PARTS,
+  STARTER_ITEMS,
   type Avatar,
   type AvatarSlot,
   type GamificationState,
@@ -57,7 +58,12 @@ export function addDays(day: string, n = 1): string {
 
 // ---- projection ---------------------------------------------------------------------
 
-const emptyTenant = (): TenantGame => ({ settings: DEFAULT_SETTINGS, items: {}, players: {} });
+const DEFAULT_ITEMS = Object.fromEntries(STARTER_ITEMS.map((i) => [i.id, i]));
+const emptyTenant = (): TenantGame => ({
+  settings: DEFAULT_SETTINGS,
+  items: DEFAULT_ITEMS,
+  players: {},
+});
 const EMPTY = emptyTenant();
 const emptyPlayer = (): Player => ({
   xp: 0,

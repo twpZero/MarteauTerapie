@@ -18,7 +18,6 @@ import {
   leaderboard,
   partsOf,
   playerOf,
-  STARTER_ITEMS,
   streakFor,
   streakOf,
   type GameSettings,
@@ -41,10 +40,6 @@ async function setup() {
   const s = () => h.runtime.state;
   const p = (user = 'sara') => playerOf(s(), 'acme', user);
   const rewards = (user = 'sara') => p(user).rewards.map((x) => `${x.reason}:${x.xp}/${x.coins}`);
-  for (const item of STARTER_ITEMS) {
-    const { id, ...input } = item;
-    await run(g.saveItem('olga', 'acme', id, input));
-  }
   return { ...h, run, s, p, rewards };
 }
 type H = Awaited<ReturnType<typeof setup>>;
