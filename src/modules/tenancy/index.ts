@@ -62,6 +62,7 @@ export const CAPABILITIES = {
   'feedback.manage': ['owner', 'admin'],
   'gamification.manage': ['owner', 'admin'],
   'range.manage': ['owner', 'admin'],
+  'credentials.issue': ['owner', 'admin'],
 } as const satisfies Record<string, readonly Role[]>;
 export type Capability = keyof typeof CAPABILITIES;
 

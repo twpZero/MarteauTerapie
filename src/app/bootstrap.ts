@@ -2,6 +2,7 @@ import type { EventStore } from '@/core';
 import { IndexedDbEventStore, KeyVault, Settings } from '@/adapters/browser';
 import { HttpRangeConnector, MockRangeConnector } from '@/adapters/range';
 import { SyncManager, webrtcConnections } from '@/adapters/sync';
+import { XapiHub } from '@/adapters/xapi';
 import { GLOBAL_TENANT } from '@/modules/identity';
 import type { DeviceServices } from '@/ui/session/SessionProvider';
 import { createRuntime } from './createRuntime';
@@ -58,7 +59,7 @@ export async function bootstrap() {
     ]);
     store = events;
     sync = syncServices(events, settings);
-    device = { keys, settings, ranges: rangeServices(), sync };
+    device = { keys, settings, ranges: rangeServices(), sync, xapi: new XapiHub({ settings }) };
   } catch (error) {
     console.warn('IndexedDB unavailable, data will not persist', error);
     device = { ...memoryDevice(), ranges: rangeServices() };

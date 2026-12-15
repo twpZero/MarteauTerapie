@@ -228,6 +228,93 @@ export const en = {
   'pair.connecting': 'Connecting to your other device…',
   'pair.waitingApproval': 'Waiting for approval on your other device…',
 
+  'nav.integrations': 'Integrations',
+  'integrations.title': 'Integrations',
+  'integrations.intro':
+    'Share what people learn with other platforms: badges as verifiable credentials, and learning records for your learning record store.',
+
+  'cred.title': 'Verifiable credential',
+  'cred.intro':
+    'An Open Badges 3.0 credential signed by the organisation. Keep it in a wallet or share it: anyone can check it without asking us.',
+  'cred.noIssuer': 'Your organisation does not issue credentials yet.',
+  'cred.request': 'Get the credential',
+  'cred.pending': 'Requested. It is signed when the organisation’s issuing device is open.',
+  'cred.checking': 'Checking the signature…',
+  'cred.verified': 'Signature verified',
+  'cred.invalid': 'The signature does not match. Ask your organisation for a new credential.',
+  'cred.download': 'Download credential',
+  'cred.verifyLink': 'Check a credential',
+  'cred.issuerTitle': 'Badge credentials',
+  'cred.issuerIntro':
+    'Learners can get their badges as Open Badges 3.0 credentials. They are signed with a key kept on one device, and checked with its public key (a did:key): nothing to host.',
+  'cred.issuerId': 'Issuer id',
+  'cred.issuerSince': 'Set up',
+  'cred.issuerBy': 'by {name} on {date}',
+  'cred.pendingTitle': 'Requests',
+  'cred.pendingCount_one': '{count} waiting to be signed',
+  'cred.pendingCount_other': '{count} waiting to be signed',
+  'cred.keyHere':
+    'The issuer key is on this device: requests are signed here while an owner or admin is signed in.',
+  'cred.keyElsewhere':
+    'The issuer key is on another device. Requests are signed when that device is open.',
+  'cred.replaceHelp':
+    'If that device is lost, make a new key here. Credentials already issued stay valid.',
+  'cred.replace': 'Make a new issuer key on this device',
+  'cred.setUp': 'Issue credentials from this device',
+
+  'verify.title': 'Check a credential',
+  'verify.intro':
+    'Checks the signature of an Open Badges 3.0 credential signed with a did:key (eddsa-rdfc-2022). Nothing leaves this browser.',
+  'verify.file': 'Credential file',
+  'verify.paste': 'Or paste it',
+  'verify.check': 'Check',
+  'verify.notJson': 'This is not a credential file (JSON).',
+  'verify.valid': 'Valid signature from the issuer named in the credential.',
+  'verify.achievement': 'Achievement',
+  'verify.issuer': 'Issuer',
+  'verify.subject': 'Awarded to',
+  'verify.since': 'Valid from',
+  'verify.trust':
+    'The signature proves who issued it and that nothing changed. Whether you trust that issuer is up to you.',
+  'verify.reason.no-proof': 'This credential is not signed.',
+  'verify.reason.unsupported': 'This kind of signature cannot be checked here.',
+  'verify.reason.bad-key': 'The signing key is not a did:key this page can read.',
+  'verify.reason.bad-signature':
+    'The signature does not match: the credential was changed or forged.',
+  'verify.reason.invalid': 'This file is not a credential that can be checked.',
+  'verify.reason.not-issuer': 'It was signed by someone other than the issuer it names.',
+
+  'lrs.title': 'Learning record store (xAPI)',
+  'lrs.intro':
+    'Send learning activity as xAPI statements: completions, attempts and passes, labs, badges and levels, feedback. Answers, flags, page views and administration are never sent.',
+  'lrs.sendingTo': 'Sending to',
+  'lrs.sent': 'Sent',
+  'lrs.pending': 'Waiting',
+  'lrs.statements_one': '{count} statement',
+  'lrs.statements_other': '{count} statements',
+  'lrs.lastSent': 'Last sent',
+  'lrs.failing': '{error} Statements are kept and sent later.',
+  'lrs.thisDevice':
+    'Statements are sent from this device while the app is open on it. The key and secret stay on this device.',
+  'lrs.sendNow': 'Send now',
+  'lrs.stop': 'Stop sending',
+  'lrs.form': 'Learning record store',
+  'lrs.endpoint': 'xAPI endpoint',
+  'lrs.username': 'Key',
+  'lrs.password': 'Secret',
+  'lrs.version': 'xAPI version',
+  'lrs.homePage': 'Address for activities and accounts',
+  'lrs.cors': 'The LRS must accept requests from this site (CORS).',
+  'lrs.check': 'Check connection',
+  'lrs.save': 'Save and start sending',
+  'lrs.cancel': 'Cancel',
+  'lrs.connected': 'Connected. The LRS supports xAPI {versions}.',
+  'lrs.httpsOnly': 'The endpoint must be an https address.',
+  'lrs.problem.unreachable':
+    'The LRS cannot be reached. Check the address, and that it accepts requests from this site (CORS).',
+  'lrs.problem.refused': 'The LRS refused this key and secret.',
+  'lrs.problem.failed': 'The LRS answered with an error ({status}).',
+
   'org.title': 'Organisation',
   'org.rename': 'Rename',
   'org.members': 'Members',
@@ -1003,6 +1090,96 @@ export const fr: Record<MessageKey, string> = {
   'pair.code': 'Code :',
   'pair.connecting': 'Connexion à votre autre appareil…',
   'pair.waitingApproval': 'En attente d’approbation sur votre autre appareil…',
+
+  'nav.integrations': 'Intégrations',
+  'integrations.title': 'Intégrations',
+  'integrations.intro':
+    'Partagez les apprentissages avec d’autres plateformes : les badges en attestations vérifiables, et les traces d’apprentissage vers votre LRS.',
+
+  'cred.title': 'Attestation vérifiable',
+  'cred.intro':
+    'Une attestation Open Badges 3.0 signée par l’organisation. Gardez-la dans un portefeuille ou partagez-la : chacun peut la vérifier sans nous demander.',
+  'cred.noIssuer': 'Votre organisation ne délivre pas encore d’attestations.',
+  'cred.request': 'Obtenir l’attestation',
+  'cred.pending':
+    'Demandée. Elle est signée dès que l’appareil émetteur de l’organisation est ouvert.',
+  'cred.checking': 'Vérification de la signature…',
+  'cred.verified': 'Signature vérifiée',
+  'cred.invalid':
+    'La signature ne correspond pas. Demandez une nouvelle attestation à votre organisation.',
+  'cred.download': 'Télécharger l’attestation',
+  'cred.verifyLink': 'Vérifier une attestation',
+  'cred.issuerTitle': 'Attestations de badges',
+  'cred.issuerIntro':
+    'Les apprenants peuvent obtenir leurs badges en attestations Open Badges 3.0. Elles sont signées avec une clé gardée sur un seul appareil et vérifiées avec sa clé publique (un did:key) : rien à héberger.',
+  'cred.issuerId': 'Identifiant de l’émetteur',
+  'cred.issuerSince': 'Mis en place',
+  'cred.issuerBy': 'par {name} le {date}',
+  'cred.pendingTitle': 'Demandes',
+  'cred.pendingCount_one': '{count} en attente de signature',
+  'cred.pendingCount_other': '{count} en attente de signature',
+  'cred.keyHere':
+    'La clé d’émission est sur cet appareil : les demandes sont signées ici tant qu’un propriétaire ou administrateur est connecté.',
+  'cred.keyElsewhere':
+    'La clé d’émission est sur un autre appareil. Les demandes sont signées quand cet appareil est ouvert.',
+  'cred.replaceHelp':
+    'Si cet appareil est perdu, créez une nouvelle clé ici. Les attestations déjà délivrées restent valides.',
+  'cred.replace': 'Créer une nouvelle clé d’émission sur cet appareil',
+  'cred.setUp': 'Délivrer les attestations depuis cet appareil',
+
+  'verify.title': 'Vérifier une attestation',
+  'verify.intro':
+    'Vérifie la signature d’une attestation Open Badges 3.0 signée avec un did:key (eddsa-rdfc-2022). Rien ne quitte ce navigateur.',
+  'verify.file': 'Fichier d’attestation',
+  'verify.paste': 'Ou collez-la',
+  'verify.check': 'Vérifier',
+  'verify.notJson': 'Ce n’est pas un fichier d’attestation (JSON).',
+  'verify.valid': 'Signature valide de l’émetteur nommé dans l’attestation.',
+  'verify.achievement': 'Réussite',
+  'verify.issuer': 'Émetteur',
+  'verify.subject': 'Décernée à',
+  'verify.since': 'Valide depuis',
+  'verify.trust':
+    'La signature prouve qui l’a délivrée et que rien n’a changé. Faire confiance à cet émetteur reste votre décision.',
+  'verify.reason.no-proof': 'Cette attestation n’est pas signée.',
+  'verify.reason.unsupported': 'Ce type de signature ne peut pas être vérifié ici.',
+  'verify.reason.bad-key': 'La clé de signature n’est pas un did:key lisible par cette page.',
+  'verify.reason.bad-signature':
+    'La signature ne correspond pas : l’attestation a été modifiée ou falsifiée.',
+  'verify.reason.invalid': 'Ce fichier n’est pas une attestation vérifiable.',
+  'verify.reason.not-issuer':
+    'Elle a été signée par quelqu’un d’autre que l’émetteur qu’elle nomme.',
+
+  'lrs.title': 'Entrepôt de traces d’apprentissage (xAPI)',
+  'lrs.intro':
+    'Envoyez l’activité d’apprentissage en déclarations xAPI : leçons terminées, tentatives et réussites, labs, badges et niveaux, retours. Les réponses, flags, pages vues et actions d’administration ne sont jamais envoyés.',
+  'lrs.sendingTo': 'Envoi vers',
+  'lrs.sent': 'Envoyées',
+  'lrs.pending': 'En attente',
+  'lrs.statements_one': '{count} déclaration',
+  'lrs.statements_other': '{count} déclarations',
+  'lrs.lastSent': 'Dernier envoi',
+  'lrs.failing': '{error} Les déclarations sont gardées et envoyées plus tard.',
+  'lrs.thisDevice':
+    'Les déclarations partent de cet appareil tant que l’application y est ouverte. La clé et le secret restent sur cet appareil.',
+  'lrs.sendNow': 'Envoyer maintenant',
+  'lrs.stop': 'Arrêter l’envoi',
+  'lrs.form': 'Entrepôt de traces d’apprentissage',
+  'lrs.endpoint': 'Point d’accès xAPI',
+  'lrs.username': 'Clé',
+  'lrs.password': 'Secret',
+  'lrs.version': 'Version xAPI',
+  'lrs.homePage': 'Adresse des activités et des comptes',
+  'lrs.cors': 'Le LRS doit accepter les requêtes de ce site (CORS).',
+  'lrs.check': 'Tester la connexion',
+  'lrs.save': 'Enregistrer et lancer l’envoi',
+  'lrs.cancel': 'Annuler',
+  'lrs.connected': 'Connecté. Le LRS prend en charge xAPI {versions}.',
+  'lrs.httpsOnly': 'Le point d’accès doit être une adresse https.',
+  'lrs.problem.unreachable':
+    'Le LRS est injoignable. Vérifiez l’adresse et qu’il accepte les requêtes de ce site (CORS).',
+  'lrs.problem.refused': 'Le LRS a refusé cette clé et ce secret.',
+  'lrs.problem.failed': 'Le LRS a répondu par une erreur ({status}).',
 
   'org.title': 'Organisation',
   'org.rename': 'Renommer',

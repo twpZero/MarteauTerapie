@@ -1,7 +1,7 @@
 # Roadmap
 
 Milestones are vertical slices: each ships working, tested features on GitHub Pages.
-M0 to M8 are done.
+M0 to M9 are done.
 
 | #   | Milestone          | Content                                                                                                                                                  |
 | --- | ------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -14,7 +14,7 @@ M0 to M8 are done.
 | M6  | Gamification       | XP, coins, streaks and freezes, streak bonuses, avatar and shop, opt-in leaderboard, XP and streak badge criteria                                        |
 | M7  | Cyber range        | Connector port, practice range with a simulated terminal, HTTP connector, lab exercises, objectives, hints, time limits                                  |
 | M8  | Live sync          | Encrypted rooms per organisation (Yjs over WebRTC, IndexedDB), invite links, presence, device pairing, configurable signaling                            |
-| M9  | Interop            | Open Badges 3.0 export, xAPI LRS forwarding; relay + LTI 1.3 when a server is allowed                                                                    |
+| M9  | Interop            | Open Badges 3.0 credentials (eddsa-rdfc-2022, did:key) with a public verify page, xAPI forwarding to an LRS from one admin device                        |
 
 ## Carried over
 
@@ -46,3 +46,8 @@ M0 to M8 are done.
   Nostr relays carrying the sealed events (see ADR 2).
 - TURN servers for networks where direct WebRTC connections fail.
 - Encrypting the local event log at rest, and removing a device key (lost device).
+- Credential revocation (a hosted status list), credentials for levels and competencies,
+  and CLR 2.0 transcripts.
+- Handing the issuer key to another admin's device instead of making a new one.
+- Voiding xAPI statements when a badge is revoked, and an xAPI profile (cmi5) for courses.
+- Encrypting the LRS secret at rest, and LTI 1.3 launch when a server is allowed.

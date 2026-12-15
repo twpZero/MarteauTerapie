@@ -6,6 +6,7 @@ import { newId } from '../common/ids';
 import type { RangeServices } from '../range/RangesProvider';
 import { useRuntime, useRuntimeState } from '../runtime/RuntimeProvider';
 import type { SyncService } from '../sync/SyncProvider';
+import type { XapiService } from '../integrations/xapi';
 
 /** Device services the UI needs; the app wires real adapters, tests wire fakes. */
 export interface DeviceServices {
@@ -20,6 +21,7 @@ export interface DeviceServices {
   };
   ranges: RangeServices;
   sync: SyncService;
+  xapi: XapiService;
 }
 
 interface Session {

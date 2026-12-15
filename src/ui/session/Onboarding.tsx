@@ -1,4 +1,5 @@
 import { useState, type FormEvent } from 'react';
+import { Link } from 'react-router-dom';
 import { ErrorText } from '../common/ErrorText';
 import { useAction } from '../common/useAction';
 import { useI18n } from '../i18n/I18nProvider';
@@ -30,6 +31,9 @@ export function Onboarding() {
         <ErrorText error={create.error} />
       </form>
       <p className="hint">{t('onboarding.otherDevice')}</p>
+      <p className="hint">
+        <Link to="/verify">{t('cred.verifyLink')}</Link>
+      </p>
       {localProfiles.length > 0 && (
         <>
           <h2>{t('onboarding.existing')}</h2>
