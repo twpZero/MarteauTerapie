@@ -65,11 +65,11 @@ function attendanceErrors(p: unknown): string[] {
   const errors: string[] = [];
   if (!isId(a.learner)) errors.push('learner');
   if (!ATTENDANCE.includes(a.status as never)) errors.push('status');
-  if (
-    a.minutesLate !== undefined &&
-    (typeof a.minutesLate !== 'number' || !Number.isInteger(a.minutesLate) || a.minutesLate < 0)
-  ) {
-    errors.push('minutesLate');
+  for (const field of ['minutesLate', 'minutesLeftEarly'] as const) {
+    const v = a[field];
+    if (v !== undefined && (typeof v !== 'number' || !Number.isInteger(v) || v < 0)) {
+      errors.push(field);
+    }
   }
   if (!isText(a.note, 500)) errors.push('note is at most 500 characters');
   return errors;

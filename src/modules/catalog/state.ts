@@ -41,6 +41,8 @@ export interface LessonContent {
   title: string;
   blocks: Block[];
   requires?: RequirementExpr | null;
+  /** Standard duration in minutes: the time the lesson is expected to take. */
+  minutes?: number;
 }
 export interface ExerciseContent {
   title: string;
@@ -155,8 +157,16 @@ export function createCatalogProjection(kinds: Record<string, ExerciseKind>) {
         }
         case 'catalog.lesson.updated': {
           const p = e.payload as LessonContent;
-          return patch(s, 'lessons', id, (l) =>
-            withRequires({ ...l, title: p.title.trim(), blocks: p.blocks }, p.requires),
+          return patch(s, 'lessons', id, ({ minutes: _old, ...l }) =>
+            withRequires(
+              {
+                ...l,
+                title: p.title.trim(),
+                blocks: p.blocks,
+                ...(p.minutes ? { minutes: p.minutes } : {}),
+              },
+              p.requires,
+            ),
           );
         }
         case 'catalog.lesson.removed': {

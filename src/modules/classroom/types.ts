@@ -43,6 +43,8 @@ export interface AttendancePayload {
   learner: string;
   status: AttendanceStatus;
   minutesLate?: number;
+  /** Minutes missed at the end, for the hours a learner actually attended. */
+  minutesLeftEarly?: number;
   note?: string;
 }
 
