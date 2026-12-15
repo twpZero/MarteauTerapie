@@ -4,7 +4,7 @@ import { compareEvents } from '../events/order';
 import type { DomainEvent, EventDraft } from '../events/types';
 import { signEvent, type SigningIdentity } from '../crypto/signing';
 import type { EventTypeDefinition, ModuleDefinition } from '../module/types';
-import { ProjectionEngine } from '../projection/engine';
+import { ProjectionEngine, replay } from '../projection/engine';
 import type { StateView } from '../projection/types';
 import { RulesEngine } from '../rules/engine';
 import type { Rule } from '../rules/types';
@@ -125,6 +125,18 @@ export class Runtime {
       current = current.context.causedBy ? byId.get(current.context.causedBy) : undefined;
     }
     return chain;
+  }
+
+  /**
+   * State as it was after the first `count` log entries (time travel).
+   * Only applied events count; rejected ones never changed state.
+   */
+  stateAt(count: number): StateView {
+    const events = this.entries
+      .slice(0, count)
+      .filter((e) => e.status === 'applied')
+      .map((e) => e.event);
+    return replay(this.projections.definitions(), events);
   }
 
   subscribe(listener: Listener): () => void {

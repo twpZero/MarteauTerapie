@@ -22,9 +22,9 @@ describe('expression evaluation', () => {
 
   it('lists failing leaves for explanations', () => {
     expect(failingLeaves(expr, leaf)).toEqual([]);
-    expect(failingLeaves({ all: [{ has: 'a' }, { has: 'c' }, { not: { has: 'a' } }] }, leaf)).toEqual(
-      [{ has: 'c' }],
-    );
+    expect(
+      failingLeaves({ all: [{ has: 'a' }, { has: 'c' }, { not: { has: 'a' } }] }, leaf),
+    ).toEqual([{ has: 'c' }]);
     expect(failingLeaves({ atLeast: 2, of: [{ has: 'c' }, { has: 'd' }] }, leaf)).toHaveLength(2);
     expect(failingLeaves({ has: 'q' }, leaf)).toEqual([{ has: 'q' }]);
   });

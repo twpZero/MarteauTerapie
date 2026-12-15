@@ -31,7 +31,9 @@ const rule: Rule = {
 
 describe('templates and matching', () => {
   it('keeps types for full templates and interpolates partial ones', () => {
-    expect(resolveTemplates({ a: '{{event.result.score}}', b: 'x-{{event.actor}}', c: [1] }, { event })).toEqual({
+    expect(
+      resolveTemplates({ a: '{{event.result.score}}', b: 'x-{{event.actor}}', c: [1] }, { event }),
+    ).toEqual({
       a: 0.9,
       b: 'x-alice',
       c: [1],
@@ -76,7 +78,10 @@ describe('RulesEngine', () => {
   it('evaluates queries against projections', () => {
     const engine = new RulesEngine();
     engine.addQuery('reviews', (_s, args) => (args.user === 'alice' ? 3 : 0));
-    engine.addRule({ ...rule, if: { query: 'reviews', args: { user: '{{event.actor}}' }, gte: 3 } });
+    engine.addRule({
+      ...rule,
+      if: { query: 'reviews', args: { user: '{{event.actor}}' }, gte: 3 },
+    });
     expect(engine.evaluate(event, state)).toHaveLength(1);
     expect(engine.evaluate({ ...event, id: 'e3', actor: 'bob' }, state)).toHaveLength(0);
     expect(() => engine.addQuery('reviews', () => 0)).toThrow('already registered');

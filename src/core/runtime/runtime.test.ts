@@ -38,12 +38,25 @@ describe('Runtime', () => {
     expect(runtime.explain(badge.event.id).map((e) => e.id)).toEqual([second.id, badge.event.id]);
   });
 
+  it('travels back in time', async () => {
+    const { runtime } = makeRuntime();
+    await runtime.start();
+    await runtime.dispatch(lesson('alice', 'l1'));
+    await runtime.dispatch(lesson('alice', 'l2'));
+    expect(runtime.stateAt(2).get<DemoState>('demo').points.alice).toBe(10);
+    expect(runtime.stateAt(0).get<DemoState>('demo').points).toEqual({});
+    expect(runtime.stateAt(99).get<DemoState>('demo').badges.alice).toEqual(['starter']);
+  });
+
   it('stores only authored events; rewards are re-derived on replay', async () => {
     const { runtime, store } = makeRuntime();
     await runtime.start();
     await runtime.dispatch(lesson('bob', 'l1'));
     await runtime.dispatch(lesson('bob', 'l2'));
-    expect((await store.all()).map((e) => e.type)).toEqual(['demo.lesson.completed', 'demo.lesson.completed']);
+    expect((await store.all()).map((e) => e.type)).toEqual([
+      'demo.lesson.completed',
+      'demo.lesson.completed',
+    ]);
 
     const replica = makeRuntime({ store }).runtime;
     await replica.start();
@@ -54,9 +67,17 @@ describe('Runtime', () => {
   it('validates and authorizes on dispatch', async () => {
     const { runtime } = makeRuntime();
     await runtime.start();
-    await expect(runtime.dispatch({ ...lesson('a', 'x'), type: 'demo.nope' })).rejects.toThrow('Unknown event type');
+    await expect(runtime.dispatch({ ...lesson('a', 'x'), type: 'demo.nope' })).rejects.toThrow(
+      'Unknown event type',
+    );
     await expect(
-      runtime.dispatch({ type: 'demo.points.awarded', actor: 'a', object: { kind: 'p', id: 'xp' }, payload: {}, context: lesson('a', 'x').context }),
+      runtime.dispatch({
+        type: 'demo.points.awarded',
+        actor: 'a',
+        object: { kind: 'p', id: 'xp' },
+        payload: {},
+        context: lesson('a', 'x').context,
+      }),
     ).rejects.toThrow('amount must be a number');
     const grant = {
       type: 'demo.badge.granted',
@@ -66,7 +87,12 @@ describe('Runtime', () => {
     };
     await expect(runtime.dispatch(grant)).rejects.toBeInstanceOf(DispatchError);
 
-    await runtime.dispatch({ ...grant, type: 'demo.teacher.appointed', actor: 'admin', object: { kind: 'user', id: 'tina' } });
+    await runtime.dispatch({
+      ...grant,
+      type: 'demo.teacher.appointed',
+      actor: 'admin',
+      object: { kind: 'user', id: 'tina' },
+    });
     await runtime.dispatch({ ...grant, actor: 'tina' });
     expect(demo(runtime).badges.tina).toEqual(['elite']);
   });
@@ -87,19 +113,29 @@ describe('Runtime', () => {
       ...over,
     });
     await store.append([forged({})]);
-    await store.append([forged({ id: 'zz-rule', context: { tenant: 't1', scope: { kind: 'tenant' }, source: 'rule' } })]);
+    await store.append([
+      forged({
+        id: 'zz-rule',
+        context: { tenant: 't1', scope: { kind: 'tenant' }, source: 'rule' },
+      }),
+    ]);
     await store.append([forged({ id: 'zz-type', type: 'future.thing' })]);
     await runtime.rebuild();
 
     const statuses = Object.fromEntries(runtime.log().map((e) => [e.event.id, e.status]));
-    expect(statuses).toMatchObject({ 'zz-forged': 'rejected', 'zz-rule': 'rejected', 'zz-type': 'unknown-type' });
+    expect(statuses).toMatchObject({
+      'zz-forged': 'rejected',
+      'zz-rule': 'rejected',
+      'zz-type': 'unknown-type',
+    });
     expect(demo(runtime).badges.mallory).toBeUndefined();
   });
 
   it('signs events and drops those with bad signatures', async () => {
     const alice = await generateSigningIdentity();
     const keys = new Map([[alice.keyId, alice.publicKey]]);
-    const verify = async (e: DomainEvent) => (e.signer ? verifyEvent(e, keys.get(e.signer) ?? '') : false);
+    const verify = async (e: DomainEvent) =>
+      e.signer ? verifyEvent(e, keys.get(e.signer) ?? '') : false;
     const { runtime, store } = makeRuntime({ signer: alice, verify });
     await runtime.start();
     const signed = await runtime.dispatch(lesson('alice', 'l1'));
@@ -146,21 +182,44 @@ describe('Runtime', () => {
     await runtime.setRule({
       id: 'points-per-lesson',
       when: { type: 'demo.lesson.completed' },
-      then: [{ type: 'demo.points.awarded', object: { kind: 'points', id: 'xp' }, payload: { amount: 25 } }],
+      then: [
+        {
+          type: 'demo.points.awarded',
+          object: { kind: 'points', id: 'xp' },
+          payload: { amount: 25 },
+        },
+      ],
     });
     expect(demo(runtime).points.alice).toBe(25);
-    await expect(runtime.setRule({ id: 'x', when: {}, then: [] })).rejects.toThrow('needs a "when"');
+    await expect(runtime.setRule({ id: 'x', when: {}, then: [] })).rejects.toThrow(
+      'needs a "when"',
+    );
   });
 
   it('stops rule loops at the configured depth', async () => {
     const loop = defineModule({
       id: 'loop',
       eventTypes: { 'loop.ping': { verb: 'v' } },
-      rules: [{ id: 'echo', when: { type: 'loop.ping' }, then: [{ type: 'loop.ping', object: { kind: 'x', id: 'x' } }] }],
+      rules: [
+        {
+          id: 'echo',
+          when: { type: 'loop.ping' },
+          then: [{ type: 'loop.ping', object: { kind: 'x', id: 'x' } }],
+        },
+      ],
     });
-    const runtime = new Runtime({ store: new InMemoryEventStore(), node: 'n', maxRuleDepth: 3 }).use(loop);
+    const runtime = new Runtime({
+      store: new InMemoryEventStore(),
+      node: 'n',
+      maxRuleDepth: 3,
+    }).use(loop);
     await runtime.start();
-    await runtime.dispatch({ type: 'loop.ping', actor: 'a', object: { kind: 'x', id: 'x' }, context: { tenant: 't', scope: { kind: 'tenant' } } });
+    await runtime.dispatch({
+      type: 'loop.ping',
+      actor: 'a',
+      object: { kind: 'x', id: 'x' },
+      context: { tenant: 't', scope: { kind: 'tenant' } },
+    });
     expect(runtime.log()).toHaveLength(4);
     runtime.stop();
   });
@@ -168,6 +227,8 @@ describe('Runtime', () => {
   it('refuses duplicate modules and badly named event types', () => {
     const runtime = new Runtime({ store: new InMemoryEventStore(), node: 'n' }).use(demoModule);
     expect(() => runtime.use(demoModule)).toThrow('already registered');
-    expect(() => defineModule({ id: 'a', eventTypes: { 'b.x': { verb: 'v' } } })).toThrow('prefixed');
+    expect(() => defineModule({ id: 'a', eventTypes: { 'b.x': { verb: 'v' } } })).toThrow(
+      'prefixed',
+    );
   });
 });

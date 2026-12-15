@@ -25,10 +25,16 @@ export const demoProjection = defineProjection<DemoState>({
       case 'demo.points.awarded':
         return {
           ...s,
-          points: { ...s.points, [e.actor]: (s.points[e.actor] ?? 0) + Number((e.payload as { amount: number }).amount) },
+          points: {
+            ...s.points,
+            [e.actor]: (s.points[e.actor] ?? 0) + Number((e.payload as { amount: number }).amount),
+          },
         };
       case 'demo.badge.granted':
-        return { ...s, badges: { ...s.badges, [e.actor]: [...(s.badges[e.actor] ?? []), e.object.id] } };
+        return {
+          ...s,
+          badges: { ...s.badges, [e.actor]: [...(s.badges[e.actor] ?? []), e.object.id] },
+        };
       case 'demo.teacher.appointed':
         return { ...s, teachers: [...s.teachers, e.object.id] };
       default:
@@ -43,7 +49,8 @@ export const demoModule = defineModule({
     'demo.lesson.completed': { verb: 'completed' },
     'demo.points.awarded': {
       verb: 'earned',
-      validate: (p) => (typeof (p as { amount?: unknown }).amount === 'number' ? [] : ['amount must be a number']),
+      validate: (p) =>
+        typeof (p as { amount?: unknown }).amount === 'number' ? [] : ['amount must be a number'],
     },
     'demo.badge.granted': {
       verb: 'earned',
@@ -56,7 +63,7 @@ export const demoModule = defineModule({
       authorize: (e) => e.actor === 'admin',
     },
   },
-  projections: [demoProjection as never],
+  projections: [demoProjection],
   queries: {
     completedCount: (state, args) =>
       state.get<DemoState>('demo').completed[String(args.user)]?.length ?? 0,
@@ -65,7 +72,13 @@ export const demoModule = defineModule({
     {
       id: 'points-per-lesson',
       when: { type: 'demo.lesson.completed' },
-      then: [{ type: 'demo.points.awarded', object: { kind: 'points', id: 'xp' }, payload: { amount: 10 } }],
+      then: [
+        {
+          type: 'demo.points.awarded',
+          object: { kind: 'points', id: 'xp' },
+          payload: { amount: 10 },
+        },
+      ],
     },
     {
       id: 'badge-after-two-lessons',

@@ -11,7 +11,7 @@ const events = [{ id: '1' }, { id: '2' }, { id: '3' }] as DomainEvent[];
 describe('projections', () => {
   it('applies events and resets', () => {
     const engine = new ProjectionEngine();
-    engine.register(counter as never);
+    engine.register(counter);
     events.forEach((e) => engine.apply(e));
     expect(engine.get<number>('count')).toBe(3);
     expect(engine.names()).toEqual(['count']);
@@ -21,13 +21,13 @@ describe('projections', () => {
 
   it('rejects duplicates and unknown names', () => {
     const engine = new ProjectionEngine();
-    engine.register(counter as never);
-    expect(() => engine.register(counter as never)).toThrow('already registered');
+    engine.register(counter);
+    expect(() => engine.register(counter)).toThrow('already registered');
     expect(() => engine.get('nope')).toThrow('Unknown projection');
   });
 
   it('replays up to a point in time', () => {
-    expect(replay([counter as never], events).get<number>('count')).toBe(3);
-    expect(replay([counter as never], events, (e) => e.id === '3').get<number>('count')).toBe(2);
+    expect(replay([counter], events).get<number>('count')).toBe(3);
+    expect(replay([counter], events, (e) => e.id === '3').get<number>('count')).toBe(2);
   });
 });

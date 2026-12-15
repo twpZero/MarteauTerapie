@@ -1,8 +1,6 @@
 /** Who can see an event. Encryption keys are chosen per scope. */
 export type Scope =
-  | { kind: 'tenant' }
-  | { kind: 'group'; id: string }
-  | { kind: 'private'; userId: string };
+  { kind: 'tenant' } | { kind: 'group'; id: string } | { kind: 'private'; userId: string };
 
 export interface ObjectRef {
   kind: string;

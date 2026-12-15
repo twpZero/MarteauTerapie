@@ -1,17 +1,16 @@
 import type { DomainEvent } from '../events/types';
-import type { Projection, StateView } from './types';
+import type { AnyProjection, StateView } from './types';
 
 export class ProjectionEngine implements StateView {
-  private readonly projections = new Map<string, Projection<unknown>>();
+  private readonly projections = new Map<string, AnyProjection>();
   private states = new Map<string, unknown>();
 
-  register(projection: Projection<never>): void {
+  register(projection: AnyProjection): void {
     if (this.projections.has(projection.name)) {
       throw new Error(`Projection already registered: ${projection.name}`);
     }
-    const p = projection as unknown as Projection<unknown>;
-    this.projections.set(p.name, p);
-    this.states.set(p.name, p.initial());
+    this.projections.set(projection.name, projection);
+    this.states.set(projection.name, projection.initial());
   }
 
   apply(event: DomainEvent): void {
@@ -32,11 +31,15 @@ export class ProjectionEngine implements StateView {
   names(): string[] {
     return [...this.projections.keys()];
   }
+
+  definitions(): AnyProjection[] {
+    return [...this.projections.values()];
+  }
 }
 
 /** Replay events into fresh projection states (time travel, audit, tests). */
 export function replay(
-  projections: Projection<never>[],
+  projections: AnyProjection[],
   events: DomainEvent[],
   until?: (e: DomainEvent) => boolean,
 ): StateView {

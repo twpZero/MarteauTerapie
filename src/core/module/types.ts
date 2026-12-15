@@ -1,5 +1,5 @@
 import type { DomainEvent } from '../events/types';
-import type { Projection, StateView } from '../projection/types';
+import type { AnyProjection, StateView } from '../projection/types';
 import type { Query } from '../rules/engine';
 import type { Rule } from '../rules/types';
 
@@ -20,7 +20,7 @@ export interface EventTypeDefinition {
 export interface ModuleDefinition {
   id: string;
   eventTypes: Record<string, EventTypeDefinition>;
-  projections?: Projection<never>[];
+  projections?: AnyProjection[];
   queries?: Record<string, Query>;
   rules?: Rule[];
 }

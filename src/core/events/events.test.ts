@@ -44,7 +44,9 @@ describe('HybridClock', () => {
   });
 
   it('keeps node ids containing dashes', () => {
-    expect(decodeHlc(encodeHlc({ millis: 1, counter: 2, node: 'dev-ice-1' })).node).toBe('dev-ice-1');
+    expect(decodeHlc(encodeHlc({ millis: 1, counter: 2, node: 'dev-ice-1' })).node).toBe(
+      'dev-ice-1',
+    );
   });
 
   it('rejects malformed values', () => {

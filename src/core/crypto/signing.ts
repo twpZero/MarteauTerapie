@@ -23,7 +23,10 @@ function signedBytes(event: DomainEvent): Uint8Array<ArrayBuffer> {
   return utf8.encode(canonicalize(rest)) as Uint8Array<ArrayBuffer>;
 }
 
-export async function signEvent(event: DomainEvent, identity: SigningIdentity): Promise<DomainEvent> {
+export async function signEvent(
+  event: DomainEvent,
+  identity: SigningIdentity,
+): Promise<DomainEvent> {
   const unsigned = { ...event, signer: identity.keyId };
   const sig = await crypto.subtle.sign(ALGO, identity.privateKey, signedBytes(unsigned));
   return { ...unsigned, sig: toBase64Url(new Uint8Array(sig)) };
@@ -32,7 +35,9 @@ export async function signEvent(event: DomainEvent, identity: SigningIdentity): 
 export async function verifyEvent(event: DomainEvent, publicKey: string): Promise<boolean> {
   if (!event.sig) return false;
   try {
-    const key = await crypto.subtle.importKey('raw', fromBase64Url(publicKey), ALGO, false, ['verify']);
+    const key = await crypto.subtle.importKey('raw', fromBase64Url(publicKey), ALGO, false, [
+      'verify',
+    ]);
     return await crypto.subtle.verify(ALGO, key, fromBase64Url(event.sig), signedBytes(event));
   } catch {
     return false;
