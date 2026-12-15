@@ -1,10 +1,12 @@
 import { InMemoryEventStore, Runtime, type EventStore, type SigningIdentity } from '@/core';
 import { accessModule } from '@/modules/access';
 import { createCatalogModule, defaultExerciseKinds } from '@/modules/catalog';
+import { classroomModule } from '@/modules/classroom';
 import { competencyModule } from '@/modules/competency';
 import { credentialsModule } from '@/modules/credentials';
 import { groupsModule } from '@/modules/groups';
 import { identityModule } from '@/modules/identity';
+import { keyringModule } from '@/modules/keyring';
 import { navigationModule } from '@/modules/navigation';
 import { recognitionModule } from '@/modules/recognition';
 import { feedbackModule } from '@/modules/feedback';
@@ -25,6 +27,8 @@ export const modules = [
   gamificationModule,
   rangeModule,
   credentialsModule,
+  keyringModule,
+  classroomModule,
   navigationModule,
 ];
 

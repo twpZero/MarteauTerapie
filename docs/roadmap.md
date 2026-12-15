@@ -1,21 +1,23 @@
 # Roadmap
 
 Milestones are vertical slices: each ships working, tested features on GitHub Pages.
-M0 to M10 are done.
+M0 to M11 are done.
 
-| #   | Milestone          | Content                                                                                                                                                  |
-| --- | ------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| M0  | Foundation         | Docs, tooling, CI/CD to Pages, core (events, projections, rules, unlock graph, crypto, store), app shell                                                 |
-| M1  | Identity & tenancy | Local profiles and keys, roles, tenants and invites, internal/external affiliation, groups, access grants, IndexedDB persistence, live sync between tabs |
-| M2  | Catalog            | Paths → courses → lessons → exercises (quiz, flag), editors and player, sharing, prerequisites and sequential lessons, derived pass/completion events    |
-| M3  | Competencies       | Dimensions, ECSF + NICE seed and mapping, skill tree view, sort/filter by dimension, levels, content alignments, skill prerequisites                     |
-| M4  | Recognition        | Badges, level tracks, milestones, rules editor, requirement builder, unlock map, award explanations                                                      |
-| M5  | Feedback           | Requests, peer/learner/teacher reviews, course ratings, aptitude points, review badges                                                                   |
-| M6  | Gamification       | XP, coins, streaks and freezes, streak bonuses, avatar and shop, opt-in leaderboard, XP and streak badge criteria                                        |
-| M7  | Cyber range        | Connector port, practice range with a simulated terminal, HTTP connector, lab exercises, objectives, hints, time limits                                  |
-| M8  | Live sync          | Encrypted rooms per organisation (Yjs over WebRTC, IndexedDB), invite links, presence, device pairing, configurable signaling                            |
-| M9  | Interop            | Open Badges 3.0 credentials (eddsa-rdfc-2022, did:key) with a public verify page, xAPI forwarding to an LRS from one admin device                        |
-| M10 | Games              | HTML games (made with Claude, for example) as lesson blocks and scored exercises, sandboxed, stored in the lesson, instructions to paste into Claude     |
+| #   | Milestone          | Content                                                                                                                                                                |
+| --- | ------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| M0  | Foundation         | Docs, tooling, CI/CD to Pages, core (events, projections, rules, unlock graph, crypto, store), app shell                                                               |
+| M1  | Identity & tenancy | Local profiles and keys, roles, tenants and invites, internal/external affiliation, groups, access grants, IndexedDB persistence, live sync between tabs               |
+| M2  | Catalog            | Paths → courses → lessons → exercises (quiz, flag), editors and player, sharing, prerequisites and sequential lessons, derived pass/completion events                  |
+| M3  | Competencies       | Dimensions, ECSF + NICE seed and mapping, skill tree view, sort/filter by dimension, levels, content alignments, skill prerequisites                                   |
+| M4  | Recognition        | Badges, level tracks, milestones, rules editor, requirement builder, unlock map, award explanations                                                                    |
+| M5  | Feedback           | Requests, peer/learner/teacher reviews, course ratings, aptitude points, review badges                                                                                 |
+| M6  | Gamification       | XP, coins, streaks and freezes, streak bonuses, avatar and shop, opt-in leaderboard, XP and streak badge criteria                                                      |
+| M7  | Cyber range        | Connector port, practice range with a simulated terminal, HTTP connector, lab exercises, objectives, hints, time limits                                                |
+| M8  | Live sync          | Encrypted rooms per organisation (Yjs over WebRTC, IndexedDB), invite links, presence, device pairing, configurable signaling                                          |
+| M9  | Interop            | Open Badges 3.0 credentials (eddsa-rdfc-2022, did:key) with a public verify page, xAPI forwarding to an LRS from one admin device                                      |
+| M10 | Games              | HTML games (made with Claude, for example) as lesson blocks and scored exercises, sandboxed, stored in the lesson, instructions to paste into Claude                   |
+| M11 | Classroom          | Live sessions for groups (built-in video room, Jitsi, any link), attendance register, rubrics and evaluations, CSV sheets, records encrypted for staff and the learner |
+| M12 | Statistics         | Stats viewer role (organisation-wide or per group), dashboards: attendance, absences, enrolment, completion, scores, drop-off, learners at risk, group completion      |
 
 ## Carried over
 
@@ -55,3 +57,7 @@ M0 to M10 are done.
 - Verified game results (a server replaying the game, or signed results), so a scored
   game can prove a skill; today a learner can fake the result from the console.
 - Embedding games hosted elsewhere by URL, and games larger than 180 KB (needs storage).
+- Self check-in for sessions (a code shown on the teacher's screen), and reminders.
+- xAPI statements for attendance (`attended`), sent by a staff device that can read them.
+- Per-group keys, so scoped stats viewers only hold their groups' records.
+- Recording sessions, and Jitsi tokens (JaaS or a university Jitsi with authentication).

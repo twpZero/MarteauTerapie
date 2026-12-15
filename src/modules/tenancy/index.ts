@@ -63,6 +63,9 @@ export const CAPABILITIES = {
   'gamification.manage': ['owner', 'admin'],
   'range.manage': ['owner', 'admin'],
   'credentials.issue': ['owner', 'admin'],
+  /** Read attendance and evaluations: holders get the organisation's staff key. */
+  'records.keep': ['owner', 'admin', 'teacher'],
+  'sessions.manage': ['owner', 'admin', 'teacher'],
 } as const satisfies Record<string, readonly Role[]>;
 export type Capability = keyof typeof CAPABILITIES;
 

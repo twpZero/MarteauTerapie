@@ -17,7 +17,7 @@ export function useRuntime(): Runtime {
 function useRuntimeVersion(runtime: Runtime): number {
   return useSyncExternalStore(
     (onChange) => runtime.subscribe(onChange),
-    () => runtime.log().length,
+    () => runtime.version,
   );
 }
 

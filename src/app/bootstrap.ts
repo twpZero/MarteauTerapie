@@ -2,7 +2,10 @@ import type { EventStore } from '@/core';
 import { IndexedDbEventStore, KeyVault, Settings } from '@/adapters/browser';
 import { HttpRangeConnector, MockRangeConnector } from '@/adapters/range';
 import { SyncManager, webrtcConnections } from '@/adapters/sync';
+import { Keyring } from '@/adapters/keyring';
+import { meshVideo } from '@/adapters/video';
 import { XapiHub } from '@/adapters/xapi';
+import { ROOM_LIMIT } from '@/modules/classroom';
 import { GLOBAL_TENANT } from '@/modules/identity';
 import type { DeviceServices } from '@/ui/session/SessionProvider';
 import { createRuntime } from './createRuntime';
@@ -32,14 +35,18 @@ export function signalingServers(settings: DeviceServices['settings']): string[]
   return list(import.meta.env.VITE_SIGNALING as string | undefined) ?? DEFAULT_SIGNALING;
 }
 
-function syncServices(store: EventStore, settings: DeviceServices['settings']) {
+const iceServers = (): RTCIceServer[] => {
   const stun = list(import.meta.env.VITE_STUN as string | undefined);
+  return stun ? stun.map((urls) => ({ urls })) : DEFAULT_ICE;
+};
+
+function syncServices(store: EventStore, settings: DeviceServices['settings']) {
   return new SyncManager({
     store,
     settings,
     connect: webrtcConnections({
       signaling: signalingServers(settings),
-      iceServers: stun ? stun.map((urls) => ({ urls })) : DEFAULT_ICE,
+      iceServers: iceServers(),
     }),
     // Profiles and device keys live outside organisations and travel with their owner.
     isShared: (e) => e.context.tenant === GLOBAL_TENANT,
@@ -59,7 +66,19 @@ export async function bootstrap() {
     ]);
     store = events;
     sync = syncServices(events, settings);
-    device = { keys, settings, ranges: rangeServices(), sync, xapi: new XapiHub({ settings }) };
+    device = {
+      keys,
+      settings,
+      ranges: rangeServices(),
+      sync,
+      xapi: new XapiHub({ settings }),
+      keyring: new Keyring(settings),
+      video: meshVideo({
+        signaling: signalingServers(settings),
+        iceServers: iceServers(),
+        limit: ROOM_LIMIT,
+      }),
+    };
   } catch (error) {
     console.warn('IndexedDB unavailable, data will not persist', error);
     device = { ...memoryDevice(), ranges: rangeServices() };
@@ -68,6 +87,8 @@ export async function bootstrap() {
     ...(store ? { store } : {}),
     signerFor: (id) => device.keys.get(id),
   });
+  // Private records open on this device as soon as the log is loaded.
+  device.keyring.attach(runtime);
   await runtime.start();
   // Sync after the log is loaded: what arrives is checked like any other event.
   void sync?.start();

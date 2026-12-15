@@ -122,6 +122,8 @@ Evaluated against projections; cycles are rejected when content is saved.
 | feedback     | feedback requests, reviews, course ratings, consolidation into aptitude points                               |
 | gamification | XP, coins, streaks and freezes, avatar and shop, opt-in leaderboard                                          |
 | range        | lab exercises and objectives, range connector port, practice range, connected ranges                         |
+| keyring      | device box keys, the staff key and learners' keys for private records                                        |
+| classroom    | live sessions, attendance, rubrics and evaluations, the organisation's video server                          |
 
 Each module exports a `ModuleDefinition`: event types (with schemas), commands,
 projections, default rules, and seed data. The app registers modules at startup; nothing
@@ -319,8 +321,10 @@ in core knows a module exists.
 - **Joining and pairing:** invite links carry the key in the URL fragment; pairing links
   let a new device ask for its own key to be added, approved on a device that already
   holds the profile after comparing a six-digit code.
+- **Private records (M11):** attendance and evaluations are sealed again, for the staff
+  and the learner concerned only. See [ADR 8](adr/0008-private-records-and-live-sessions.md).
 - **Honest limit of v1:** without a server, anyone holding the organisation key can read
-  its data, and data syncs only while a peer that has it is online. Signatures still
+  its other data, and data syncs only while a peer that has it is online. Signatures still
   prevent forgery. Fine for a pilot; a relay plus group keys and key rotation close the
   gap.
 
@@ -398,6 +402,25 @@ See [ADR 6](adr/0006-interop-credentials-and-xapi.md).
   device's forwarders and LRS settings).
 - Pages: Integrations (issuer key, LRS) for owners and admins, the credential panel on a
   badge, and a public verify page.
+
+## Classroom (M11)
+
+See [ADR 8](adr/0008-private-records-and-live-sessions.md).
+
+- `core/runtime/vault.ts`: event types may declare `sealWith`; the runtime seals those
+  payloads through a `PayloadVault`, projects them where a key opens them, and marks them
+  `sealed` elsewhere. `Runtime.reopen()` retries once keys arrive.
+- `core/crypto/boxes.ts`: X25519 box keys and key wrapping (HKDF-SHA256, AES-GCM).
+- `modules/keyring`: box and key-share events, and `keyringPlan`, what a staff device
+  should do next. `adapters/keyring`: the device's `Keyring`, both the vault and the
+  keeper (`KeyKeeper` runs it in the UI).
+- `modules/classroom`: sessions, attendance (private), rubrics, evaluations (private),
+  the Jitsi server setting; `attendanceSummary` and `rubricScore` for M12's statistics.
+- `adapters/video`: `MeshCall`, peer-to-peer video for up to six people over the sync
+  signaling servers.
+- Pages: Sessions, a session (video, register, evaluations, or the learner's own
+  record), evaluation criteria, attendance sheets per group, and the video server on the
+  Integrations page. Registers and sheets export to CSV (semicolons in French).
 
 ## Path to a backend (no domain refactor)
 

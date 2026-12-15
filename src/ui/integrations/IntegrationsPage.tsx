@@ -2,6 +2,7 @@ import { can } from '@/modules/tenancy';
 import { IssuerSection } from '../credentials/IssuerSection';
 import { NotFound } from '../common/NotFound';
 import { LrsSection } from './LrsSection';
+import { VideoSection } from '../classroom/VideoSection';
 import { useI18n } from '../i18n/I18nProvider';
 import { useRuntimeState } from '../runtime/RuntimeProvider';
 import { useOrg } from '../session/RequireOrg';
@@ -18,6 +19,7 @@ export function IntegrationsPage() {
       <p className="lead">{t('integrations.intro')}</p>
       <IssuerSection tenantId={tenantId} userId={userId} />
       <LrsSection tenantId={tenantId} />
+      <VideoSection />
     </section>
   );
 }

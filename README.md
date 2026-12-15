@@ -18,8 +18,10 @@ from feedback), **M6** (XP, coins, streaks and freezes, avatar and shop, opt-in
 leaderboard), **M7** (cyber range labs with a practice range, a simulated terminal and
 an HTTP connector for your own range), **M8** (live, encrypted sync between devices
 with invite links and device pairing) and **M9** (badges as verifiable Open Badges 3.0
-credentials, learning records sent to your LRS with xAPI) and **M10** (HTML games in
-lessons and as scored exercises) are done. See
+credentials, learning records sent to your LRS with xAPI) **M10** (HTML games in
+lessons and as scored exercises) and **M11** (live sessions, attendance register,
+rubrics and evaluations, encrypted for staff and the learner) are done. **M12**
+(statistics) is next. See
 [docs/roadmap.md](docs/roadmap.md).
 
 ## Getting started
@@ -55,6 +57,17 @@ the game: it asks for a single file that reports its score with
 `window.parent.postMessage({ type: 'marteauterapie:result', score, passed }, '*')`.
 Games run in a sandbox and cannot reach your data; a learner can still fake a score, so
 use flags or labs when passing must be proven.
+
+### Live sessions
+
+**Sessions** lists what you teach or attend. Teachers schedule a session for groups and
+choose how to meet: in person, the built-in video room (up to six people, directly
+between devices), Jitsi, or a link to Teams, Zoom or BigBlueButton. Jitsi is embedded
+when an admin sets the organisation's own Jitsi server on the **Integrations** page;
+otherwise it opens on meet.jit.si in a new tab. The session page holds the register
+and evaluations against a rubric; **Attendance sheets** sums a group up, and both export
+to CSV. Attendance and evaluations are encrypted: only the teaching staff and the learner
+concerned can read them.
 
 ## Documentation
 

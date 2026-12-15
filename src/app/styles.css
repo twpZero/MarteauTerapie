@@ -868,3 +868,70 @@ blockquote {
   font-size: 1.6rem;
   letter-spacing: 0.1em;
 }
+
+/* ---- classroom ---- */
+.facts {
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  gap: 0.25rem 1rem;
+  margin: 0;
+}
+.facts dt {
+  color: var(--muted);
+}
+.facts dd {
+  margin: 0;
+}
+iframe.meeting {
+  width: 100%;
+  height: min(70vh, 640px);
+  border: 0;
+  border-radius: 0.5rem;
+  background: #000;
+}
+.video-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(14rem, 1fr));
+  gap: 0.5rem;
+}
+.video-tile {
+  margin: 0;
+}
+.video-tile video {
+  width: 100%;
+  aspect-ratio: 4 / 3;
+  object-fit: cover;
+  border-radius: 0.5rem;
+  background: #000;
+}
+.video-tile figcaption {
+  font-size: 0.85rem;
+  color: var(--muted);
+}
+.scroll {
+  overflow-x: auto;
+}
+.register input:not([type='number']) {
+  width: 100%;
+}
+input.narrow {
+  width: 5rem;
+}
+.sheet td {
+  text-align: center;
+}
+.sheet .att-absent {
+  color: var(--danger, #c62828);
+  font-weight: 600;
+}
+.sheet .att-late,
+.sheet .att-excused {
+  color: var(--muted);
+}
+.rubric .chosen {
+  font-weight: 700;
+}
+.rubric caption {
+  text-align: left;
+  font-weight: 600;
+}

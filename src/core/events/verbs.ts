@@ -18,4 +18,8 @@ export const Verbs = {
   earned: 'https://w3id.org/xapi/dod-isd/verbs/earned',
   joined: adl('registered'),
   reviewed: 'https://w3id.org/xapi/acrossx/verbs/evaluated',
+  shared: 'http://activitystrea.ms/schema/1.0/share',
+  scheduled: 'http://activitystrea.ms/schema/1.0/schedule',
+  cancelled: 'http://activitystrea.ms/schema/1.0/cancel',
+  attended: adl('attended'),
 } as const;
