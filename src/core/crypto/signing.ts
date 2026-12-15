@@ -12,7 +12,8 @@ export interface SigningIdentity {
 const ALGO = { name: 'Ed25519' } as const;
 
 export async function generateSigningIdentity(): Promise<SigningIdentity> {
-  const pair = (await crypto.subtle.generateKey(ALGO, true, ['sign', 'verify'])) as CryptoKeyPair;
+  // Private key is not extractable: it can sign, be stored in IndexedDB, but never be read.
+  const pair = (await crypto.subtle.generateKey(ALGO, false, ['sign', 'verify'])) as CryptoKeyPair;
   const raw = new Uint8Array(await crypto.subtle.exportKey('raw', pair.publicKey));
   const publicKey = toBase64Url(raw);
   return { keyId: (await sha256(publicKey)).slice(0, 16), publicKey, privateKey: pair.privateKey };
