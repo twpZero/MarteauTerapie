@@ -19,6 +19,7 @@ import { useOrg } from '../session/RequireOrg';
 import { BlockView } from './BlockView';
 import { ExercisePlayer } from './ExercisePlayer';
 import { RequirementList } from '../requirements/RequirementList';
+import { useLearningActivity } from '../time/LearningClock';
 
 export function LessonPage() {
   const { t } = useI18n();
@@ -44,6 +45,9 @@ export function LessonPage() {
   const complete = useAction(() =>
     dispatch(c.completeLesson(userId, tenantId, courseId, lessonId)),
   );
+  useLearningActivity(
+    view?.status.unlocked ? { activity: 'lesson', course: courseId, lesson: lessonId } : undefined,
+  );
   if (!view) return <NotFound />;
   const { course, lesson, exercises, status, done, exercisesPassed, editable, next } = view;
 
@@ -65,6 +69,9 @@ export function LessonPage() {
         </>
       ) : (
         <>
+          <p className="hint">
+            {t('time.recordedHere')} <Link to="/time/me">{t('time.seeMine')}</Link>
+          </p>
           {lesson.blocks.map((b) => (
             <BlockView key={b.id} block={b} />
           ))}
