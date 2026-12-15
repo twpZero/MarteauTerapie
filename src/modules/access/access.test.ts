@@ -1,0 +1,152 @@
+import { groupDrafts as g, groupsModule } from '../groups';
+import { acme } from '../testing/org';
+import { accessDrafts as a, accessModule, canAccess, resourceOf, type Permission } from '.';
+
+const course = { kind: 'course', id: 'web-101' };
+
+const setup = async (classification: 'internal' | 'external' = 'internal') => {
+  const h = await acme([groupsModule, accessModule]);
+  await h.runtime.dispatch(g.create('tom', 'acme', 'blue', 'Blue team'));
+  for (const u of ['sara', 'xena']) await h.runtime.dispatch(g.addMember('tom', 'acme', 'blue', u));
+  await h.runtime.dispatch(a.register('tom', 'acme', course, classification));
+  const check = (user: string, p: Permission = 'view') =>
+    canAccess(h.runtime.state, 'acme', user, course, p);
+  return { ...h, check };
+};
+
+describe('access module', () => {
+  it('restricts a new resource to its owner and admins', async () => {
+    const { check } = await setup();
+    expect(check('tom', 'edit')).toBe(true);
+    expect(check('adam', 'edit')).toBe(true);
+    expect(check('olga')).toBe(true);
+    expect(check('tina')).toBe(false);
+    expect(check('sara')).toBe(false);
+    expect(check('eve')).toBe(false);
+  });
+
+  it('grants view to a whole group', async () => {
+    const h = await setup('external');
+    await h.runtime.dispatch(
+      a.grant('tom', 'acme', course, { to: { kind: 'group', id: 'blue' }, permission: 'view' }),
+    );
+    expect(h.check('sara')).toBe(true);
+    expect(h.check('xena')).toBe(true); // external content reaches external members
+    expect(h.check('sara', 'edit')).toBe(false);
+    expect(h.check('sam')).toBe(false); // not in the group
+  });
+
+  it('keeps internal content away from external members, unless shared with them by name', async () => {
+    const h = await setup('internal');
+    await h.runtime.dispatch(
+      a.grant('tom', 'acme', course, { to: { kind: 'group', id: 'blue' }, permission: 'view' }),
+    );
+    await h.runtime.dispatch(
+      a.grant('tom', 'acme', course, { to: { kind: 'tenant' }, permission: 'view' }),
+    );
+    expect(h.check('sara')).toBe(true);
+    expect(h.check('sam')).toBe(true); // whole organisation
+    expect(h.check('xena')).toBe(false);
+    await h.runtime.dispatch(
+      a.grant('tom', 'acme', course, { to: { kind: 'user', id: 'xena' }, permission: 'review' }),
+    );
+    expect(h.check('xena')).toBe(true);
+    expect(h.check('xena', 'review')).toBe(true);
+    expect(h.check('xena', 'edit')).toBe(false);
+  });
+
+  it('applies reclassification and revocation immediately', async () => {
+    const h = await setup('external');
+    const grant = { to: { kind: 'tenant' as const }, permission: 'view' as const };
+    await h.runtime.dispatch(a.grant('tom', 'acme', course, grant));
+    await h.runtime.dispatch(a.grant('tom', 'acme', course, grant)); // idempotent
+    expect(resourceOf(h.runtime.state, 'acme', course)?.grants).toHaveLength(1);
+    expect(h.check('xena')).toBe(true);
+    await h.runtime.dispatch(a.classify('tom', 'acme', course, 'internal'));
+    expect(h.check('xena')).toBe(false);
+    await h.runtime.dispatch(a.revoke('tom', 'acme', course, grant));
+    expect(h.check('sam')).toBe(false);
+  });
+
+  it('lets only authors register, and only owners or admins share', async () => {
+    const h = await setup();
+    await expect(
+      h.runtime.dispatch(a.register('sara', 'acme', { kind: 'course', id: 'x' }, 'internal')),
+    ).rejects.toThrow('Not allowed');
+    await expect(
+      h.runtime.dispatch(a.register('tina', 'acme', course, 'internal')),
+    ).rejects.toThrow('Not allowed');
+    await expect(
+      h.runtime.dispatch(
+        a.register('tina', 'acme', { kind: 'course', id: 'x' }, 'secret' as never),
+      ),
+    ).rejects.toThrow('classification');
+    await expect(
+      h.runtime.dispatch(
+        a.grant('tina', 'acme', course, { to: { kind: 'tenant' }, permission: 'view' }),
+      ),
+    ).rejects.toThrow('Not allowed');
+    await expect(
+      h.runtime.dispatch(
+        a.grant(
+          'tom',
+          'acme',
+          { kind: 'course', id: 'ghost' },
+          { to: { kind: 'tenant' }, permission: 'view' },
+        ),
+      ),
+    ).rejects.toThrow('Not allowed');
+    await h.runtime.dispatch(
+      a.grant('adam', 'acme', course, { to: { kind: 'user', id: 'tina' }, permission: 'edit' }),
+    );
+    expect(h.check('tina', 'edit')).toBe(true);
+  });
+
+  it('validates grants', async () => {
+    const h = await setup();
+    await expect(
+      h.runtime.dispatch(
+        a.grant('tom', 'acme', course, {
+          to: { kind: 'planet' } as never,
+          permission: 'own' as never,
+        }),
+      ),
+    ).rejects.toThrow(/permission must be.*to must be/);
+    await expect(h.runtime.dispatch(a.grant('tom', 'acme', course, {} as never))).rejects.toThrow(
+      'to must be',
+    );
+  });
+
+  it('exposes access checks to rules', async () => {
+    const h = await setup();
+    const q = {
+      query: 'access.can',
+      args: { tenant: 'acme', user: 'tom', kind: 'course', id: 'web-101' },
+      eq: true,
+    };
+    expect(
+      h.runtime.rules.validate({
+        id: 'r',
+        when: { type: 'x' },
+        if: q,
+        then: [{ type: 'x', object: course }],
+      }),
+    ).toEqual([]);
+    await h.runtime.setRule({
+      id: 'notify',
+      when: { type: 'access.grant.given' },
+      if: q,
+      then: [
+        {
+          type: 'access.resource.classified',
+          object: course,
+          payload: { classification: 'external' },
+        },
+      ],
+    });
+    await h.runtime.dispatch(
+      a.grant('tom', 'acme', course, { to: { kind: 'tenant' }, permission: 'view' }),
+    );
+    expect(resourceOf(h.runtime.state, 'acme', course)?.classification).toBe('external');
+  });
+});
