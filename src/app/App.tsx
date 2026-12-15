@@ -9,6 +9,7 @@ import { Shell } from '@/ui/layout/Shell';
 import { OrganisationPage } from '@/ui/org/OrganisationPage';
 import { ActivityLog } from '@/ui/pages/ActivityLog';
 import { Home } from '@/ui/pages/Home';
+import { RangesProvider } from '@/ui/range/RangesProvider';
 import { RuntimeProvider } from '@/ui/runtime/RuntimeProvider';
 import { RequireOrg } from '@/ui/session/RequireOrg';
 import { SessionProvider, type DeviceServices } from '@/ui/session/SessionProvider';
@@ -65,6 +66,7 @@ const RewardsPage = lazy(() =>
 const ManageGamePage = lazy(() =>
   import('@/ui/gamification/ManageGamePage').then((m) => ({ default: m.ManageGamePage })),
 );
+const LabsPage = lazy(() => import('@/ui/range/LabsPage').then((m) => ({ default: m.LabsPage })));
 const ManagePage = lazy(() =>
   import('@/ui/competency/ManagePage').then((m) => ({ default: m.ManagePage })),
 );
@@ -99,6 +101,7 @@ const routes = [
       { path: 'badges/:badgeId', element: org(<BadgePage />) },
       { path: 'unlocks', element: org(<UnlockMapPage />) },
       { path: 'feedback', element: org(<FeedbackPage />) },
+      { path: 'labs', element: org(<LabsPage />) },
       { path: 'rewards', element: org(<RewardsPage />) },
       { path: 'rewards/manage', element: org(<ManageGamePage />) },
       { path: 'feedback/new', element: org(<NewRequestPage />) },
@@ -120,7 +123,9 @@ export function App({ runtime, device, locale }: AppProps) {
     <I18nProvider {...(locale ? { initial: locale } : {})}>
       <RuntimeProvider runtime={runtime}>
         <SessionProvider device={device}>
-          <RouterProvider router={router} />
+          <RangesProvider services={device.ranges}>
+            <RouterProvider router={router} />
+          </RangesProvider>
         </SessionProvider>
       </RuntimeProvider>
     </I18nProvider>

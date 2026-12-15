@@ -38,6 +38,8 @@ export const COUNTERS = [
   'rating',
   'xp',
   'streak',
+  'objectives',
+  'labs',
 ] as const;
 
 const byLabel = (a: RefOption, b: RefOption) => a.label.localeCompare(b.label);

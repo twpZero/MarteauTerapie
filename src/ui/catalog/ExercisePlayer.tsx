@@ -10,10 +10,21 @@ import {
 import { ErrorText } from '../common/ErrorText';
 import { useAction } from '../common/useAction';
 import { useI18n } from '../i18n/I18nProvider';
+import { LabPlayer } from '../range/LabPlayer';
 import { useRuntimeState } from '../runtime/RuntimeProvider';
 import { useOrg } from '../session/RequireOrg';
 
-export function ExercisePlayer({ exercise, disabled }: { exercise: Exercise; disabled: boolean }) {
+interface Props {
+  exercise: Exercise;
+  disabled: boolean;
+}
+
+export function ExercisePlayer(props: Props) {
+  // Labs run on a range; other kinds are answered in one attempt.
+  return props.exercise.kind === 'lab' ? <LabPlayer {...props} /> : <AnswerPlayer {...props} />;
+}
+
+function AnswerPlayer({ exercise, disabled }: Props) {
   const { t, tn } = useI18n();
   const { tenantId, userId, dispatch } = useOrg();
   const [lastAttempt, setLastAttempt] = useState<string | null>(null);
