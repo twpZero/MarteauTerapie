@@ -65,7 +65,7 @@ describe('catalog journey', () => {
     await user.click(screen.getByRole('link', { name: 'Courses' }));
     await user.click(await screen.findByRole('link', { name: 'Web basics' }));
     expect(screen.queryByRole('link', { name: 'Edit course' })).not.toBeInTheDocument();
-    await user.click(screen.getByRole('link', { name: 'Start' }));
+    await user.click(await screen.findByRole('link', { name: 'Start' }));
     expect(await screen.findByText('HTTPS uses TLS.')).toBeInTheDocument();
     const complete = screen.getByRole('button', { name: 'Mark lesson as complete' });
     expect(complete).toBeDisabled();

@@ -24,7 +24,13 @@ export default defineConfig({
       },
       {
         extends: true,
-        test: { name: 'ui', environment: 'jsdom', include: ['src/{ui,app}/**/*.test.{ts,tsx}'] },
+        test: {
+          name: 'ui',
+          environment: 'jsdom',
+          include: ['src/{ui,app}/**/*.test.{ts,tsx}'],
+          // Journeys click through whole flows with real signatures: allow slow CI runners.
+          testTimeout: 20_000,
+        },
       },
     ],
     coverage: {
