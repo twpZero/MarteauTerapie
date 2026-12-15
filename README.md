@@ -18,7 +18,8 @@ from feedback), **M6** (XP, coins, streaks and freezes, avatar and shop, opt-in
 leaderboard), **M7** (cyber range labs with a practice range, a simulated terminal and
 an HTTP connector for your own range), **M8** (live, encrypted sync between devices
 with invite links and device pairing) and **M9** (badges as verifiable Open Badges 3.0
-credentials, learning records sent to your LRS with xAPI) are done. See
+credentials, learning records sent to your LRS with xAPI) and **M10** (HTML games in
+lessons and as scored exercises) are done. See
 [docs/roadmap.md](docs/roadmap.md).
 
 ## Getting started
@@ -44,6 +45,16 @@ room name. To use your own, run `npm run signaling` (or any y-webrtc signaling s
 and build with `VITE_SIGNALING=ws://localhost:4444` (comma-separated for several).
 `VITE_STUN` sets the STUN servers; each device can also override the signaling servers
 on its Devices page.
+
+### Games made with Claude
+
+In the lesson editor, **Add game** puts an HTML game in the lesson, and **Add scored
+game** makes it an exercise. Upload the `.html` file or paste its code (180 KB at most).
+**Instructions for Claude** gives a text to paste into the conversation where Claude made
+the game: it asks for a single file that reports its score with
+`window.parent.postMessage({ type: 'marteauterapie:result', score, passed }, '*')`.
+Games run in a sandbox and cannot reach your data; a learner can still fake a score, so
+use flags or labs when passing must be proven.
 
 ## Documentation
 
