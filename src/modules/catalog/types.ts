@@ -2,7 +2,9 @@ import type { RequirementExpr } from '@/core';
 
 export type Block =
   | { id: string; type: 'text'; markdown: string }
-  | { id: string; type: 'video'; url: string; title?: string };
+  | { id: string; type: 'video'; url: string; title?: string }
+  /** A self-contained HTML game or simulation, run in a sandbox. */
+  | { id: string; type: 'game'; title: string; html: string; height: number };
 
 export interface Course {
   id: string;

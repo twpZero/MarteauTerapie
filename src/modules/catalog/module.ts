@@ -18,6 +18,7 @@ import {
   type ExerciseContent,
   type LessonContent,
 } from './state';
+import { gameErrors, jsonBytes, MAX_CONTENT_BYTES } from './games';
 import type { Block, ExerciseKind } from './types';
 
 // ---- validation -----------------------------------------------------------------
@@ -43,6 +44,9 @@ const classificationErrors = (p: unknown) => {
 function blocksErrors(blocks: unknown): string[] {
   if (!Array.isArray(blocks)) return ['blocks must be a list'];
   if (blocks.length > 100) return ['a lesson has at most 100 blocks'];
+  if (jsonBytes(blocks) > MAX_CONTENT_BYTES) {
+    return [`a lesson is at most ${MAX_CONTENT_BYTES / 1000} KB, games included`];
+  }
   return (blocks as Partial<Block>[]).flatMap((b, i) => {
     if (typeof b?.id !== 'string') return [`block ${i + 1} needs an id`];
     if (b.type === 'text') return text(b.markdown, `block ${i + 1} text`, 20000);
@@ -50,6 +54,12 @@ function blocksErrors(blocks: unknown): string[] {
       return typeof b.url === 'string' && /^https:\/\/\S{1,500}$/.test(b.url)
         ? []
         : [`block ${i + 1} video must be an https URL`];
+    }
+    if (b.type === 'game') {
+      return [
+        ...text(b.title, `block ${i + 1} game title`, 120),
+        ...gameErrors(b.html, b.height, `block ${i + 1} game`),
+      ];
     }
     return [`block ${i + 1} has an unknown type`];
   });
@@ -88,6 +98,9 @@ export function createCatalogModule(kinds: Record<string, ExerciseKind>) {
     const v = p as Partial<ExerciseContent>;
     const kind = typeof v.kind === 'string' ? kinds[v.kind] : undefined;
     if (!kind) return [`unknown exercise kind: ${String(v.kind)}`];
+    if (jsonBytes(v.spec) > MAX_CONTENT_BYTES) {
+      return [`an exercise is at most ${MAX_CONTENT_BYTES / 1000} KB`];
+    }
     return [...text(v.title, 'title', 120), ...kind.validate(v.spec)];
   };
 
