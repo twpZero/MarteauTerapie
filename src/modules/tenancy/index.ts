@@ -70,6 +70,8 @@ export const CAPABILITIES = {
   'stats.view': ['owner', 'admin', 'analyst'],
   /** Make someone a stats viewer of a group, which shares its learners' records with them. */
   'stats.grant': ['owner', 'admin'],
+  /** Run the trainer programme: framework, enrolment, coaches and seasons. */
+  'trainers.manage': ['owner', 'admin'],
 } as const satisfies Record<string, readonly Role[]>;
 export type Capability = keyof typeof CAPABILITIES;
 
