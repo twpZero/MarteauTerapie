@@ -4,7 +4,7 @@ What the field already does well, and what we reuse instead of reinventing.
 
 ## Learning records: xAPI 2.0 (IEEE 9274.1.1-2023)
 
-- Every learning experience is a *statement*: `actor` + `verb` + `object`, with optional
+- Every learning experience is a _statement_: `actor` + `verb` + `object`, with optional
   `result` (score, success, completion) and `context` (group, parent activity, platform).
 - Verbs are IRIs, so communities define vocabularies; cmi5 is an xAPI profile with a fixed
   verb set for course launch/progress (`launched`, `initialized`, `completed`, `passed`,
@@ -16,7 +16,7 @@ What the field already does well, and what we reuse instead of reinventing.
 
 - Badges are W3C Verifiable Credentials (JSON-LD), aligned with VC Data Model 2.0.
   Covers "achievement" and "skill" claims; companion standard: CLR 2.0 (full transcript).
-- **Decision:** badges, competencies and levels are modelled as *achievements*. A user's
+- **Decision:** badges, competencies and levels are modelled as _achievements_. A user's
   award can be exported as an OB 3.0 credential signed with the issuer's key.
 
 ## Competency frameworks
@@ -27,7 +27,7 @@ What the field already does well, and what we reuse instead of reinventing.
 - **NICE** (NIST SP 800-181r1): work roles built from Task, Knowledge and Skill statements,
   grouped in work role categories.
 - No official ECSF to NICE crosswalk exists; academic mappings do. **Decision:** we ship a
-  seed with both frameworks and an editable *mapping* layer, flagged as "community mapping".
+  seed with both frameworks and an editable _mapping_ layer, flagged as "community mapping".
 - Our competency model is multi-dimensional (domain, job/role, category, framework...), so a
   competency can be filtered or rendered as a tree along any dimension.
 
@@ -44,7 +44,7 @@ What the field already does well, and what we reuse instead of reinventing.
   directly, with an optional shared secret that encrypts traffic over untrusted signaling
   servers; it also syncs browser tabs through BroadcastChannel. `y-indexeddb` persists
   offline.
-- Limits: peer-to-peer needs a *signaling server* to find peers (public ones are flaky),
+- Limits: peer-to-peer needs a _signaling server_ to find peers (public ones are flaky),
   mesh networks degrade past a few dozen peers, and data only syncs while someone holding
   it is online. A tiny relay storing only ciphertext fixes all three later.
 - **Decision:** the event log is a grow-only set, which is a CRDT by nature. We sync it
@@ -59,8 +59,8 @@ What the field already does well, and what we reuse instead of reinventing.
 
 ## Gamification
 
-- Streaks, points, currency and cosmetic rewards work best when they reward *learning
-  behaviour* (practice, feedback given), not only completion. Rules must be data, so
+- Streaks, points, currency and cosmetic rewards work best when they reward _learning
+  behaviour_ (practice, feedback given), not only completion. Rules must be data, so
   teachers can tune them without code.
 
 ## Sources

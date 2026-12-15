@@ -40,17 +40,17 @@ xAPI-shaped envelope, signed by its author:
 
 ```ts
 interface DomainEvent<T = unknown> {
-  id: string;            // ULID: sortable, unique
-  type: string;          // "catalog.lesson.completed" (module.entity.verb)
-  verb: string;          // xAPI verb IRI, e.g. http://adlnet.gov/expapi/verbs/completed
-  actor: string;         // user id
+  id: string; // ULID: sortable, unique
+  type: string; // "catalog.lesson.completed" (module.entity.verb)
+  verb: string; // xAPI verb IRI, e.g. http://adlnet.gov/expapi/verbs/completed
+  actor: string; // user id
   object: { kind: string; id: string };
   result?: { score?: number; success?: boolean; completion?: boolean; extra?: object };
-  context: { tenant: string; scope: Scope; causedBy?: string; source?: "user" | "rule" | "system" };
+  context: { tenant: string; scope: Scope; causedBy?: string; source?: 'user' | 'rule' | 'system' };
   payload: T;
-  time: string;          // ISO timestamp (author clock)
-  hlc: string;           // hybrid logical clock: total order across devices
-  sig?: string;          // Ed25519 signature of the canonical event
+  time: string; // ISO timestamp (author clock)
+  hlc: string; // hybrid logical clock: total order across devices
+  sig?: string; // Ed25519 signature of the canonical event
 }
 ```
 
@@ -76,11 +76,11 @@ Rules are data:
 {
   "id": "rule.finish-web-basics",
   "when": { "type": "catalog.course.completed", "object.id": "course.web-basics" },
-  "if":   { "all": [ { "fact": "result.score", "gte": 0.8 } ] },
+  "if": { "all": [{ "fact": "result.score", "gte": 0.8 }] },
   "then": [
     { "emit": "competency.granted", "competency": "comp.web-recon", "level": 1 },
-    { "emit": "gamification.points.awarded", "amount": 50 }
-  ]
+    { "emit": "gamification.points.awarded", "amount": 50 },
+  ],
 }
 ```
 
@@ -89,7 +89,7 @@ Rules are data:
 - Emitted events carry `source: "rule"` and `causedBy`; rules run deterministically during
   replay, with idempotency keys so they never double-grant.
 - Only the **authoritative evaluator** may sign rule outputs (see trust model): in v1 the
-  replay is deterministic on every client, so rule outputs are *derived*, not stored.
+  replay is deterministic on every client, so rule outputs are _derived_, not stored.
 
 ## Unlock graph (prerequisites and milestones)
 
@@ -108,17 +108,17 @@ Evaluated against projections; cycles are rejected when content is saved.
 
 ## Domain modules
 
-| Module | Responsibility |
-|---|---|
-| identity | users, profiles, roles (student, teacher, admin), keys |
-| tenancy | tenants, internal vs external content, sharing between tenants |
-| groups | groups of users; visibility grants given to groups |
-| catalog | learning paths → courses → lessons → exercises; courseware basics |
-| competency | competencies with dimensions (domain, job, category, framework), skill trees, framework mappings (ECSF/NICE) |
-| recognition | badges, levels, mapping competencies → badges/levels, aptitude points |
-| feedback | feedback requests, peer/student reviews on videos/courseware/skills, consolidation into aptitude deltas |
-| gamification | streaks, points, currency, avatar items and shop |
-| range | cyber range connector interface; mock range; lab sessions emit events |
+| Module       | Responsibility                                                                                               |
+| ------------ | ------------------------------------------------------------------------------------------------------------ |
+| identity     | users, profiles, roles (student, teacher, admin), keys                                                       |
+| tenancy      | tenants, internal vs external content, sharing between tenants                                               |
+| groups       | groups of users; visibility grants given to groups                                                           |
+| catalog      | learning paths → courses → lessons → exercises; courseware basics                                            |
+| competency   | competencies with dimensions (domain, job, category, framework), skill trees, framework mappings (ECSF/NICE) |
+| recognition  | badges, levels, mapping competencies → badges/levels, aptitude points                                        |
+| feedback     | feedback requests, peer/student reviews on videos/courseware/skills, consolidation into aptitude deltas      |
+| gamification | streaks, points, currency, avatar items and shop                                                             |
+| range        | cyber range connector interface; mock range; lab sessions emit events                                        |
 
 Each module exports a `ModuleDefinition`: event types (with schemas), commands,
 projections, default rules, and seed data. The app registers modules at startup; nothing
