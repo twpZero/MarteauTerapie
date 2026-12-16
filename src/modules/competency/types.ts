@@ -29,6 +29,37 @@ export interface DimensionValue {
 /** Dimension that tells knowledge, know-how and soft skills apart (ECSF key skills seed). */
 export const APTITUDE_DIMENSION = 'aptitude';
 
+/** Sentences keyed by the item type (a dimension value id), `*` for any other item. */
+export type BySort = Record<string, string>;
+export const ANY_SORT = '*';
+
+/** One level of a scale: what it's called and what a person at that level does. */
+export interface ScaleStep {
+  name: string;
+  /** Matching Dreyfus stage */
+  stage?: string;
+  /** Matching level of a reference framework, e.g. e-CF "e-2" */
+  reference?: string;
+  /** Training usually followed to get there in the industry */
+  training?: string;
+  /** What a person at this level does, by item type */
+  sentences: BySort;
+  translations?: Partial<
+    Record<Locale, { name?: string; stage?: string; training?: string; sentences?: BySort }>
+  >;
+}
+
+/** A shared ladder of levels, like the stars of the trainer framework. */
+export interface LevelScale {
+  id: string;
+  name: string;
+  description: string;
+  steps: ScaleStep[];
+  source?: string;
+  translations?: Translations<'name' | 'description'>;
+}
+export type ScaleInput = Omit<LevelScale, 'description' | 'source'> & { description?: string };
+
 export interface Competency {
   id: string;
   name: string;
@@ -43,6 +74,8 @@ export interface Competency {
   thresholds: number[];
   /** Locks the competency in the tree until met (level stays 0) */
   requires?: RequirementExpr;
+  /** Level scale that describes each level; it has as many steps as `levels` */
+  scale?: string;
   source?: string;
   archived: boolean;
   translations?: Translations<'name' | 'description'>;
@@ -114,6 +147,8 @@ export interface TenantCompetencies {
   values: Record<string, DimensionValue>;
   competencies: Record<string, Competency>;
   mappings: Record<string, Mapping>;
+  /** Level scales; absent in organisations from before scales */
+  scales?: Record<string, LevelScale>;
   alignments: Record<string, Alignment>;
   /** user -> competency -> standing */
   learners: Record<string, Record<string, Standing>>;
@@ -149,6 +184,7 @@ export interface CompetencyInput {
   levels?: number;
   thresholds?: number[];
   requires?: RequirementExpr | null;
+  scale?: string | null;
   translations?: Translations<'name' | 'description'>;
 }
 export interface MappingInput {
@@ -171,6 +207,8 @@ export interface FrameworkBundle {
   requires?: string[];
   dimensions?: DimensionInput[];
   values?: ValueInput[];
+  /** Saved before the competencies that use them */
+  scales?: ScaleInput[];
   competencies?: CompetencyInput[];
   mappings?: MappingInput[];
 }

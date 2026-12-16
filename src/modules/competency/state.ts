@@ -8,6 +8,7 @@ import {
   type StateView,
 } from '@/core';
 import {
+  ANY_SORT,
   APTITUDE_DIMENSION,
   LOCALES,
   type Alignment,
@@ -19,7 +20,10 @@ import {
   type DimensionValue,
   type Evidence,
   type FrameworkBundle,
+  type LevelScale,
   type MappingInput,
+  type ScaleInput,
+  type ScaleStep,
   type MappingRef,
   type Standing,
   type TenantCompetencies,
@@ -37,6 +41,7 @@ export const emptyTenant = (): TenantCompetencies => ({
   values: {},
   competencies: {},
   mappings: {},
+  scales: {},
   alignments: {},
   learners: {},
   targets: {},
@@ -123,6 +128,7 @@ export function saveCompetency(t: TenantCompetencies, c: CompetencyInput, source
     (previous && previous.levels === levels ? previous.thresholds : defaultThresholds(levels));
   const parent = c.parent === undefined ? previous?.parent : (c.parent ?? undefined);
   const requires = c.requires === undefined ? previous?.requires : (c.requires ?? undefined);
+  const scale = c.scale === undefined ? previous?.scale : (c.scale ?? undefined);
   const competency: Competency = {
     id: c.id,
     name: c.name.trim(),
@@ -133,10 +139,48 @@ export function saveCompetency(t: TenantCompetencies, c: CompetencyInput, source
     archived: previous?.archived ?? false,
     ...(parent ? { parent } : {}),
     ...(requires ? { requires } : {}),
+    ...(scale ? { scale } : {}),
     ...((source ?? previous?.source) ? { source: source ?? previous?.source } : {}),
     ...translated(c.translations ?? previous?.translations),
   };
   return { ...t, competencies: { ...t.competencies, [c.id]: competency } };
+}
+
+export function saveScale(t: TenantCompetencies, s: ScaleInput, source?: string) {
+  const previous = t.scales?.[s.id];
+  const scale: LevelScale = {
+    id: s.id,
+    name: s.name.trim(),
+    description: s.description?.trim() ?? '',
+    steps: s.steps,
+    ...((source ?? previous?.source) ? { source: source ?? previous?.source } : {}),
+    ...translated(s.translations ?? previous?.translations),
+  };
+  return { ...t, scales: { ...t.scales, [s.id]: scale } };
+}
+
+/** The scale step for a level of a competency, if its scale describes it. */
+export function stepOf(t: TenantCompetencies, c: Competency, level: number): ScaleStep | undefined {
+  const scale = c.scale ? t.scales?.[c.scale] : undefined;
+  return scale?.steps.length === c.levels ? scale.steps[level - 1] : undefined;
+}
+
+/** The item type a scale's sentences are keyed by: the first tag the step has a sentence for. */
+export function sortOf(step: ScaleStep, c: Competency): string {
+  return c.tags.find((tag) => step.sentences[tag] !== undefined) ?? ANY_SORT;
+}
+
+/** A scale step in the reader's language: name, stage, training and the item's sentence. */
+export function localizedStep(step: ScaleStep, c: Competency, locale: Locale) {
+  const sort = sortOf(step, c);
+  const tr = step.translations?.[locale];
+  return {
+    name: tr?.name || step.name,
+    stage: tr?.stage || step.stage || '',
+    reference: step.reference ?? '',
+    training: tr?.training || step.training || '',
+    sentence: tr?.sentences?.[sort] || step.sentences[sort] || '',
+  };
 }
 
 export function saveMapping(t: TenantCompetencies, m: MappingInput, source?: string) {
@@ -206,6 +250,7 @@ export function importBundle(
   };
   for (const d of b.dimensions ?? []) next = saveDimension(next, d, b.id);
   for (const v of b.values ?? []) next = saveValue(next, v, b.id);
+  for (const s of b.scales ?? []) next = saveScale(next, s, b.id);
   for (const c of b.competencies ?? []) next = saveCompetency(next, c, b.id);
   for (const m of b.mappings ?? []) next = saveMapping(next, m, b.id);
   return next;
@@ -258,6 +303,14 @@ export function integrityErrors(t: TenantCompetencies): string[] {
     }
     if (loops(c.id, (id) => requiredCompetencies(t.competencies[id]?.requires)))
       errors.push(`${c.id}: requirement cycle`);
+    if (c.scale) {
+      const scale = t.scales?.[c.scale];
+      if (!scale) errors.push(`${c.id}: unknown scale ${c.scale}`);
+      else if (scale.steps.length !== c.levels)
+        errors.push(
+          `${c.id}: scale ${c.scale} has ${scale.steps.length} steps for ${c.levels} levels`,
+        );
+    }
   }
   for (const m of Object.values(t.mappings)) {
     if (!refExists(t, m.from) || !refExists(t, m.to)) errors.push(`${m.id}: dangling mapping`);

@@ -95,6 +95,7 @@ const competencyErrors = (p: unknown): Errors => {
     ...text(v.description, 'description', 4000, false),
     ...optionalRef(v.parent, 'parent'),
     ...int(v.levels, 'levels', 1, 10),
+    ...optionalRef(v.scale, 'scale'),
     ...requirementErrors(v.requires),
     ...translationErrors(v.translations, { name: 300, description: 4000 }),
   ];
@@ -112,6 +113,58 @@ const competencyErrors = (p: unknown): Errors => {
     if (!ok) errors.push('thresholds must be ascending points, one per level');
   }
   return errors;
+};
+
+/** Sentences by item type: a few short texts keyed by id. */
+const sentenceErrors = (v: unknown, field: string): Errors =>
+  isObject(v) &&
+  Object.keys(v).length <= 20 &&
+  Object.entries(v).every(
+    ([k, x]) => k.length > 0 && k.length <= 200 && typeof x === 'string' && x.length <= 600,
+  )
+    ? []
+    : [`${field} must map item types to sentences of at most 600 characters`];
+
+const stepErrors = (step: unknown, i: number): Errors => {
+  if (!isObject(step)) return [`steps[${i}] must be an object`];
+  const field = `steps[${i}]`;
+  const errors = [
+    ...text(step.name, `${field} name`, 80),
+    ...text(step.stage, `${field} stage`, 80, false),
+    ...text(step.reference, `${field} reference`, 40, false),
+    ...text(step.training, `${field} training`, 400, false),
+    ...sentenceErrors(step.sentences, `${field} sentences`),
+  ];
+  if (step.translations !== undefined) {
+    if (!isObject(step.translations)) errors.push(`${field} translations must be an object`);
+    else
+      for (const [locale, tr] of Object.entries(step.translations)) {
+        const where = `${field} translations.${locale}`;
+        if (!LOCALES.includes(locale as never) || !isObject(tr)) {
+          errors.push(`${where} is not a language`);
+          continue;
+        }
+        errors.push(
+          ...text(tr.name, `${where} name`, 80, false),
+          ...text(tr.stage, `${where} stage`, 80, false),
+          ...text(tr.training, `${where} training`, 400, false),
+          ...(tr.sentences === undefined ? [] : sentenceErrors(tr.sentences, `${where} sentences`)),
+        );
+      }
+  }
+  return errors;
+};
+
+const scaleErrors = (p: unknown): Errors => {
+  const v = p as Record<string, unknown>;
+  return [
+    ...text(v.name, 'name', 80),
+    ...text(v.description, 'description', 1000, false),
+    ...translationErrors(v.translations, { name: 80, description: 1000 }),
+    ...(Array.isArray(v.steps) && v.steps.length >= 1 && v.steps.length <= 10
+      ? v.steps.flatMap(stepErrors)
+      : ['steps must be a list of 1 to 10 levels']),
+  ];
 };
 
 const refErrors = (r: unknown, field: string): Errors =>
@@ -186,6 +239,7 @@ const frameworkErrors = (p: unknown): Errors => {
       : ['requires must be a list of framework ids']),
     ...listErrors(v.dimensions, 'dimensions', dimensionErrors),
     ...listErrors(v.values, 'values', valueErrors),
+    ...listErrors(v.scales, 'scales', scaleErrors),
     ...listErrors(v.competencies, 'competencies', competencyErrors),
     ...listErrors(v.mappings, 'mappings', mappingErrors),
   ];
