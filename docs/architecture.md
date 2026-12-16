@@ -545,6 +545,10 @@ See [ADR 14](adr/0014-skill-level-scale.md).
 - M26 ([ADR 15](adr/0015-trainers-across-the-platform.md)): trainer invites
   (`trainer` on invites, `invite` on members, `invitedAsTrainer`) and the
   `trainers.enrol-invited` rule; `ui/trainers/TrainerName` on courses and sessions.
+- M27: `ui/trainers/SkillsSection` replaces the micro-badge cards and the star table: one
+  card per skill, its stars with their sentence (`TrainerSkill.levels`) and progress
+  (`starProfile`), each star listing the badges whose `target` it is.
+  `ObservationsSection` keeps the observed sessions and the starting assessment.
 
 ## Path to a backend (no domain refactor)
 

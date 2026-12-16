@@ -33,3 +33,18 @@ bring the programme to where trainers work.
   no icon of their own: the ring's wheel is their picture, as on the trainer pages.
 - Others appear by name only: the same choice as on the trainer pages, so a trainer's
   progress is never shown to learners without their consent.
+
+### One card per skill on the trainer page (M27)
+
+- Stars and micro-badges were two lists of the same sixteen skills: a star table and a
+  grid of badge cards. They are now one card per skill, closed by default so the page
+  reads as a list of sixteen lines: the skill, its stars and its badge count.
+- Opened, a card shows the five stars in order, each with its sentence, the day it was
+  reached and, for the next star, the sessions and audiences seen so far. Under each star
+  sit the micro-badges that prepare it (their `target`), with every detail of the job
+  breakdown and the confirm, claim and take-back actions as before.
+- Stars, their dates and progress show only to those who read the trainer's file (the
+  trainer, coaches, managers); the sentences and the micro-badges are public, as before.
+- The page order follows what people look for first: rank, grade, skills, achievements,
+  then the private records (observed sessions with the starting assessment, logbook,
+  plan).

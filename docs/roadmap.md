@@ -1,7 +1,7 @@
 # Roadmap
 
 Milestones are vertical slices: each ships working, tested features on GitHub Pages.
-M0 to M26 are done.
+M0 to M27 are done.
 
 | #   | Milestone           | Content                                                                                                                                                                |
 | --- | ------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -32,6 +32,7 @@ M0 to M26 are done.
 | M24 | Portfolio           | Badges with verifiable credentials, job profile coverage, trainer rank if wanted; print, PDF, signed link anyone can check                                             |
 | M25 | Skill levels        | Five levels for skills on Dreyfus stages and e-CF e-1 to e-5, usual industry training, a sentence per item type, in en and fr                                          |
 | M26 | Trainers on content | Trainer invites (internal or external, enrolled on joining); author and teachers on courses and sessions, with their rank ring if shown                                |
+| M27 | Trainer page        | One card per skill: the five stars with their sentence and progress, the micro-badges under the star they prepare; observations, logbook, plan below                   |
 
 ## Carried over
 
