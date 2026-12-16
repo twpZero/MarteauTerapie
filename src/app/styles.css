@@ -1609,3 +1609,13 @@ fieldset.segmented {
 .scale > li[aria-current='step'] {
   box-shadow: 0 0 0 2px var(--accent);
 }
+/* A trainer's name with their rank ring, on courses and sessions */
+.trainer-name {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  vertical-align: middle;
+}
+.byline {
+  color: var(--muted);
+}

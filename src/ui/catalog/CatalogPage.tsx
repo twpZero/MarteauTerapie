@@ -21,6 +21,7 @@ import { useI18n } from '../i18n/I18nProvider';
 import { useRuntimeState } from '../runtime/RuntimeProvider';
 import { useOrg } from '../session/RequireOrg';
 import { RequirementList } from '../requirements/RequirementList';
+import { TrainerName } from '../trainers/TrainerName';
 
 export function CatalogPage() {
   const { t } = useI18n();
@@ -85,6 +86,9 @@ function CourseCard({ course }: { course: Course }) {
         <Link to={`/courses/${course.id}`}>{course.title}</Link>
       </h3>
       {course.summary && <p className="muted">{course.summary}</p>}
+      <p className="byline">
+        {t('catalog.by')} <TrainerName userId={course.owner} />
+      </p>
       <p className="badges">
         {!course.published && <span className="tag muted-tag">{t('catalog.draft')}</span>}
         {!status.unlocked && <span className="tag muted-tag">{t('catalog.locked')}</span>}
