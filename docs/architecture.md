@@ -526,6 +526,8 @@ See [ADR 13](adr/0013-guided-experience.md).
   `plan` and `focus` from its query to open a prefilled session form.
 - M21: `competency.target.set` and the `targets` map of the competency projection;
   `targetOf` and `profileProgress`; `ui/competency/TargetJob` (card, select, hooks).
+- M22: `ui/next/nextStep.ts` (`nextStepOf`) and `NextStepCard`; `RequirementList` turns
+  each missing requirement into a link with progress (`state.progress`).
 
 ## Path to a backend (no domain refactor)
 

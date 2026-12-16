@@ -94,10 +94,25 @@ existing features faster to use and easier to find, with as few new events as po
   default; course cards say **For your target job** when a course is aligned with a
   missing item; the profiles page sets and shows the target.
 
+### Next step and actionable locks (M22)
+
+- The home page suggests **one** next step, by a rule simple enough to predict
+  (`ui/next/nextStep.ts`): a session of theirs going on now; else the course last worked
+  on and its first open lesson; else a session later today; else the skill closest to its
+  next level (in the target job if there is one, with a course that teaches it); else
+  keeping the streak, if gamification is on; else browsing courses. A session that has
+  started comes before the lesson to resume because it won't wait.
+- Locks are actionable: each missing prerequisite is a link to where it is earned (the
+  course, lesson, skill, badge or page of the counter) with how far the learner is
+  (`level 0 of 1`, `2 of 5 lessons done`, `40 of 100`), and for a skill, a published course
+  aligned with it ("finish Networks 101").
+
 ### Considered
 
 - A grid made of selects: the native typeahead matches option labels, not digits, and 200
   selects are slow to tab through.
+- Ranking next steps with a score: harder to explain, and a learner who can't tell why
+  something is suggested stops trusting it.
 - Keeping the target job on the device: a learner on two devices would see two targets.
   Sealing it for the learner and the staff would fail until the learner's key arrives.
 - Storing the focus as alignments on the session: alignments grant points on completion,

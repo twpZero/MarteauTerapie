@@ -1,7 +1,7 @@
 # Roadmap
 
 Milestones are vertical slices: each ships working, tested features on GitHub Pages.
-M0 to M21 are done.
+M0 to M22 are done.
 
 | #   | Milestone          | Content                                                                                                                                                                |
 | --- | ------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -27,6 +27,7 @@ M0 to M21 are done.
 | M19 | Setup checklist    | First steps for owners and admins (frameworks, trainer programme, training provider, groups, invites) with one-click actions, framework updates                        |
 | M20 | Group coverage     | Heatmap of a profile's items against a group's learners (or trainer skills against trainers), gaps, aligned courses, a session planned on the gaps                     |
 | M21 | Target job         | A learner aims for a job profile: coverage and next items on the home page, skill tree focused on it, courses that help tagged                                         |
+| M22 | Next step          | One suggested next step on the home page (session, lesson to resume, nearest skill, streak), locks as links with progress and a course to take                         |
 
 ## Carried over
 
