@@ -38,6 +38,17 @@ framework they block people who arrive with experience.
   version moved to 1.1: organisations that imported 1.0 are offered the update on the
   manage page, and nothing else of theirs changes.
 
+### The starter skills, revised (M38)
+
+- The starter skills keep their five locks (reconnaissance, exploitation, incident
+  handling, architecture, leadership), each a step an organisation chose to enforce when it
+  imported them.
+- What was missing were the links that don't lock: threat intelligence builds on OSINT
+  and log analysis, forensics on Linux and Windows, cloud security on networking and
+  Linux, secure development on cryptography, and so on. Eight skills stay foundations.
+- The bundle's version moved to 2026.3. NICE has work roles only, no competencies, so it
+  has nothing to link.
+
 ## Consequences
 
 - A learner sees where an item sits and what to learn first, without being blocked.

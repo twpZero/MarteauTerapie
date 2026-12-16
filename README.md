@@ -34,8 +34,8 @@ industry), **M26** (trainer invites and trainers on their content), **M27** (a s
 trainer page), **M28** (XP and coins for teaching), **M29** (teaching statistics), **M30** (a
 shareable teacher brief), **M31** (named credentials, also for trainers), **M32** (a grid of
 who can access what), **M33** (training paths), **M34** (PDFs in lessons), **M35**
-(account recovery), **M36** (attendees without an account) and **M37** (an ECSF skill
-tree) are done too. See [docs/roadmap.md](docs/roadmap.md).
+(account recovery), **M36** (attendees without an account), **M37** (an ECSF skill
+tree) and **M38** (revised skill dependencies) are done too. See [docs/roadmap.md](docs/roadmap.md).
 
 ## Getting started
 
