@@ -1565,3 +1565,9 @@ fieldset.segmented {
 .tag.target-tag {
   background: color-mix(in srgb, #bf8700 30%, transparent);
 }
+.locks ul {
+  margin: 0.25rem 0 0;
+}
+.locks li {
+  padding: 0.1rem 0;
+}

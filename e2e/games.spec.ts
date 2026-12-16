@@ -37,7 +37,7 @@ test('an uploaded game runs sandboxed and its result passes the exercise', async
   await createProfile(page, 'Tom');
   await page.getByLabel('Organisation name').fill('ACME');
   await page.getByRole('button', { name: 'Create', exact: true }).click();
-  await page.getByRole('link', { name: 'Courses' }).click();
+  await page.getByRole('link', { name: 'Courses', exact: true }).click();
   const create = page.getByRole('form', { name: 'New course' });
   await create.getByLabel('Title').fill('Ports');
   await create.getByRole('button', { name: 'Create' }).click();

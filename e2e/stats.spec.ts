@@ -36,7 +36,7 @@ test('a group’s stats viewer sees its learners’ attendance and progress, and
   const link = await tom.getByTestId('invite-link').innerText();
 
   // A course of two lessons, shared with the organisation
-  await tom.getByRole('link', { name: 'Courses' }).click();
+  await tom.getByRole('link', { name: 'Courses', exact: true }).click();
   const create = tom.getByRole('form', { name: 'New course' });
   await create.getByLabel('Title').fill('Recon 101');
   await create.getByRole('button', { name: 'Create' }).click();
@@ -58,7 +58,7 @@ test('a group’s stats viewer sees its learners’ attendance and progress, and
 
   // Sara finishes the first lesson; Sam misses the flag
   await joinHere(tom, 'Sara', token);
-  await tom.getByRole('link', { name: 'Courses' }).click();
+  await tom.getByRole('link', { name: 'Courses', exact: true }).click();
   await tom.getByRole('link', { name: 'Recon 101' }).click();
   await tom.getByRole('link', { name: 'Start' }).click();
   await tom.getByLabel('Flag', { exact: true }).fill('flag{ADMIN}');
@@ -66,7 +66,7 @@ test('a group’s stats viewer sees its learners’ attendance and progress, and
   await tom.getByRole('button', { name: 'Mark lesson as complete' }).click();
   await expect(tom.getByRole('link', { name: 'Next lesson' })).toBeVisible();
   await joinHere(tom, 'Sam', token);
-  await tom.getByRole('link', { name: 'Courses' }).click();
+  await tom.getByRole('link', { name: 'Courses', exact: true }).click();
   await tom.getByRole('link', { name: 'Recon 101' }).click();
   await tom.getByRole('link', { name: 'Start' }).click();
   await tom.getByLabel('Flag', { exact: true }).fill('flag{nope}');

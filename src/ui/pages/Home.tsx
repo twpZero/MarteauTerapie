@@ -5,6 +5,7 @@ import type { NavigationState } from '@/modules/navigation';
 import { ErrorText } from '../common/ErrorText';
 import { TargetJobCard } from '../competency/TargetJob';
 import { Inbox } from '../inbox/Inbox';
+import { NextStepCard } from '../next/NextStepCard';
 import { SetupChecklist } from '../setup/SetupChecklist';
 import { newId, parseInviteToken } from '../common/ids';
 import { useAction } from '../common/useAction';
@@ -43,6 +44,7 @@ export function Home() {
         <RequireOrg>
           <SetupChecklist tenantId={tenant.id} userId={user.id} />
           <Inbox tenantId={tenant.id} userId={user.id} />
+          <NextStepCard />
           <TargetJobCard />
         </RequireOrg>
       )}
