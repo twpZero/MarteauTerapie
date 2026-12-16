@@ -582,6 +582,11 @@ See [ADR 14](adr/0014-skill-level-scale.md).
   and the `tenancy.recover-member` rule add a device with `via: admin`. `recoveriesOf`
   reads the log. `sealWithPassphrase` and `generateExportableSigningIdentity` in core;
   `ui/recovery` holds the kit, the recover page and the administrators' section.
+- M36 ([ADR 20](adr/0020-attendees-without-an-account.md)): `tenancy.guest.added` keeps a
+  member id for an attendee, with the hash of a claim code (`tenancy.guest.linked`
+  replaces it). The identity guard refuses a registration under that id without the code;
+  the `tenancy.claim-guest` rule derives `tenancy.guest.claimed`. `ui/org/Guests` and
+  `ui/sync/ClaimPage` hold the staff section and the claim page.
 
 ## Path to a backend (no domain refactor)
 

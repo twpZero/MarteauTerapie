@@ -652,6 +652,30 @@ export const en = {
   'join.badLink': 'This invite link is incomplete. Ask for a new one.',
   'join.waiting': 'Looking for a member’s device online…',
   'join.receiving': 'Connected. Receiving the organisation…',
+  'guests.title': 'Attendees without an account',
+  'guests.help':
+    'Add people who attend sessions but don’t use the platform yet. They join groups, registers and evaluations like any learner. Send them their link when they’re ready: their account and everything recorded for them become theirs.',
+  'guests.name': 'Attendee name',
+  'guests.add': 'Add the attendee',
+  'guests.linkReady': 'Send this link to {name} only. It opens their account on their device.',
+  'guests.linkWarning': 'Anyone with this link can take over the account. A new link replaces it.',
+  'guests.needsSync':
+    '{name} is added. Turn on sync for the organisation, then make a new link for them.',
+  'guests.none': 'Every member has an account.',
+  'guests.addedOn': 'added {date}',
+  'guests.relink': 'New link',
+  'guests.relinkFor': 'New claim link for {name}',
+  'guests.noAccount': 'no account yet',
+  'claim.title': 'Your account',
+  'claim.titleNamed': 'Your account at {name}',
+  'claim.badLink': 'This link is incomplete. Ask the person who sent it for a new one.',
+  'claim.ready':
+    '{name}, this account was kept for you. Choose the name others will see, then open it.',
+  'claim.submit': 'Open my account',
+  'claim.replaced': 'This link no longer works: a newer one was made. Ask for the latest link.',
+  'claim.taken': 'This account is already in use. If it isn’t yours, tell the organisation.',
+  'claim.help':
+    'Your sessions, attendance and evaluations so far stay on this account. The key that signs your actions is created on this device.',
   'join.already': 'You are already a member.',
   'join.ready': 'The invitation is valid.',
   'join.unusable': 'This invitation was revoked, has expired or has been used up.',
@@ -2526,6 +2550,32 @@ export const fr: Record<MessageKey, string> = {
   'join.badLink': 'Ce lien d’invitation est incomplet. Demandez-en un nouveau.',
   'join.waiting': 'Recherche d’un appareil membre en ligne…',
   'join.receiving': 'Connecté. Réception de l’organisation…',
+  'guests.title': 'Participants sans compte',
+  'guests.help':
+    'Ajoutez les personnes qui suivent des sessions sans utiliser encore la plateforme. Elles rejoignent groupes, feuilles de présence et évaluations comme tout apprenant. Envoyez-leur leur lien quand elles sont prêtes : le compte et tout ce qui y est enregistré leur reviennent.',
+  'guests.name': 'Nom du participant',
+  'guests.add': 'Ajouter le participant',
+  'guests.linkReady': 'Envoyez ce lien à {name} uniquement. Il ouvre son compte sur son appareil.',
+  'guests.linkWarning':
+    'Toute personne qui a ce lien peut prendre le compte. Un nouveau lien le remplace.',
+  'guests.needsSync':
+    '{name} est ajouté. Activez la synchronisation de l’organisation, puis créez un nouveau lien.',
+  'guests.none': 'Tous les membres ont un compte.',
+  'guests.addedOn': 'ajouté le {date}',
+  'guests.relink': 'Nouveau lien',
+  'guests.relinkFor': 'Nouveau lien de compte pour {name}',
+  'guests.noAccount': 'pas encore de compte',
+  'claim.title': 'Votre compte',
+  'claim.titleNamed': 'Votre compte chez {name}',
+  'claim.badLink': 'Ce lien est incomplet. Demandez-en un nouveau à la personne qui l’a envoyé.',
+  'claim.ready':
+    '{name}, ce compte vous attend. Choisissez le nom que les autres verront, puis ouvrez-le.',
+  'claim.submit': 'Ouvrir mon compte',
+  'claim.replaced':
+    'Ce lien ne fonctionne plus : un plus récent a été créé. Demandez le dernier lien.',
+  'claim.taken': 'Ce compte est déjà utilisé. S’il n’est pas à vous, prévenez l’organisation.',
+  'claim.help':
+    'Vos sessions, présences et évaluations restent sur ce compte. La clé qui signe vos actions est créée sur cet appareil.',
   'join.already': 'Vous êtes déjà membre.',
   'join.ready': 'L’invitation est valide.',
   'join.unusable': 'Cette invitation a été révoquée, a expiré ou a été épuisée.',

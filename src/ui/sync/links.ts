@@ -40,3 +40,12 @@ export async function pairingCode(publicKey: string, nonce: string): Promise<str
     .padStart(6, '0')
     .replace(/(\d{3})(\d{3})/, '$1 $2');
 }
+
+/**
+ * Link that lets an attendee take over the account staff kept for them. The claim code
+ * is only in the link: the log keeps its hash.
+ */
+export function claimLink(tenant: string, guest: string, code: string, key: string): string {
+  const q = new URLSearchParams({ org: tenant, guest, code, key });
+  return `${base()}#/claim?${q.toString()}`;
+}

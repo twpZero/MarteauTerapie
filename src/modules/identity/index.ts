@@ -144,6 +144,13 @@ const viaErrors = (p: unknown): string[] => {
   ];
 };
 
+const claimErrors = (p: unknown): string[] => {
+  const claim = (p as { claim?: { tenant?: unknown; code?: unknown } }).claim;
+  return claim === undefined || (typeof claim.tenant === 'string' && typeof claim.code === 'string')
+    ? []
+    : ['claim needs an organisation and a code'];
+};
+
 /** Is this the key of the user's current recovery kit? */
 const isRecoveryKey = (state: StateView, user: string, key: string | undefined) =>
   !!key && identityOf(state).users[user]?.recovery?.publicKey === key;
@@ -155,7 +162,7 @@ export const identityModule = defineModule({
   eventTypes: {
     'identity.user.registered': {
       verb: Verbs.joined,
-      validate: (p) => [...displayNameErrors(p), ...keyErrors(p)],
+      validate: (p) => [...displayNameErrors(p), ...keyErrors(p), ...claimErrors(p)],
       authorize: (e, state) => {
         const { users, keyOwner } = identityOf(state);
         const { publicKey } = e.payload as RegisteredPayload;
@@ -223,13 +230,22 @@ export const identityModule = defineModule({
 
 const globalContext = { tenant: GLOBAL_TENANT, scope: { kind: 'tenant' as const } };
 
-export function registerUser(userId: string, displayName: string, publicKey: string): EventDraft {
+/**
+ * A new person, with this device's key. `claim` takes over an id an organisation kept for
+ * them while they attended without an account.
+ */
+export function registerUser(
+  userId: string,
+  displayName: string,
+  publicKey: string,
+  claim?: { tenant: string; code: string },
+): EventDraft {
   return {
     type: 'identity.user.registered',
     actor: userId,
     object: { kind: 'user', id: userId },
     context: globalContext,
-    payload: { displayName, publicKey },
+    payload: { displayName, publicKey, ...(claim ? { claim } : {}) },
   };
 }
 
