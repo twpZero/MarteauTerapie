@@ -13,6 +13,15 @@ export interface Portfolio {
   badges: { name: string; icon: string; at: string; credential?: SignedCredential }[];
   profiles: { name: string; reached: number; total: number; target?: boolean }[];
   trainer?: { rank: string; title: string; grade: number; earned: number; total: number };
+  /** A teacher's brief: roughly how much they taught, and the micro-badges they earned. */
+  teaching?: {
+    /** Hours of live teaching reached: 0, 20, 100, 1000 or 10000 */
+    tier: number;
+    sessions?: number;
+    courses?: number;
+    labs?: number;
+    badges: { id: string; title: string; at: string }[];
+  };
 }
 
 /** Signed by the device key of its holder, so it can't be changed once shared. */

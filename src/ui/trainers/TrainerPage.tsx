@@ -129,6 +129,7 @@ function Header({
           </p>
         )}
         {self && <Preferences trainer={trainer} />}
+        {self && <Link to="/trainers/brief">{t('brief.link')}</Link>}
         {self && (
           <RingDownload
             options={{

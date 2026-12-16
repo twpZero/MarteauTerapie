@@ -78,3 +78,19 @@ bring the programme to where trainers work.
   sealed, and the figure must be the same on every device.
 - Owners, admins and stats viewers see a table of every teacher on the statistics page.
   It is a record of work, sorted by hours, not a ranking with points.
+
+### The teacher brief (M30)
+
+- A teacher shares a brief the way a learner shares a portfolio: the same signed
+  document (`Portfolio` with a `teaching` part), printed, downloaded or as a link that
+  anyone can check without an account. It's the teacher's own statement, signed by their
+  device key; the micro-badges in it are not Open Badges credentials yet (M31).
+- Hours show as an order only: 20+, 100+, 1,000+ or 10,000+ hours of live teaching. An
+  exact figure invites comparison and is rarely what a client needs; the order is what
+  says "seasoned". The teacher sees the exact hours and the way to the next order on their
+  own page, not in the brief.
+- Live teaching counts the planned length of sessions they ran on the platform, face to
+  face or by video, or the hours in their logbook when higher, since the logbook also
+  counts teaching outside the platform (and the logbook is theirs to read).
+- The teacher chooses whether to include sessions, courses and labs written, and their
+  micro-badges, each with the day it was confirmed.
