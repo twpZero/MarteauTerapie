@@ -30,6 +30,13 @@ export function NextStepCard() {
           to: `/sessions/${s.session.id}`,
           action: t('next.join'),
         };
+      case 'path':
+        return {
+          text: `${s.path.title} › ${s.step.title}`,
+          why: t('next.pathWhy', { done: s.done, total: s.total }),
+          to: s.step.to,
+          action: t('next.continue'),
+        };
       case 'resume':
         return {
           text: `${s.course.title} › ${s.lesson.title}`,
