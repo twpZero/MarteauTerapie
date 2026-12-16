@@ -28,7 +28,8 @@ knowledge, know-how and soft skills rated in live sessions) are done, and **M16*
 session focus and a keyboard grid to rate the whole group) **M17** (a live mode for
 teachers during a session), **M18** (a "Needs you" inbox on the home page) , **M19** (a
 setup checklist for new organisations) , **M20** (a coverage heatmap per group) , **M21** (a
-target job for learners) and **M22** (a next step and actionable locks) are done too. See
+target job for learners), **M22** (a next step and actionable locks) and **M23** (what's new
+since the last visit) are done too. See
 [docs/roadmap.md](docs/roadmap.md).
 
 ## Getting started
@@ -160,6 +161,10 @@ them; the skill tree shows that job's items first, and courses that help are tag
 The home page also suggests **one next step**: the session going on, the lesson to resume,
 the skill closest to its next level or the streak to keep. Anything locked says what's
 missing as links, with how far you are and a course that gets you there.
+
+Back after a while, learners see **what happened since their last visit**: aptitude points
+by skill, ratings from live sessions, new badges and levels, reviews received and private
+records about them that arrived.
 
 ## Documentation
 

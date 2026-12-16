@@ -107,10 +107,24 @@ existing features faster to use and easier to find, with as few new events as po
   (`level 0 of 1`, `2 of 5 lessons done`, `40 of 100`), and for a skill, a published course
   aligned with it ("finish Networks 101").
 
+### Since your last visit (M23)
+
+- The home page lists what happened to the learner since their previous visit
+  (`ui/digest/digest.ts`): aptitude points by skill (ratings included, most points first),
+  ratings from live sessions, badges awarded and not revoked, levels reached, reviews
+  received, and attendance or evaluations about them that reached the device.
+- It's computed from the projections only; no event is added. The previous visit is kept
+  on the device, per organisation and learner: a visit ends after 30 minutes away, and
+  what's new starts at the end of the previous one. Within a visit it stays put, so going
+  back to the home page doesn't empty it. **Got it** moves it to now.
+- Hidden on a first visit and when there's nothing new, so it never shows an empty card.
+
 ### Considered
 
 - A grid made of selects: the native typeahead matches option labels, not digits, and 200
   selects are slow to tab through.
+- Keeping the last visit as an event: it would sync a trace of when each learner opens
+  the app to every device of the organisation, which says more than the digest needs.
 - Ranking next steps with a score: harder to explain, and a learner who can't tell why
   something is suggested stops trusting it.
 - Keeping the target job on the device: a learner on two devices would see two targets.

@@ -4,6 +4,7 @@ import { memberOf, tenancyDrafts } from '@/modules/tenancy';
 import type { NavigationState } from '@/modules/navigation';
 import { ErrorText } from '../common/ErrorText';
 import { TargetJobCard } from '../competency/TargetJob';
+import { DigestCard } from '../digest/DigestCard';
 import { Inbox } from '../inbox/Inbox';
 import { NextStepCard } from '../next/NextStepCard';
 import { SetupChecklist } from '../setup/SetupChecklist';
@@ -44,6 +45,7 @@ export function Home() {
         <RequireOrg>
           <SetupChecklist tenantId={tenant.id} userId={user.id} />
           <Inbox tenantId={tenant.id} userId={user.id} />
+          <DigestCard key={`${tenant.id}.${user.id}`} />
           <NextStepCard />
           <TargetJobCard />
         </RequireOrg>
