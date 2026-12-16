@@ -115,6 +115,9 @@ const TrainersPage = lazy(() =>
 const TrainerPage = lazy(() =>
   import('@/ui/trainers/TrainerPage').then((m) => ({ default: m.TrainerPage })),
 );
+const TrainerBriefPage = lazy(() =>
+  import('@/ui/trainers/BriefPage').then((m) => ({ default: m.BriefPage })),
+);
 const TrainerFrameworkPage = lazy(() =>
   import('@/ui/trainers/FrameworkPage').then((m) => ({ default: m.FrameworkPage })),
 );
@@ -202,6 +205,7 @@ const routes = [
       { path: 'time/:learnerId/certificate/:courseId', element: org(<CertificatePage />) },
       { path: 'trainers', element: org(<TrainersPage />) },
       { path: 'trainers/framework', element: org(<TrainerFrameworkPage />) },
+      { path: 'trainers/brief', element: org(<TrainerBriefPage />) },
       { path: 'trainers/:trainerId', element: org(<TrainerPage />) },
       { path: 'feedback/new', element: org(<NewRequestPage />) },
       { path: 'feedback/:requestId', element: org(<RequestPage />) },

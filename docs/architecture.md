@@ -558,6 +558,9 @@ See [ADR 14](adr/0014-skill-level-scale.md).
   which adds sessions taught and their hours from the classroom at a given time.
   `teachersOf` lists every member with any of it. `ui/trainers/TeachingSection` and the
   Teachers table of the statistics page read them.
+- M30: `Portfolio.teaching` (hour tier, counts, micro-badges), signed and shared like
+  the rest of the portfolio (`ui/portfolio/ShareActions`); `hourTier` and `nextTier` in
+  `stats/teaching.ts`; `ui/trainers/BriefPage` at `/trainers/brief`.
 
 ## Path to a backend (no domain refactor)
 
