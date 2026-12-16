@@ -4,9 +4,9 @@ import {
   canRunSession,
   classroomDrafts as c,
   classroomOf,
+  latestEvaluation,
   learnersOf,
   sessionOf,
-  type Evaluation,
   type LiveSession,
   type Rubric,
 } from '@/modules/classroom';
@@ -103,6 +103,9 @@ function Session({ session, runs }: { session: LiveSession; runs: boolean }) {
 
       {runs && !session.cancelled && (
         <div className="inline">
+          <Link className="button" to={`/sessions/${session.id}/live`}>
+            {t('live.open')}
+          </Link>
           <button type="button" className="secondary" onClick={() => setEditing(!editing)}>
             {t('sessions.edit')}
           </button>
@@ -144,11 +147,6 @@ function Session({ session, runs }: { session: LiveSession; runs: boolean }) {
   );
 }
 
-const latestFor = (all: Record<string, Evaluation>, session: string, learner: string) =>
-  Object.values(all)
-    .filter((e) => e.session === session && e.learner === learner)
-    .sort((a, b) => b.at.localeCompare(a.at))[0];
-
 function Evaluations({ session, rubric }: { session: LiveSession; rubric: Rubric }) {
   const { t } = useI18n();
   const { tenantId, userId, dispatch } = useOrg();
@@ -167,7 +165,7 @@ function Evaluations({ session, rubric }: { session: LiveSession; rubric: Rubric
       {sealed > 0 && <p className="hint">{t('register.sealed', { count: sealed })}</p>}
       <ul className="plain stack">
         {learners.map((u) => {
-          const latest = latestFor(evaluations, session.id, u);
+          const latest = latestEvaluation(evaluations, session.id, u);
           return (
             <li key={u} className="stack">
               <span className="row">
@@ -223,7 +221,7 @@ function MyRecord({ session, rubric }: { session: LiveSession; rubric: Rubric | 
     (r) => classroomOf(r.state, tenantId).attendance[session.id]?.[userId],
   );
   const evaluation = useRuntimeState((r) =>
-    latestFor(classroomOf(r.state, tenantId).evaluations, session.id, userId),
+    latestEvaluation(classroomOf(r.state, tenantId).evaluations, session.id, userId),
   );
   return (
     <section className="card stack" aria-labelledby="my-record-title">

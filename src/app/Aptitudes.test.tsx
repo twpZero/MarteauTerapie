@@ -4,6 +4,7 @@ import { InMemoryEventStore } from '@/core';
 import { App } from './App';
 import { createRuntime } from './createRuntime';
 import { memoryDevice } from './memoryDevice';
+import { acmeWith, createGroup, importFrameworks, startApp } from './testing/journey';
 
 type User = ReturnType<typeof userEvent.setup>;
 
@@ -126,41 +127,10 @@ describe('aptitudes journey', () => {
   });
 
   it('a teacher focuses a session on two skills and rates them from the keyboard grid', async () => {
-    const device = memoryDevice();
-    const runtime = createRuntime({
-      store: new InMemoryEventStore(),
-      signerFor: (id) => device.keys.get(id),
-    });
-    await runtime.start();
-    window.location.hash = '#/';
-    render(<App runtime={runtime} device={device} locale="en" />);
-    const user = userEvent.setup();
-
-    await createProfile(user, 'Tom');
-    await user.type(screen.getByLabelText('Organisation name'), 'ACME');
-    await user.click(screen.getByRole('button', { name: 'Create' }));
-    await user.click(await screen.findByRole('link', { name: 'Organisation' }));
-    await user.click(await screen.findByRole('button', { name: 'Create invite' }));
-    const token = (await screen.findByTestId('invite-token')).textContent!;
-    await user.selectOptions(screen.getByLabelText('Profile'), 'New profile…');
-    await createProfile(user, 'Sara');
-    await user.type(screen.getByLabelText('Invite code or link'), token);
-    await user.click(screen.getByRole('button', { name: 'Join' }));
-    await screen.findByTestId('my-roles');
-    await user.selectOptions(screen.getByLabelText('Profile'), 'Tom');
-
-    await user.click(await screen.findByRole('link', { name: 'Groups' }));
-    const groupForm = await screen.findByRole('form', { name: 'Create group' });
-    await user.type(within(groupForm).getByLabelText('Name'), 'Blue team');
-    await user.click(within(groupForm).getByRole('button', { name: 'Create group' }));
-    const card = await screen.findByRole('article', { name: 'Blue team' });
-    await user.selectOptions(within(card).getByLabelText('Add member'), 'Sara');
-    await user.click(within(card).getByRole('button', { name: 'Add' }));
-    await waitFor(() => expect(within(card).getByText('2 members')).toBeInTheDocument());
-    await user.click(screen.getByRole('link', { name: 'Skills' }));
-    await user.click((await screen.findAllByRole('link', { name: 'Manage the framework' }))[0]!);
-    await user.click(await screen.findByRole('button', { name: 'Import all' }));
-    await waitFor(() => expect(screen.getAllByText('Imported')).toHaveLength(5));
+    const { user } = await startApp();
+    await acmeWith(user, ['Sara']);
+    await createGroup(user, 'Blue team', ['Sara']);
+    await importFrameworks(user);
 
     // The session names its focus
     await user.click(screen.getByRole('link', { name: 'Sessions' }));

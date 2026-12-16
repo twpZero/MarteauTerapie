@@ -1458,3 +1458,62 @@ fieldset.segmented {
   border-style: dashed;
   border-color: var(--accent);
 }
+.live {
+  display: grid;
+  grid-template-columns: minmax(10rem, 14rem) minmax(0, 1fr);
+  gap: 1rem;
+  align-items: start;
+}
+.live-list {
+  position: sticky;
+  top: 0.5rem;
+  max-height: calc(100vh - 1rem);
+  overflow-y: auto;
+}
+.live-list li {
+  display: flex;
+  justify-content: space-between;
+  gap: 0.5rem;
+  padding: 0.15rem 0;
+}
+.live-cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(19rem, 1fr));
+  gap: 1rem;
+}
+.live-card.pinned {
+  border-color: var(--accent);
+}
+.live-card h2 {
+  margin: 0;
+  font-size: 1.1rem;
+}
+.live-card label.grow {
+  flex: 1;
+}
+.live-ratings li {
+  gap: 0.5rem;
+  padding: 0.15rem 0;
+}
+.inline.tight {
+  gap: 0.2rem;
+}
+.tag.status-present {
+  background: color-mix(in srgb, var(--accent) 35%, transparent);
+}
+.tag.status-absent {
+  background: color-mix(in srgb, #d1242f 35%, transparent);
+}
+@media (max-width: 48rem) {
+  .live {
+    grid-template-columns: 1fr;
+  }
+  .live-list {
+    position: static;
+    max-height: none;
+  }
+}
+.tag.status-none {
+  background: transparent;
+  color: var(--muted);
+}

@@ -84,6 +84,9 @@ const VerifyPage = lazy(() =>
 const SessionsPage = lazy(() =>
   import('@/ui/classroom/SessionsPage').then((m) => ({ default: m.SessionsPage })),
 );
+const LiveSessionPage = lazy(() =>
+  import('@/ui/classroom/LiveSessionPage').then((m) => ({ default: m.LiveSessionPage })),
+);
 const SessionPage = lazy(() =>
   import('@/ui/classroom/SessionPage').then((m) => ({ default: m.SessionPage })),
 );
@@ -173,6 +176,7 @@ const routes = [
       { path: 'rewards/manage', element: org(<ManageGamePage />) },
       { path: 'sessions', element: org(<SessionsPage />) },
       { path: 'sessions/:sessionId', element: org(<SessionPage />) },
+      { path: 'sessions/:sessionId/live', element: org(<LiveSessionPage />) },
       { path: 'rubrics', element: org(<RubricsPage />) },
       { path: 'attendance', element: org(<AttendancePage />) },
       { path: 'stats', element: org(<StatsPage />) },

@@ -515,6 +515,9 @@ See [ADR 13](adr/0013-guided-experience.md).
   `competency.groupByAptitude` groups any list of competencies by aptitude type.
   `ui/assessment/RatingGrid` is the keyboard grid; `ui/classroom/FocusPicker` picks the
   focus in the session form.
+- M17: `ui/classroom/LiveSessionPage` (`sessions/:id/live`) composes the existing events
+  (`classroom.attendance.marked`, `classroom.evaluation.recorded`,
+  `assessment.skills.rated`); `classroom.latestEvaluation` is shared with the session page.
 
 ## Path to a backend (no domain refactor)
 
