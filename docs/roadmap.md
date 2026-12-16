@@ -1,7 +1,7 @@
 # Roadmap
 
 Milestones are vertical slices: each ships working, tested features on GitHub Pages.
-M0 to M39 are done.
+M0 to M40 are done.
 
 | #   | Milestone           | Content                                                                                                                                                                    |
 | --- | ------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -45,6 +45,7 @@ M0 to M39 are done.
 | M37 | ECSF skill tree     | The 149 ECSF items in a tree from 13 roots, with what each builds on: a recommended order that never locks; shown on each skill, editable                                  |
 | M38 | Skill dependencies  | Every built-in dependency reviewed: the starter skills keep their five locks and gain what they build on; a new bundle version offered as an update                        |
 | M39 | Skill forge         | A wheel of branches (job roles or aptitudes) with octagonal tiles generated on the hammer theme, lit as they are earned, glowing when ready                                |
+| M40 | Logbook first       | The logbook first on a trainer’s own page, with a reminder for the current week; after the grade for coaches; a menu of the page’s parts                                   |
 
 ## Carried over
 
