@@ -62,6 +62,7 @@ test('ECSF aptitudes rated in a session become the learner’s aptitude points',
   await form.getByRole('button', { name: 'Schedule a session' }).click();
 
   const ratings = tom.getByRole('region', { name: 'Rate aptitudes' });
+  await ratings.getByLabel('One learner').check();
   await ratings.getByLabel('Job profile').selectOption({ label: 'Cyber Incident Responder' });
   const sheet = ratings.getByRole('form', { name: 'Aptitudes of Sara' });
   await sheet.getByLabel('Work under pressure').selectOption({ label: 'Proficient (+20 pts)' });

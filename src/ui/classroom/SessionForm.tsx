@@ -14,6 +14,7 @@ import { useAction } from '../common/useAction';
 import { useI18n } from '../i18n/I18nProvider';
 import { useRuntimeState } from '../runtime/RuntimeProvider';
 import { useOrg } from '../session/RequireOrg';
+import { FocusPicker } from './FocusPicker';
 import { fromLocal, localParts } from './time';
 
 type VideoKind = Meeting['kind'];
@@ -24,10 +25,12 @@ interface Props {
   label: string;
   onSave: (input: SessionInput) => Promise<unknown>;
   onCancel?: () => void;
+  /** Skills to work on in a new session, e.g. a group's gaps. */
+  initialFocus?: string[];
 }
 
 /** Title, slot, groups, teachers, place and video of a session. */
-export function SessionForm({ session, label, onSave, onCancel }: Props) {
+export function SessionForm({ session, label, onSave, onCancel, initialFocus }: Props) {
   const { t } = useI18n();
   const { tenantId, userId } = useOrg();
   const name = useDisplayNames();
@@ -60,6 +63,7 @@ export function SessionForm({ session, label, onSave, onCancel }: Props) {
   const [video, setVideo] = useState<VideoKind>(session?.meeting.kind ?? 'none');
   const [url, setUrl] = useState(session?.meeting.kind === 'link' ? session.meeting.url : '');
   const [rubric, setRubric] = useState(session?.rubric ?? '');
+  const [focus, setFocus] = useState<string[]>(session?.focus ?? initialFocus ?? []);
 
   const meeting = (): Meeting => {
     const old = session?.meeting;
@@ -87,6 +91,7 @@ export function SessionForm({ session, label, onSave, onCancel }: Props) {
       ...(location.trim() ? { location } : {}),
       meeting: meeting(),
       ...(rubric ? { rubric } : {}),
+      ...(focus.length ? { focus } : {}),
     });
   });
   const submit = (e: FormEvent) => {
@@ -199,6 +204,7 @@ export function SessionForm({ session, label, onSave, onCancel }: Props) {
           ))}
         </select>
       </label>
+      <FocusPicker value={focus} onChange={setFocus} />
       <label>
         {t('sessions.description')}
         <textarea

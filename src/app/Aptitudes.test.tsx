@@ -62,7 +62,8 @@ describe('aptitudes journey', () => {
     await user.click(within(form).getByRole('button', { name: 'Schedule a session' }));
     const ratings = await screen.findByRole('region', { name: 'Rate aptitudes' });
 
-    // Tom rates Sara on the Penetration Tester profile
+    // Tom rates Sara on the Penetration Tester profile, one learner at a time
+    await user.click(within(ratings).getByLabelText('One learner'));
     expect(within(ratings).getByLabelText('Learner')).toHaveValue(
       within(ratings).getByRole('option', { name: 'Sara' }).getAttribute('value'),
     );
@@ -122,5 +123,90 @@ describe('aptitudes journey', () => {
         name: 'Faire preuve de créativité et sortir des sentiers battus',
       }),
     ).toBeInTheDocument();
+  });
+
+  it('a teacher focuses a session on two skills and rates them from the keyboard grid', async () => {
+    const device = memoryDevice();
+    const runtime = createRuntime({
+      store: new InMemoryEventStore(),
+      signerFor: (id) => device.keys.get(id),
+    });
+    await runtime.start();
+    window.location.hash = '#/';
+    render(<App runtime={runtime} device={device} locale="en" />);
+    const user = userEvent.setup();
+
+    await createProfile(user, 'Tom');
+    await user.type(screen.getByLabelText('Organisation name'), 'ACME');
+    await user.click(screen.getByRole('button', { name: 'Create' }));
+    await user.click(await screen.findByRole('link', { name: 'Organisation' }));
+    await user.click(await screen.findByRole('button', { name: 'Create invite' }));
+    const token = (await screen.findByTestId('invite-token')).textContent!;
+    await user.selectOptions(screen.getByLabelText('Profile'), 'New profile…');
+    await createProfile(user, 'Sara');
+    await user.type(screen.getByLabelText('Invite code or link'), token);
+    await user.click(screen.getByRole('button', { name: 'Join' }));
+    await screen.findByTestId('my-roles');
+    await user.selectOptions(screen.getByLabelText('Profile'), 'Tom');
+
+    await user.click(await screen.findByRole('link', { name: 'Groups' }));
+    const groupForm = await screen.findByRole('form', { name: 'Create group' });
+    await user.type(within(groupForm).getByLabelText('Name'), 'Blue team');
+    await user.click(within(groupForm).getByRole('button', { name: 'Create group' }));
+    const card = await screen.findByRole('article', { name: 'Blue team' });
+    await user.selectOptions(within(card).getByLabelText('Add member'), 'Sara');
+    await user.click(within(card).getByRole('button', { name: 'Add' }));
+    await waitFor(() => expect(within(card).getByText('2 members')).toBeInTheDocument());
+    await user.click(screen.getByRole('link', { name: 'Skills' }));
+    await user.click((await screen.findAllByRole('link', { name: 'Manage the framework' }))[0]!);
+    await user.click(await screen.findByRole('button', { name: 'Import all' }));
+    await waitFor(() => expect(screen.getAllByText('Imported')).toHaveLength(5));
+
+    // The session names its focus
+    await user.click(screen.getByRole('link', { name: 'Sessions' }));
+    await user.click(await screen.findByRole('button', { name: 'Schedule a session' }));
+    const form = screen.getByRole('form', { name: 'Schedule a session' });
+    await user.type(within(form).getByLabelText('Title'), 'Incident drill');
+    await user.type(within(form).getByLabelText('Date'), '2025-03-02');
+    await user.click(within(form).getByLabelText('Blue team'));
+    const search = within(form).getByLabelText('Find a skill to add');
+    await user.type(search, 'under pressure');
+    await user.click(within(form).getByLabelText('Add Work under pressure'));
+    await user.clear(search);
+    await user.type(search, 'analyse log');
+    await user.click(within(form).getByLabelText('Add Manage and analyse log files'));
+    expect(within(form).getByLabelText('Remove Work under pressure')).toBeChecked();
+    await user.click(within(form).getByRole('button', { name: 'Schedule a session' }));
+    expect(await screen.findByRole('link', { name: 'Work under pressure' })).toBeInTheDocument();
+
+    // The grid opens on that focus, for the whole group
+    const ratings = screen.getByRole('region', { name: 'Rate aptitudes' });
+    expect(within(ratings).getByLabelText('Whole group')).toBeChecked();
+    expect(within(ratings).getByLabelText('Job profile')).toHaveValue('@focus');
+    const grid = within(ratings).getByRole('table');
+    expect(within(grid).getByRole('columnheader', { name: 'Sara' })).toBeInTheDocument();
+    const logs = within(grid).getByRole('button', {
+      name: 'Manage and analyse log files, Sara: Not rated',
+    });
+    await user.click(logs);
+    expect(logs).toHaveAccessibleName(/Manage and analyse log files, Sara: (?!Not rated)/);
+    await user.keyboard('4');
+    expect(logs).toHaveAccessibleName('Manage and analyse log files, Sara: Expert');
+    await user.keyboard('{ArrowDown}2');
+    const pressure = within(grid).getByRole('button', { name: /^Work under pressure, Sara/ });
+    expect(pressure).toHaveFocus();
+    expect(pressure).toHaveAccessibleName('Work under pressure, Sara: Developing');
+    await user.click(within(ratings).getByRole('button', { name: 'Save 2 ratings' }));
+    expect(await within(ratings).findByRole('status')).toHaveTextContent('Ratings saved.');
+
+    // A row select clears everyone at once
+    await user.selectOptions(
+      within(grid).getByLabelText('Rate everyone on Manage and analyse log files'),
+      'Clear',
+    );
+    expect(logs).toHaveAccessibleName('Manage and analyse log files, Sara: Not rated');
+    expect(within(ratings).getByRole('button', { name: 'Save 1 rating' })).toBeEnabled();
+    await user.click(within(ratings).getByRole('button', { name: 'Discard changes' }));
+    expect(logs).toHaveAccessibleName('Manage and analyse log files, Sara: Expert');
   });
 });

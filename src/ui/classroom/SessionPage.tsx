@@ -10,11 +10,13 @@ import {
   type LiveSession,
   type Rubric,
 } from '@/modules/classroom';
+import { focusOf } from '@/modules/assessment';
 import { groupsState } from '@/modules/groups';
 import { AptitudeRatings, MyAptitudeRatings } from '../assessment/AptitudeRatings';
 import { ErrorText } from '../common/ErrorText';
 import { newId } from '../common/ids';
 import { useDisplayNames } from '../common/names';
+import { useFramework, useLocalized } from '../competency/common';
 import { NotFound } from '../common/NotFound';
 import { useAction } from '../common/useAction';
 import { useI18n } from '../i18n/I18nProvider';
@@ -51,6 +53,9 @@ function Session({ session, runs }: { session: LiveSession; runs: boolean }) {
     session.rubric ? classroomOf(r.state, tenantId).rubrics[session.rubric] : undefined,
   );
   const cancel = useAction(() => dispatch(c.cancel(userId, tenantId, session.id, reason)));
+  const focus = useRuntimeState((r) => focusOf(r.state, tenantId, session));
+  const framework = useFramework();
+  const loc = useLocalized();
 
   return (
     <section className="stack">
@@ -76,6 +81,22 @@ function Session({ session, runs }: { session: LiveSession; runs: boolean }) {
         <dd>{session.groups.map((g) => groups[g]?.name ?? g).join(', ')}</dd>
         <dt>{t('sessions.teachers')}</dt>
         <dd>{session.teachers.map(name).join(', ')}</dd>
+        {focus.length > 0 && (
+          <>
+            <dt>{t('sessions.focus')}</dt>
+            <dd>
+              <ul className="plain inline-list">
+                {focus.map((id) => (
+                  <li key={id}>
+                    <Link to={`/competencies/${id}`}>
+                      {loc.name(framework.competencies[id], id)}
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            </dd>
+          </>
+        )}
       </dl>
       {session.description && <p>{session.description}</p>}
       <MeetingPanel session={session} />
