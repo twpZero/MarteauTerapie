@@ -57,6 +57,7 @@ test('a trainer logs his week and claims a badge; the manager reads it and award
   await week.getByLabel('Talking time (%)').fill('48');
   await week.getByRole('button', { name: 'Save the week' }).click();
   await expect(tom.getByRole('cell', { name: 'Two-second pause before key ideas' })).toBeVisible();
+  await tom.getByRole('heading', { name: 'H1 · Analyse the need and set objectives' }).click();
   await tom.getByText('H1.1 · Action verb').click();
   await tom.getByRole('button', { name: 'Claim H1.1' }).click();
   await expect(tom.getByText(/Confirmed by Tom/)).toBeVisible();

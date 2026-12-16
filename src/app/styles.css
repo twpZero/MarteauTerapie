@@ -1619,3 +1619,29 @@ fieldset.segmented {
 .byline {
   color: var(--muted);
 }
+/* A trainer's skill: its stars, each with the micro-badges that prepare it */
+.skill-card > summary {
+  cursor: pointer;
+}
+.skill-card__tally {
+  display: block;
+  margin-top: 0.25rem;
+}
+.skill-card > summary h3 {
+  display: inline;
+  margin: 0;
+  font-size: 1rem;
+}
+.star-ladder {
+  list-style: none;
+  padding: 0;
+  margin: 0.75rem 0 0;
+  display: grid;
+  gap: 0.5rem;
+}
+.star-ladder > li {
+  padding: 0.25rem 0 0.25rem 0.75rem;
+}
+.star-ladder > li p {
+  margin: 0 0 0.25rem;
+}

@@ -1,7 +1,5 @@
 import { useState, type FormEvent } from 'react';
 import {
-  AUDIENCES_FROM,
-  SESSIONS_PER_STAR,
   STARS,
   trainersDrafts as d,
   type SkillStars,
@@ -15,8 +13,8 @@ import { useI18n } from '../i18n/I18nProvider';
 import { useOrg } from '../session/RequireOrg';
 import { starsText, today, useText } from './useTrainers';
 
-/** The star profile on the sixteen skills, and the observed sessions behind it. */
-export function StarsSection({
+/** The observed sessions behind the stars, the form to record one, and the starting assessment. */
+export function ObservationsSection({
   framework,
   trainer,
   profile,
@@ -30,63 +28,9 @@ export function StarsSection({
   self: boolean;
 }) {
   const { t } = useI18n();
-  const text = useText();
   return (
     <>
-      <h2>{t('trainers.stars')}</h2>
-      <p className="muted">
-        {t('trainers.starsHint', { sessions: SESSIONS_PER_STAR, from: starsText(AUDIENCES_FROM) })}
-      </p>
-      <table className="table">
-        <caption className="visually-hidden">{t('trainers.stars')}</caption>
-        <thead>
-          <tr>
-            <th scope="col">{t('trainers.skill')}</th>
-            <th scope="col">{t('trainers.level')}</th>
-            <th scope="col">{t('trainers.nextStar')}</th>
-          </tr>
-        </thead>
-        <tbody>
-          {framework.skills.map((s) => {
-            const p = profile[s.id]!;
-            return (
-              <tr key={s.id}>
-                <th scope="row">
-                  {s.id} · {text(s.title)}
-                </th>
-                <td>
-                  <span aria-hidden="true" className="stars">
-                    {starsText(p.level)}
-                  </span>
-                  <span className="visually-hidden">
-                    {t('trainers.starsOf', { level: p.level, total: STARS })}
-                  </span>
-                  {p.assessed && <span className="hint"> · {t('trainers.assessed')}</span>}
-                </td>
-                <td>
-                  {p.next ? (
-                    <>
-                      <span>
-                        {t('trainers.nextProgress', {
-                          stars: starsText(p.next.level),
-                          sessions: p.next.sessions,
-                          need: SESSIONS_PER_STAR,
-                          audiences: p.next.audiences,
-                          needAudiences: p.next.needAudiences,
-                        })}
-                      </span>
-                      <br />
-                      <span className="hint">{text(s.levels[p.next.level - 1])}</span>
-                    </>
-                  ) : (
-                    t('trainers.allStars')
-                  )}
-                </td>
-              </tr>
-            );
-          })}
-        </tbody>
-      </table>
+      <h2>{t('trainers.observations')}</h2>
       {(evaluates || self) && (
         <ObservationForm framework={framework} trainer={trainer} self={self && !evaluates} />
       )}
@@ -218,7 +162,7 @@ function Observations({ framework, trainer }: { framework: TrainerFramework; tra
   if (list.length === 0) return <p className="muted">{t('trainers.noObservations')}</p>;
   return (
     <table className="table">
-      <caption>{t('trainers.observations')}</caption>
+      <caption className="visually-hidden">{t('trainers.observations')}</caption>
       <thead>
         <tr>
           <th scope="col">{t('trainers.date')}</th>
