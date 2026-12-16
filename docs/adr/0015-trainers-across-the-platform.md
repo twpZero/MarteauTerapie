@@ -65,3 +65,16 @@ bring the programme to where trainers work.
   can't derive a reward, and XP must be the same on every device. Rating a session's
   learners is the open trace of a session taught, so it is the one rewarded.
 - Teachers and learners share the leaderboard, which stays opt-in per member.
+
+### Teaching statistics (M29)
+
+- A trainer page shows what they did as a teacher, from what the platform already
+  records: sessions run (as author or teacher, over and not cancelled) and their hours,
+  sessions to come, courses, paths and labs created, courses published, lessons and
+  other exercises, updates to any content, reviews given and sessions whose learners they
+  rated, with writing and updates per month over a year.
+- These are counts of public events, so they show to everyone who sees the trainer page.
+  Hours count the planned length of each session: attendance and observed sessions are
+  sealed, and the figure must be the same on every device.
+- Owners, admins and stats viewers see a table of every teacher on the statistics page.
+  It is a record of work, sorted by hours, not a ranking with points.

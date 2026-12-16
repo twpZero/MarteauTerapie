@@ -70,6 +70,9 @@ describe('trainer programme journey', () => {
     await user.selectOptions(screen.getByLabelText('Profile'), 'Tom');
     await user.click(await screen.findByRole('link', { name: 'Trainers' }));
     await user.click(await screen.findByRole('link', { name: 'Tom' }));
+    // What he did as a teacher, then one card per skill
+    const teaching = await screen.findByLabelText('Teaching');
+    expect(within(teaching).getByText('Sessions taught').nextSibling).toHaveTextContent('0');
     // One card per skill: each star with its sentence and the micro-badges preparing it
     await user.click(
       await screen.findByText('H1 · Analyse the need and set objectives', { selector: 'h3' }),

@@ -125,6 +125,18 @@ describe('statistics journey', () => {
     expect(within(tiles).getByText('Learners').nextSibling).toHaveTextContent('2');
     expect(within(tiles).getByText('Attendance rate').nextSibling).toHaveTextContent('50%');
     expect(within(tiles).getByText('Completion').nextSibling).toHaveTextContent('50%');
+    // What each teacher ran and wrote: one session of 2 h, one course, no lab
+    const teachers = screen.getByRole('table', { name: 'Teachers' });
+    const tomRow = within(within(teachers).getByRole('rowheader', { name: 'Tom' }).closest('tr')!);
+    expect(tomRow.getAllByRole('cell').map((cell) => cell.textContent)).toEqual([
+      '1',
+      '2',
+      '1',
+      '0',
+      '0',
+      '0',
+      expect.any(String),
+    ]);
 
     // The group: who completed what, and each session
     await user.click(screen.getByRole('link', { name: 'Blue team' }));
