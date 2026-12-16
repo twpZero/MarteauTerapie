@@ -553,6 +553,11 @@ See [ADR 14](adr/0014-skill-level-scale.md).
   events pay the trainer they are about (`object.id`) through one rule per type, keyed by
   badge, achievement or grade (`TRAINER_REWARD_KEYS`), so a revoked then re-awarded badge
   pays once.
+- M29: `stats/teaching.ts`, a `stats.teaching` projection per member (content created,
+  updated and published, reviews, sessions rated, writing per month) and `teachingOf`,
+  which adds sessions taught and their hours from the classroom at a given time.
+  `teachersOf` lists every member with any of it. `ui/trainers/TeachingSection` and the
+  Teachers table of the statistics page read them.
 
 ## Path to a backend (no domain refactor)
 
