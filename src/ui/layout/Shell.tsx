@@ -23,6 +23,8 @@ export function Shell() {
   const pairing = useMatch('/pair');
   // So does a device recovering an account with a kit.
   const recovering = useMatch('/recover');
+  // And an attendee taking over the account staff kept for them.
+  const claiming = useMatch('/claim');
   // Anyone shown a credential can check it, without a profile.
   const verifying = useMatch('/verify');
   const integrations = useRuntimeState((r) =>
@@ -108,7 +110,7 @@ export function Shell() {
         </div>
       </header>
       <main id="main" className="shell__main">
-        {user || pairing || recovering || verifying ? (
+        {user || pairing || recovering || claiming || verifying ? (
           <LearningClock>
             <Outlet />
           </LearningClock>

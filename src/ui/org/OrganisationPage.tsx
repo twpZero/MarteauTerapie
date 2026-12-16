@@ -12,6 +12,7 @@ import {
 } from '@/modules/tenancy';
 import { ErrorText } from '../common/ErrorText';
 import { AccountRecovery } from '../recovery/AccountRecovery';
+import { Guests } from './Guests';
 import { inviteToken, newId } from '../common/ids';
 import { useDisplayNames } from '../common/names';
 import { useAction } from '../common/useAction';
@@ -41,6 +42,7 @@ function Organisation({ tenant, userId }: { tenant: Tenant; userId: string }) {
       <SyncPanel tenantId={tenant.id} manage={manage} />
       <Members tenant={tenant} userId={userId} manage={manage} />
       {invite && <Invites tenant={tenant} userId={userId} manage={manage} />}
+      {invite && <Guests tenant={tenant} userId={userId} />}
       {recover && <AccountRecovery tenant={tenant} userId={userId} />}
       <p className="hint">{t('org.affiliationHelp')}</p>
     </section>
@@ -104,6 +106,7 @@ function Members({ tenant, userId, manage }: { tenant: Tenant; userId: string; m
               <td>
                 {name(m.userId)}
                 {m.userId === userId && <span className="muted"> ({t('common.you')})</span>}
+                {m.guest && <span className="muted"> ({t('guests.noAccount')})</span>}
               </td>
               <td>
                 {manage ? (

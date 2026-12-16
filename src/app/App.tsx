@@ -75,6 +75,7 @@ const ManageGamePage = lazy(() =>
 );
 const LabsPage = lazy(() => import('@/ui/range/LabsPage').then((m) => ({ default: m.LabsPage })));
 const JoinPage = lazy(() => import('@/ui/sync/JoinPage').then((m) => ({ default: m.JoinPage })));
+const ClaimPage = lazy(() => import('@/ui/sync/ClaimPage').then((m) => ({ default: m.ClaimPage })));
 const PairPage = lazy(() => import('@/ui/sync/PairPage').then((m) => ({ default: m.PairPage })));
 const RecoverPage = lazy(() =>
   import('@/ui/recovery/RecoverPage').then((m) => ({ default: m.RecoverPage })),
@@ -173,6 +174,7 @@ const routes = [
       { path: 'activity', element: <ActivityLog /> },
       { path: 'join', element: lazyPage(<JoinPage />) },
       { path: 'pair', element: lazyPage(<PairPage />) },
+      { path: 'claim', element: lazyPage(<ClaimPage />) },
       { path: 'recover', element: lazyPage(<RecoverPage />) },
       { path: 'devices', element: lazyPage(<DevicesPage />) },
       { path: 'verify', element: lazyPage(<VerifyPage />) },
