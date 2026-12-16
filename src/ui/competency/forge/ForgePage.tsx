@@ -1,0 +1,346 @@
+import { useMemo, useState } from 'react';
+import { Link } from 'react-router-dom';
+import {
+  APTITUDE_DIMENSION,
+  foundationsOf,
+  levelInfo,
+  type Competency,
+  type DimensionValue,
+  type LevelInfo,
+  type TenantCompetencies,
+} from '@/modules/competency';
+import { useI18n } from '../../i18n/I18nProvider';
+import { useRuntimeState } from '../../runtime/RuntimeProvider';
+import { useOrg } from '../../session/RequireOrg';
+import { useFramework, useLocalized } from '../common';
+import { useTarget } from '../TargetJob';
+import { layoutBranch } from './layout';
+import { Emblem, KeystoneShape, TileShape, type TileState } from './tiles';
+
+/** Ways to split the forge into branches: ECSF role profiles, or aptitude types. */
+const MODES = [
+  { id: 'roles', dimension: 'ecsf' },
+  { id: 'aptitudes', dimension: APTITUDE_DIMENSION },
+] as const;
+type Mode = (typeof MODES)[number]['id'];
+
+const X = 80;
+const Y = 104;
+const R = 30;
+const PAD = 48;
+
+/**
+ * The skill forge: competencies as octagonal tiles, in branches around a hub. A tile is
+ * forged once earned and glows when everything it builds on is started.
+ */
+export function ForgePage() {
+  const { t } = useI18n();
+  const framework = useFramework();
+  const target = useTarget();
+  const { label } = useLocalized();
+  const [mode, setMode] = useState<Mode>('roles');
+  const dimension = MODES.find((m) => m.id === mode)!.dimension;
+  const branches = Object.values(framework.values)
+    .filter((v) => v.dimension === dimension && !v.parent)
+    .sort((a, b) => label(a).localeCompare(label(b)));
+  const [chosen, setChosen] = useState<string>();
+  const branch =
+    branches.find((b) => b.id === chosen) ??
+    branches.find((b) => b.id === target?.id) ??
+    branches[0];
+
+  return (
+    <section className="stack">
+      <p>
+        <Link to="/competencies">← {t('skills.title')}</Link>
+      </p>
+      <h1>{t('forge.title')}</h1>
+      <p className="lead">{t('forge.intro')}</p>
+      <div className="inline" role="group" aria-label={t('forge.arrange')}>
+        <span>{t('forge.arrange')}</span>
+        {MODES.map((m) => (
+          <button
+            key={m.id}
+            type="button"
+            className={mode === m.id ? undefined : 'secondary'}
+            aria-pressed={mode === m.id}
+            onClick={() => {
+              setMode(m.id);
+              setChosen(undefined);
+            }}
+          >
+            {t(`forge.mode.${m.id}`)}
+          </button>
+        ))}
+      </div>
+      {!branch ? (
+        <p className="card">
+          {t('forge.empty')} <Link to="/competencies/manage">{t('skills.manage')}</Link>
+        </p>
+      ) : (
+        <Forge
+          framework={framework}
+          branches={branches}
+          branch={branch}
+          target={target?.id}
+          onChoose={setChosen}
+        />
+      )}
+    </section>
+  );
+}
+
+function Forge({
+  framework,
+  branches,
+  branch,
+  target,
+  onChoose,
+}: {
+  framework: TenantCompetencies;
+  branches: DimensionValue[];
+  branch: DimensionValue;
+  target: string | undefined;
+  onChoose: (id: string) => void;
+}) {
+  const { t } = useI18n();
+  const { tenantId, userId } = useOrg();
+  const { label } = useLocalized();
+  const active = Object.values(framework.competencies).filter((c) => !c.archived);
+  const levels = useRuntimeState((r) => {
+    const map = new Map<string, LevelInfo>();
+    for (const c of active) map.set(c.id, levelInfo(r.state, tenantId, userId, c.id));
+    return map;
+  });
+  const started = (id: string) => (levels.get(id)?.level ?? 0) > 0;
+  const of = (b: DimensionValue) => active.filter((c) => c.tags.includes(b.id));
+
+  return (
+    <div className="forge stack">
+      <ul className="forge-wheel plain" aria-label={t('forge.branches')}>
+        <li className="forge-wheel__hub" aria-hidden="true">
+          <Emblem />
+        </li>
+        {branches.map((b, i) => {
+          const items = of(b);
+          const done = items.filter((c) => started(c.id)).length;
+          const angle = (2 * Math.PI * i) / branches.length - Math.PI / 2;
+          return (
+            <li
+              key={b.id}
+              className="forge-wheel__spoke"
+              style={{
+                left: `calc(50% + ${(Math.cos(angle) * 36).toFixed(2)}% - 2.5rem)`,
+                top: `calc(50% + ${(Math.sin(angle) * 36).toFixed(2)}% - 2.5rem)`,
+              }}
+            >
+              <button
+                type="button"
+                className={`forge-keystone${b.id === branch.id ? ' is-chosen' : ''}${
+                  b.id === target ? ' is-target' : ''
+                }`}
+                aria-pressed={b.id === branch.id}
+                aria-label={t('forge.branchOf', {
+                  name: label(b),
+                  done,
+                  total: items.length,
+                })}
+                onClick={() => onChoose(b.id)}
+              >
+                <KeystoneShape id={b.id} share={items.length ? done / items.length : 0} />
+                <span className="forge-keystone__name" aria-hidden="true">
+                  {label(b)}
+                </span>
+              </button>
+            </li>
+          );
+        })}
+      </ul>
+      <Branch
+        key={branch.id}
+        framework={framework}
+        branch={branch}
+        items={of(branch)}
+        levels={levels}
+        isTarget={branch.id === target}
+      />
+      <Legend framework={framework} />
+    </div>
+  );
+}
+
+function Branch({
+  framework,
+  branch,
+  items,
+  levels,
+  isTarget,
+}: {
+  framework: TenantCompetencies;
+  branch: DimensionValue;
+  items: Competency[];
+  levels: Map<string, LevelInfo>;
+  isTarget: boolean;
+}) {
+  const { t } = useI18n();
+  const { name, label } = useLocalized();
+  const layout = useMemo(() => layoutBranch(items, name), [items, name]);
+  const [inspected, setInspected] = useState<string>();
+  const level = (id: string) => levels.get(id)?.level ?? 0;
+  const stateOf = (c: Competency): TileState => {
+    const info = levels.get(c.id);
+    if (info?.locked) return 'locked';
+    if (level(c.id) > 0) return 'earned';
+    const foundations = foundationsOf(c).filter((id) => framework.competencies[id]);
+    return foundations.every((id) => level(id) > 0) ? 'next' : 'idle';
+  };
+  const kindOf = (c: Competency) =>
+    c.tags
+      .map((tag) => framework.values[tag])
+      .find((v) => v?.dimension === APTITUDE_DIMENSION)
+      ?.id.replace('aptitude.', '') ?? 'other';
+  const pos = new Map(
+    layout.tiles.map((p) => {
+      const width = layout.columns * X;
+      const row = layout.tiles.filter((x) => x.tier === p.tier).length;
+      const offset = (width - row * X) / 2;
+      return [p.id, { x: PAD + offset + p.column * X + X / 2, y: PAD + p.tier * Y }];
+    }),
+  );
+  const byId = new Map(items.map((c) => [c.id, c]));
+  const width = Math.max(1, layout.columns) * X + PAD * 2;
+  const height = Math.max(1, layout.tiers) * Y + PAD;
+  const shown = (inspected && byId.get(inspected)) || undefined;
+  const done = items.filter((c) => level(c.id) > 0).length;
+
+  return (
+    <section className="stack" aria-labelledby="forge-branch">
+      <h2 id="forge-branch">
+        {label(branch)}{' '}
+        <span className="muted">
+          {t('forge.progress', { done, total: items.length })}
+          {isTarget && ` · ${t('forge.target')}`}
+        </span>
+      </h2>
+      {items.length === 0 ? (
+        <p className="muted">{t('forge.noItems')}</p>
+      ) : (
+        <div className="forge-board">
+          <div className="forge-board__scroll">
+            <svg
+              width={width}
+              height={height}
+              viewBox={`0 0 ${width} ${height}`}
+              role="group"
+              aria-label={t('forge.tilesOf', { name: label(branch) })}
+            >
+              <g aria-hidden="true">
+                {layout.tiles.flatMap((p) =>
+                  p.from.map((f) => {
+                    const a = pos.get(f)!;
+                    const b = pos.get(p.id)!;
+                    return (
+                      <line
+                        key={`${f}>${p.id}`}
+                        x1={a.x}
+                        y1={a.y}
+                        x2={b.x}
+                        y2={b.y}
+                        className={level(f) > 0 ? 'forge-link forge-link--lit' : 'forge-link'}
+                      />
+                    );
+                  }),
+                )}
+              </g>
+              {layout.tiles.map((p) => {
+                const c = byId.get(p.id)!;
+                const { x, y } = pos.get(p.id)!;
+                const state = stateOf(c);
+                return (
+                  <Link
+                    key={c.id}
+                    to={`/competencies/${c.id}`}
+                    aria-label={t('forge.tile', {
+                      name: name(c),
+                      level: level(c.id),
+                      levels: c.levels,
+                      state: t(`forge.state.${state}`),
+                    })}
+                    className="forge-tile-link"
+                    onMouseEnter={() => setInspected(c.id)}
+                    onFocus={() => setInspected(c.id)}
+                  >
+                    <TileShape
+                      cx={x}
+                      cy={y}
+                      r={R}
+                      id={c.id}
+                      state={state}
+                      level={level(c.id)}
+                      levels={c.levels}
+                      kind={kindOf(c)}
+                    />
+                  </Link>
+                );
+              })}
+            </svg>
+          </div>
+          <aside className="forge-inspector" aria-live="polite">
+            {shown ? (
+              <>
+                <h3>{name(shown)}</h3>
+                <p>
+                  {t('skills.level', { level: level(shown.id), levels: shown.levels })} ·{' '}
+                  {t(`forge.state.${stateOf(shown)}`)}
+                </p>
+                {foundationsOf(shown).length > 0 && (
+                  <p className="hint">
+                    {t('skills.buildsOn')}:{' '}
+                    {foundationsOf(shown)
+                      .map((id) => name(framework.competencies[id], id))
+                      .join(', ')}
+                  </p>
+                )}
+                <Link to={`/competencies/${shown.id}`}>{t('forge.open')}</Link>
+              </>
+            ) : (
+              <p className="hint">{t('forge.inspect')}</p>
+            )}
+          </aside>
+        </div>
+      )}
+    </section>
+  );
+}
+
+function Legend({ framework }: { framework: TenantCompetencies }) {
+  const { t } = useI18n();
+  const { label } = useLocalized();
+  const states: TileState[] = ['earned', 'next', 'idle', 'locked'];
+  const kinds = Object.values(framework.values).filter((v) => v.dimension === APTITUDE_DIMENSION);
+  const sample = (key: string, state: TileState, kind: string, text: string) => (
+    <li key={key}>
+      <svg width="28" height="28" viewBox="0 0 28 28" aria-hidden="true">
+        <TileShape
+          cx={14}
+          cy={14}
+          r={12}
+          id={key}
+          state={state}
+          level={state === 'earned' ? 2 : 0}
+          levels={0}
+          kind={kind}
+        />
+      </svg>
+      {text}
+    </li>
+  );
+  return (
+    <ul className="forge-legend plain" aria-label={t('forge.legend')}>
+      {states.map((s) => sample(`legend-${s}`, s, 'other', t(`forge.state.${s}`)))}
+      {kinds.map((v) =>
+        sample(v.id, 'earned', v.id.replace('aptitude.', ''), t('forge.rim', { name: label(v) })),
+      )}
+    </ul>
+  );
+}
