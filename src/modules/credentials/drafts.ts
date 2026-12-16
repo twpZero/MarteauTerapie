@@ -1,5 +1,5 @@
 import type { EventDraft } from '@/core';
-import type { SignedCredential } from './types';
+import type { CredentialKind, Recipient, SignedCredential } from './types';
 
 const ctx = (tenant: string) => ({ tenant, scope: { kind: 'tenant' as const } });
 
@@ -17,12 +17,18 @@ export const credentialDrafts = {
     id: string,
     badge: string,
     award: string,
+    options: { kind?: CredentialKind; recipient?: Recipient } = {},
   ): EventDraft => ({
     type: 'credentials.credential.requested',
     actor,
     object: { kind: 'credentialRequest', id },
     context: ctx(tenant),
-    payload: { badge, award },
+    payload: {
+      badge,
+      award,
+      ...(options.kind && options.kind !== 'badge' ? { kind: options.kind } : {}),
+      ...(options.recipient ? { recipient: options.recipient } : {}),
+    },
   }),
   issue: (
     actor: string,

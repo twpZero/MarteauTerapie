@@ -115,7 +115,7 @@ export const trainersProjection = defineProjection<TrainersState>({
   apply: (s, e) => {
     const tenant = e.context.tenant;
     const id = e.object.id;
-    const award = { by: e.actor, at: e.time };
+    const award = { by: e.actor, at: e.time, event: e.id };
     switch (e.type) {
       case 'trainers.framework.imported': {
         const { framework } = e.payload as { framework: TrainerFramework };

@@ -15,3 +15,7 @@ export function uuidFrom(text: string): string {
 export const credentialId = (request: string) => `urn:uuid:${uuidFrom(`credential:${request}`)}`;
 export const achievementId = (tenant: string, badge: string) =>
   `urn:uuid:${uuidFrom(`achievement:${tenant}/${badge}`)}`;
+
+/** What the achievement id is made from: badge ids as before, trainer steps under their kind. */
+export const achievementKey = (kind: string, id: string) =>
+  kind === 'badge' ? id : `trainers/${kind.replace(/^trainer-/, '')}/${id}`;

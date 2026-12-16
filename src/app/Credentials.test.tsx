@@ -73,8 +73,18 @@ describe('badge credentials', () => {
     // Sara asks for her credential; it waits for someone who can sign
     await user.selectOptions(screen.getByLabelText('Profile'), 'Sara');
     window.location.hash = '#/badges/recon';
-    await user.click(await screen.findByRole('button', { name: 'Get the credential' }));
+    // In her full name, with her email hashed on this device
+    const name = await screen.findByLabelText('Your name, as it should appear');
+    expect(name).toHaveValue('Sara');
+    await user.clear(name);
+    await user.type(name, 'Sara Martin');
+    await user.type(screen.getByLabelText('Email (optional)'), 'Sara@Example.org');
+    await user.click(screen.getByRole('button', { name: 'Get the credential' }));
     expect(await screen.findByTestId('credential-pending')).toBeInTheDocument();
+    const asked = requestFor(runtime.state, org, sara, 'recon')!;
+    expect(asked.recipient?.name).toBe('Sara Martin');
+    expect(asked.recipient?.email?.hash).toMatch(/^sha256\$[0-9a-f]{64}$/);
+    expect(JSON.stringify(runtime.state.get('credentials'))).not.toMatch(/example\.org/i);
     expect(screen.queryByRole('link', { name: 'Integrations' })).not.toBeInTheDocument();
 
     // Back on Tom's profile, the device signs it in the background
@@ -104,6 +114,8 @@ describe('badge credentials', () => {
     expect(result).toHaveTextContent('Valid signature');
     expect(result).toHaveTextContent('Recon ready');
     expect(result).toHaveTextContent('ACME');
+    expect(result).toHaveTextContent('Sara Martin');
+    expect(result).toHaveTextContent('with a hashed email address');
 
     await user.clear(paste);
     await user.click(paste);

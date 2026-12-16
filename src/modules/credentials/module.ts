@@ -1,10 +1,17 @@
 import { defineModule, Verbs, type DomainEvent, type StateView } from '@/core';
 import { awardOf } from '../recognition';
 import { can } from '../tenancy';
+import { trainerOf } from '../trainers';
 import { didKey, verificationMethod } from './didKey';
-import { achievementId } from './ids';
+import { identifiersOf } from './credential';
+import { achievementId, achievementKey } from './ids';
 import { credentialsProjection, issuerOf, learnerKey, tenantCredentials } from './state';
-import type { SignedCredential } from './types';
+import {
+  CREDENTIAL_KINDS,
+  type CredentialKind,
+  type Recipient,
+  type SignedCredential,
+} from './types';
 
 type Payload = Record<string, unknown>;
 const MAX_CREDENTIAL = 32_000;
@@ -28,16 +35,67 @@ function credentialErrors(p: unknown): string[] {
 const canIssue = (e: DomainEvent, state: StateView) =>
   can(state, e.context.tenant, e.actor, 'credentials.issue');
 
+const SALT = /^[A-Za-z0-9_-]{16,64}$/;
+const HASH = /^sha256\$[0-9a-f]{64}$/;
+
+function recipientErrors(v: unknown): string[] {
+  if (v === undefined) return [];
+  const r = v as Partial<Recipient> | null;
+  if (!r || typeof r !== 'object') return ['recipient must be an object'];
+  const name = typeof r.name === 'string' ? r.name.trim() : '';
+  const errors = name && name.length <= 120 ? [] : ['recipient name: 1 to 120 characters'];
+  if (r.email !== undefined) {
+    const e = r.email as Partial<NonNullable<Recipient['email']>> | null;
+    // Only a salted hash: an email in clear would be readable by every member.
+    const ok = !!e && HASH.test(String(e.hash)) && SALT.test(String(e.salt));
+    if (!ok) errors.push('recipient email must be a salted sha256 hash');
+  }
+  return errors;
+}
+
+function requestErrors(p: unknown): string[] {
+  const v = p as Payload;
+  return [
+    ...text(v.badge, 'badge'),
+    ...text(v.award, 'award'),
+    ...(v.kind === undefined || CREDENTIAL_KINDS.includes(v.kind as CredentialKind)
+      ? []
+      : ['unknown kind']),
+    ...recipientErrors(v.recipient),
+  ];
+}
+
+/** The event that awarded what the request is for, if the requester still holds it. */
+function heldAward(
+  state: StateView,
+  tenant: string,
+  user: string,
+  kind: CredentialKind,
+  id: string,
+): string | undefined {
+  if (kind === 'badge') {
+    const award = awardOf(state, tenant, user, id);
+    return award && !award.revoked ? award.event : undefined;
+  }
+  const trainer = trainerOf(state, tenant, user);
+  if (!trainer) return undefined;
+  if (kind === 'trainer-badge') return trainer.badges[id]?.event;
+  if (kind === 'trainer-achievement') return trainer.achievements[id]?.event;
+  return trainer.grades.find((g) => String(g.grade) === id)?.event;
+}
+
 function canRequest(e: DomainEvent, state: StateView): boolean {
   const tenant = e.context.tenant;
   const p = e.payload as Payload;
-  const award = awardOf(state, tenant, e.actor, String(p.badge));
-  if (!issuerOf(state, tenant) || !award || award.revoked || award.event !== p.award) return false;
+  const kind = (p.kind as CredentialKind | undefined) ?? 'badge';
+  if (!issuerOf(state, tenant)) return false;
+  const event = heldAward(state, tenant, e.actor, kind, String(p.badge));
+  if (!event || event !== p.award) return false;
   const t = tenantCredentials(state, tenant);
   if (t.requests[e.object.id]) return false;
   // One request per award: a later award (after a revocation) can be asked for again.
   return !Object.values(t.requests).some(
-    (r) => r.user === e.actor && r.badge === p.badge && r.award === p.award,
+    (r) => r.user === e.actor && r.kind === kind && r.badge === p.badge && r.award === p.award,
   );
 }
 
@@ -49,11 +107,18 @@ function canPublish(e: DomainEvent, state: StateView): boolean {
   const learner = request && learnerKey(state, request.user);
   if (!canIssue(e, state) || !issuer || !request || request.issued || !learner) return false;
   const c = (e.payload as Payload).credential as SignedCredential;
+  // The recipient is the one the holder asked for, nobody else.
+  const named = request.recipient
+    ? JSON.stringify(c.credentialSubject.identifier) ===
+      JSON.stringify(identifiersOf(request.recipient))
+    : c.credentialSubject.identifier === undefined;
   return (
+    named &&
     c.issuer.id === issuer.did &&
     c.proof.verificationMethod === verificationMethod(issuer.publicKey) &&
     c.credentialSubject.id === didKey(learner) &&
-    c.credentialSubject.achievement.id === achievementId(tenant, request.badge)
+    c.credentialSubject.achievement.id ===
+      achievementId(tenant, achievementKey(request.kind, request.badge))
   );
 }
 
@@ -68,10 +133,7 @@ export const credentialsModule = defineModule({
     },
     'credentials.credential.requested': {
       verb: 'http://adlnet.gov/expapi/verbs/asked',
-      validate: (p) => [
-        ...text((p as Payload).badge, 'badge'),
-        ...text((p as Payload).award, 'award'),
-      ],
+      validate: requestErrors,
       authorize: canRequest,
     },
     'credentials.credential.issued': {

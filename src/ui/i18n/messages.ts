@@ -584,6 +584,17 @@ export const en = {
     'An Open Badges 3.0 credential signed by the organisation. Keep it in a wallet or share it: anyone can check it without asking us.',
   'cred.noIssuer': 'Your organisation does not issue credentials yet.',
   'cred.request': 'Get the credential',
+  'cred.requestFor': 'Get the credential for {name}',
+  'cred.downloadFor': 'Download the credential for {name}',
+  'cred.recipient': 'On the credential',
+  'cred.recipientName': 'Your name, as it should appear',
+  'cred.recipientEmail': 'Email (optional)',
+  'cred.recipientHint':
+    'Your name is written in clear. The email is hashed with a random salt on this device: it never leaves it, and anyone you give it to can check it matches.',
+  'verify.hashedEmail': 'with a hashed email address',
+  'trainers.credentials': 'My credentials',
+  'trainers.credentialsHint':
+    'Your grades, achievements and micro-badges as Open Badges credentials, signed by the organisation, to keep or show to a client.',
   'cred.pending': 'Requested. It is signed when the organisation’s issuing device is open.',
   'cred.checking': 'Checking the signature…',
   'cred.verified': 'Signature verified',
@@ -2327,6 +2338,17 @@ export const fr: Record<MessageKey, string> = {
     'Une attestation Open Badges 3.0 signée par l’organisation. Gardez-la dans un portefeuille ou partagez-la : chacun peut la vérifier sans nous demander.',
   'cred.noIssuer': 'Votre organisation ne délivre pas encore d’attestations.',
   'cred.request': 'Obtenir l’attestation',
+  'cred.requestFor': 'Obtenir l’attestation de {name}',
+  'cred.downloadFor': 'Télécharger l’attestation de {name}',
+  'cred.recipient': 'Sur l’attestation',
+  'cred.recipientName': 'Votre nom, tel qu’il doit apparaître',
+  'cred.recipientEmail': 'E-mail (facultatif)',
+  'cred.recipientHint':
+    'Votre nom est écrit en clair. L’e-mail est haché avec un sel aléatoire sur cet appareil : il ne le quitte jamais, et la personne à qui vous le donnez peut vérifier qu’il correspond.',
+  'verify.hashedEmail': 'avec une adresse e-mail hachée',
+  'trainers.credentials': 'Mes attestations',
+  'trainers.credentialsHint':
+    'Vos grades, succès et micro-badges en attestations Open Badges, signées par l’organisation, à garder ou à montrer à un client.',
   'cred.pending':
     'Demandée. Elle est signée dès que l’appareil émetteur de l’organisation est ouvert.',
   'cred.checking': 'Vérification de la signature…',

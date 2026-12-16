@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
+import { requestFor } from '@/modules/credentials';
 import { hourTier, nextTier, teachingOf } from '@/modules/stats';
 import { can } from '@/modules/tenancy';
 import { activeTrainer, hoursOf, trainersOf } from '@/modules/trainers';
@@ -29,7 +30,18 @@ function useBriefParts(now: string) {
       trainer && framework
         ? framework.badges
             .filter((b) => trainer.badges[b.id])
-            .map((b) => ({ id: b.id, title: text(b.title), at: trainer.badges[b.id]!.at }))
+            .map((b) => {
+              const award = trainer.badges[b.id]!;
+              const request = requestFor(s, tenantId, userId, b.id, 'trainer-badge');
+              const credential =
+                request && request.award === award.event ? request.issued?.credential : undefined;
+              return {
+                id: b.id,
+                title: text(b.title),
+                at: award.at,
+                ...(credential ? { credential } : {}),
+              };
+            })
             .sort((a, b) => b.at.localeCompare(a.at))
         : [];
     return {

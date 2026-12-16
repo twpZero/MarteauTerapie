@@ -11,7 +11,11 @@ interface Result {
   credential?: Partial<SignedCredential> & {
     name?: string;
     validFrom?: string;
-    credentialSubject?: { id?: string; achievement?: { name?: string; description?: string } };
+    credentialSubject?: {
+      id?: string;
+      achievement?: { name?: string; description?: string };
+      identifier?: { identityType?: string; identityHash?: string; hashed?: boolean }[];
+    };
   };
 }
 
@@ -46,6 +50,9 @@ export function VerifyPage() {
   };
 
   const c = result?.credential;
+  const ids = c?.credentialSubject?.identifier ?? [];
+  const named = ids.find((x) => x.identityType === 'name' && !x.hashed)?.identityHash;
+  const email = ids.some((x) => x.identityType === 'emailAddress' && x.hashed);
   return (
     <section className="stack narrow">
       <h1>{t('verify.title')}</h1>
@@ -86,7 +93,9 @@ export function VerifyPage() {
                 </dd>
                 <dt>{t('verify.subject')}</dt>
                 <dd>
+                  {named && <strong>{named} </strong>}
                   <code className="wrap">{c.credentialSubject?.id}</code>
+                  {email && <span className="hint"> · {t('verify.hashedEmail')}</span>}
                 </dd>
                 <dt>{t('verify.since')}</dt>
                 <dd>{c.validFrom && new Date(c.validFrom).toLocaleDateString()}</dd>
