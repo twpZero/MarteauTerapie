@@ -1,9 +1,11 @@
 import type { DomainEvent, ObjectRef } from '@/core';
 import { catalogOf } from '@/modules/catalog';
+import { sessionOf } from '@/modules/classroom';
 import { tenantOf as competenciesOf } from '@/modules/competency';
 import { tenantFeedback } from '@/modules/feedback';
 import type { LabSpec } from '@/modules/range';
 import { tenantRecognition } from '@/modules/recognition';
+import { pick, trainersOf } from '@/modules/trainers';
 import { useDisplayNames } from '../common/names';
 import { useI18n } from '../i18n/I18nProvider';
 import { useRuntimeState } from '../runtime/RuntimeProvider';
@@ -34,8 +36,10 @@ export function useNameOf(): (
   payload?: unknown,
 ) => { name: string; step?: string } {
   const { tenantId } = useOrg();
+  const { locale } = useI18n();
   return useRuntimeState((r) => {
     const cat = catalogOf(r.state);
+    const framework = trainersOf(r.state, tenantId).framework;
     const skills = competenciesOf(r.state, tenantId).competencies;
     const rec = tenantRecognition(r.state, tenantId);
     const requests = tenantFeedback(r.state, tenantId).requests;
@@ -67,6 +71,16 @@ export function useNameOf(): (
         case 'track': {
           const step = Number((payload as { step?: number } | undefined)?.step);
           return { name: rec.tracks[id]?.name ?? id, step: rec.tracks[id]?.steps[step - 1]?.name };
+        }
+        case 'session':
+          return { name: sessionOf(r.state, tenantId, id)?.title ?? id };
+        case 'microbadge': {
+          const b = framework?.badges.find((x) => x.id === id);
+          return { name: b ? `${id} · ${pick(b.title, locale)}` : id };
+        }
+        case 'achievement': {
+          const a = framework?.achievements.find((x) => x.id === id);
+          return { name: a ? pick(a.title, locale) : id };
         }
         default:
           return { name: id };
