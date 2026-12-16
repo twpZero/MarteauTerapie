@@ -17,6 +17,7 @@ import {
   tenantOf,
 } from './state';
 import {
+  LOCALES,
   RELATIONS,
   type CompetencyInput,
   type FrameworkBundle,
@@ -48,9 +49,30 @@ const int = (v: unknown, field: string, min: number, max: number, required = fal
 const withId = (v: unknown, field: string): Errors =>
   isObject(v) ? text(v.id, `${field} id`, 200) : [`${field} must be an object`];
 
+/** Optional text per language: `{ fr: { name: '...' } }`. */
+const translationErrors = (v: unknown, limits: Record<string, number>): Errors => {
+  if (v === undefined) return [];
+  if (!isObject(v)) return ['translations must be an object'];
+  return Object.entries(v).flatMap(([locale, fields]) => {
+    if (!LOCALES.includes(locale as never)) return [`unknown language ${locale}`];
+    if (!isObject(fields)) return [`translations.${locale} must be an object`];
+    return Object.entries(fields).flatMap(([k, text]) =>
+      limits[k] === undefined
+        ? [`translations.${locale}.${k} is not translatable`]
+        : typeof text !== 'string' || text.length > limits[k]
+          ? [`translations.${locale}.${k} must be at most ${limits[k]} characters`]
+          : [],
+    );
+  });
+};
+
 const dimensionErrors = (p: unknown): Errors => {
   const v = p as Record<string, unknown>;
-  return [...text(v.name, 'name', 80), ...text(v.description, 'description', 1000, false)];
+  return [
+    ...text(v.name, 'name', 80),
+    ...text(v.description, 'description', 1000, false),
+    ...translationErrors(v.translations, { name: 80, description: 1000 }),
+  ];
 };
 
 const valueErrors = (p: unknown): Errors => {
@@ -60,17 +82,20 @@ const valueErrors = (p: unknown): Errors => {
     ...text(v.label, 'label', 120),
     ...text(v.description, 'description', 2000, false),
     ...optionalRef(v.parent, 'parent'),
+    ...translationErrors(v.translations, { label: 120, description: 2000 }),
   ];
 };
 
 const competencyErrors = (p: unknown): Errors => {
   const v = p as Record<string, unknown>;
   const errors = [
-    ...text(v.name, 'name', 120),
+    // Long enough for framework statements quoted verbatim (ECSF key skills).
+    ...text(v.name, 'name', 300),
     ...text(v.description, 'description', 4000, false),
     ...optionalRef(v.parent, 'parent'),
     ...int(v.levels, 'levels', 1, 10),
     ...requirementErrors(v.requires),
+    ...translationErrors(v.translations, { name: 300, description: 4000 }),
   ];
   if (v.tags !== undefined) {
     const ok =

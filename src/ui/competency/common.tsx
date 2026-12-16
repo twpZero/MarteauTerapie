@@ -1,4 +1,12 @@
-import { tenantOf, type Competency, type TenantCompetencies } from '@/modules/competency';
+import { useCallback, useMemo } from 'react';
+import {
+  localized,
+  tenantOf,
+  type Competency,
+  type Dimension,
+  type DimensionValue,
+  type TenantCompetencies,
+} from '@/modules/competency';
 import { useI18n } from '../i18n/I18nProvider';
 import { useRuntimeState } from '../runtime/RuntimeProvider';
 import { useOrg } from '../session/RequireOrg';
@@ -23,5 +31,37 @@ export function LevelPips({ level, levels }: { level: number; levels: number }) 
         <span key={i} className={i < level ? 'pip pip--on' : 'pip'} aria-hidden="true" />
       ))}
     </span>
+  );
+}
+
+/** Names, labels and descriptions in the reader's language, when the framework has them. */
+export function useLocalized() {
+  const { locale } = useI18n();
+  const name = useCallback(
+    (x: Competency | Dimension | undefined, fallback = '') =>
+      x ? localized(x, 'name', locale) : fallback,
+    [locale],
+  );
+  const label = useCallback(
+    (v: DimensionValue | undefined, fallback = '') =>
+      v ? localized(v, 'label', locale) : fallback,
+    [locale],
+  );
+  const describe = useCallback(
+    (x: Competency | Dimension | DimensionValue) => localized(x, 'description', locale),
+    [locale],
+  );
+  return useMemo(() => ({ name, label, describe, locale }), [name, label, describe, locale]);
+}
+
+/** Active competencies, sorted by their name in the reader's language. */
+export function useSortedCompetencies(f: TenantCompetencies): Competency[] {
+  const { name, locale } = useLocalized();
+  return useMemo(
+    () =>
+      Object.values(f.competencies)
+        .filter((c) => !c.archived)
+        .sort((a, b) => name(a).localeCompare(name(b), locale)),
+    [f.competencies, name, locale],
   );
 }

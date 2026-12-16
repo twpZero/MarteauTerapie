@@ -7,19 +7,22 @@ import {
   type RequirementExpr,
   type StateView,
 } from '@/core';
-import type {
-  Alignment,
-  Competency,
-  CompetencyInput,
-  CompetencyState,
-  DimensionInput,
-  Evidence,
-  FrameworkBundle,
-  MappingInput,
-  MappingRef,
-  Standing,
-  TenantCompetencies,
-  ValueInput,
+import {
+  LOCALES,
+  type Alignment,
+  type Competency,
+  type CompetencyInput,
+  type CompetencyState,
+  type DimensionInput,
+  type Evidence,
+  type FrameworkBundle,
+  type MappingInput,
+  type MappingRef,
+  type Standing,
+  type TenantCompetencies,
+  type Locale,
+  type Translations,
+  type ValueInput,
 } from './types';
 
 export const COMPETENCY = 'competency';
@@ -62,8 +65,35 @@ export function saveDimension(t: TenantCompetencies, d: DimensionInput, source?:
     name: d.name.trim(),
     description: d.description?.trim() ?? '',
     ...((source ?? previous?.source) ? { source: source ?? previous?.source } : {}),
+    ...translated(d.translations ?? previous?.translations),
   };
   return { ...t, dimensions: { ...t.dimensions, [d.id]: dimension } };
+}
+
+/** Keeps translations that say something; none at all leaves the field out. */
+function translated<K extends string>(t: Translations<K> | undefined) {
+  if (!t) return {};
+  const clean: Translations<K> = {};
+  for (const locale of LOCALES) {
+    const fields = Object.entries(t[locale] ?? {}).filter(
+      ([, v]) => typeof v === 'string' && v.trim(),
+    );
+    if (fields.length) {
+      clean[locale] = Object.fromEntries(
+        fields.map(([k, v]) => [k, (v as string).trim()]),
+      ) as Partial<Record<K, string>>;
+    }
+  }
+  return Object.keys(clean).length ? { translations: clean } : {};
+}
+
+/** A name, label or description in `locale`, else as written. */
+export function localized<K extends string>(
+  item: { translations?: Translations<K> } & Partial<Record<K, string>>,
+  field: K,
+  locale: Locale,
+): string {
+  return item.translations?.[locale]?.[field] || item[field] || '';
 }
 
 export function saveValue(t: TenantCompetencies, v: ValueInput, source?: string) {
@@ -76,6 +106,7 @@ export function saveValue(t: TenantCompetencies, v: ValueInput, source?: string)
     description: v.description?.trim() ?? '',
     ...(parent ? { parent } : {}),
     ...((source ?? previous?.source) ? { source: source ?? previous?.source } : {}),
+    ...translated(v.translations ?? previous?.translations),
   };
   return { ...t, values: { ...t.values, [v.id]: value } };
 }
@@ -99,6 +130,7 @@ export function saveCompetency(t: TenantCompetencies, c: CompetencyInput, source
     ...(parent ? { parent } : {}),
     ...(requires ? { requires } : {}),
     ...((source ?? previous?.source) ? { source: source ?? previous?.source } : {}),
+    ...translated(c.translations ?? previous?.translations),
   };
   return { ...t, competencies: { ...t.competencies, [c.id]: competency } };
 }

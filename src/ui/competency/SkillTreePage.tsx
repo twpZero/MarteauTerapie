@@ -11,7 +11,7 @@ import { can } from '@/modules/tenancy';
 import { useI18n } from '../i18n/I18nProvider';
 import { useRuntimeState } from '../runtime/RuntimeProvider';
 import { useOrg } from '../session/RequireOrg';
-import { activeCompetencies, LevelPips, useFramework } from './common';
+import { LevelPips, useFramework, useLocalized, useSortedCompetencies } from './common';
 
 const HIERARCHY = '__tree__';
 
@@ -32,15 +32,18 @@ export function SkillTreePage() {
   const [query, setQuery] = useState('');
   const [onlyMine, setOnlyMine] = useState(false);
   const dimension = framework.dimensions[groupBy] ? groupBy : HIERARCHY;
+  const { name, label, describe } = useLocalized();
 
   const q = query.trim().toLowerCase();
-  const visible = activeCompetencies(framework).filter(
+  const has = (text: string) => text.toLowerCase().includes(q);
+  const visible = useSortedCompetencies(framework).filter(
     (c) =>
       (!onlyMine || (levels.get(c.id)?.earned ?? 0) > 0) &&
       (!q ||
-        c.name.toLowerCase().includes(q) ||
-        c.description.toLowerCase().includes(q) ||
-        c.tags.some((tag) => framework.values[tag]?.label.toLowerCase().includes(q))),
+        has(name(c)) ||
+        has(c.name) ||
+        has(describe(c)) ||
+        c.tags.some((tag) => has(label(framework.values[tag])))),
   );
 
   const row = (c: Competency) => (
@@ -72,7 +75,7 @@ export function SkillTreePage() {
                 <option value={HIERARCHY}>{t('skills.hierarchy')}</option>
                 {dimensions.map((d) => (
                   <option key={d.id} value={d.id}>
-                    {d.name}
+                    {name(d)}
                   </option>
                 ))}
               </select>
@@ -118,15 +121,16 @@ function SkillRow({
   framework: TenantCompetencies;
 }) {
   const { t } = useI18n();
+  const { name, label } = useLocalized();
   return (
     <span className="skill">
-      <Link to={`/competencies/${c.id}`}>{c.name}</Link>
+      <Link to={`/competencies/${c.id}`}>{name(c)}</Link>
       <LevelPips level={info?.level ?? 0} levels={c.levels} />
       {info?.locked && <span className="tag muted-tag">{t('skills.locked')}</span>}
       <span className="skill__tags">
         {c.tags.slice(0, 3).map((tag) => (
           <span key={tag} className="tag">
-            {framework.values[tag]?.label ?? tag}
+            {label(framework.values[tag], tag)}
           </span>
         ))}
       </span>
@@ -169,6 +173,7 @@ function ByDimension({
   row: (c: Competency) => ReactNode;
   untagged: string;
 }) {
+  const { label } = useLocalized();
   const values = Object.values(framework.values).filter((v) => v.dimension === dimension);
   const tagged = (v: DimensionValue) => items.filter((c) => c.tags.includes(v.id));
   const descendants = (v: DimensionValue): DimensionValue[] =>
@@ -184,7 +189,7 @@ function ByDimension({
       <li key={v.id}>
         <details open>
           <summary>
-            {v.label} <span className="muted">({total})</span>
+            {label(v)} <span className="muted">({total})</span>
           </summary>
           {tagged(v).length > 0 && (
             <ul className="tree">

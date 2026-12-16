@@ -1,5 +1,10 @@
 import type { ObjectRef, RequirementExpr } from '@/core';
 
+export const LOCALES = ['en', 'fr'] as const;
+export type Locale = (typeof LOCALES)[number];
+/** Text in other languages; a missing field falls back to the one written in the framework. */
+export type Translations<K extends string> = Partial<Record<Locale, Partial<Record<K, string>>>>;
+
 /** A way to classify competencies: IT domain, job role, category, a framework's roles... */
 export interface Dimension {
   id: string;
@@ -7,6 +12,7 @@ export interface Dimension {
   description: string;
   /** Framework that brought it in, absent when created in the organisation */
   source?: string;
+  translations?: Translations<'name' | 'description'>;
 }
 
 /** A tag inside a dimension, optionally nested (NICE category > work role). */
@@ -17,6 +23,7 @@ export interface DimensionValue {
   description: string;
   parent?: string;
   source?: string;
+  translations?: Translations<'label' | 'description'>;
 }
 
 export interface Competency {
@@ -35,6 +42,7 @@ export interface Competency {
   requires?: RequirementExpr;
   source?: string;
   archived: boolean;
+  translations?: Translations<'name' | 'description'>;
 }
 
 export type Relation = 'equivalent' | 'broader' | 'narrower' | 'related';
@@ -114,6 +122,7 @@ export interface DimensionInput {
   id: string;
   name: string;
   description?: string;
+  translations?: Translations<'name' | 'description'>;
 }
 export interface ValueInput {
   id: string;
@@ -121,6 +130,7 @@ export interface ValueInput {
   label: string;
   description?: string;
   parent?: string | null;
+  translations?: Translations<'label' | 'description'>;
 }
 /** Payload of `competency.definition.saved` and framework entries; defaults fill the rest. */
 export interface CompetencyInput {
@@ -132,6 +142,7 @@ export interface CompetencyInput {
   levels?: number;
   thresholds?: number[];
   requires?: RequirementExpr | null;
+  translations?: Translations<'name' | 'description'>;
 }
 export interface MappingInput {
   id: string;

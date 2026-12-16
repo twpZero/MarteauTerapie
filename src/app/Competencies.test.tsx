@@ -37,7 +37,7 @@ describe('competency journey', () => {
     expect(await screen.findByText('No competencies yet.')).toBeInTheDocument();
     await user.click(screen.getAllByRole('link', { name: 'Manage the framework' })[0]!);
     await user.click(await screen.findByRole('button', { name: 'Import all' }));
-    await waitFor(() => expect(screen.getAllByText('Imported')).toHaveLength(4));
+    await waitFor(() => expect(screen.getAllByText('Imported')).toHaveLength(5));
 
     // A competency of our own, under Networking fundamentals
     await user.click(screen.getByRole('button', { name: 'New competency' }));
@@ -55,6 +55,9 @@ describe('competency journey', () => {
     await user.selectOptions(screen.getByLabelText('Group by'), 'NICE work role');
     expect(screen.getByText('Protection and Defense (PD)')).toBeInTheDocument();
     await user.type(screen.getByLabelText('Search'), 'forensic');
+    expect(screen.getByText(/^\d+ competencies$/)).toBeInTheDocument();
+    await user.clear(screen.getByLabelText('Search'));
+    await user.type(screen.getByLabelText('Search'), 'crafting');
     expect(screen.getByText('1 competency')).toBeInTheDocument();
 
     // A course that grants Networking fundamentals level 1
