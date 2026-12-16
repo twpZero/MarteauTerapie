@@ -6,6 +6,8 @@ import {
   type EventDraft,
   type StateView,
 } from '@/core';
+import { sha256 } from '@noble/hashes/sha2.js';
+import { bytesToHex, utf8ToBytes } from '@noble/hashes/utils.js';
 import { GLOBAL_TENANT, identityOf } from '../identity';
 
 export const ROLES = ['owner', 'admin', 'teacher', 'student', 'analyst'] as const;
@@ -25,6 +27,34 @@ export interface Member {
   joinedAt: string;
   /** Invite code they joined with (absent for the creator) */
   invite?: string;
+  /**
+   * Someone who attends without an account yet: staff record their attendance and
+   * evaluations under this id, and the person takes it over later with a claim code.
+   */
+  guest?: Guest;
+}
+
+export interface Guest {
+  name: string;
+  /** SHA-256 (hex) of the current claim code; the code itself is never in the log. */
+  claimHash: string;
+  by: string;
+  at: string;
+}
+
+/** SHA-256 (hex) of a claim code, as guests keep it. */
+export const claimHash = (code: string) => bytesToHex(sha256(utf8ToBytes(code)));
+
+/** The organisation and guest record waiting for this id, if any. */
+export function guestOf(
+  state: StateView,
+  userId: string,
+): { tenant: string; guest: Guest } | undefined {
+  for (const t of Object.values(tenancyOf(state).tenants)) {
+    const guest = t.members[userId]?.guest;
+    if (guest) return { tenant: t.id, guest };
+  }
+  return undefined;
 }
 
 export interface Invite {
@@ -144,6 +174,11 @@ interface RolesPayload {
 interface AffiliationPayload {
   affiliation: Affiliation;
 }
+interface GuestPayload {
+  name: string;
+  affiliation: Affiliation;
+  claimHash: string;
+}
 
 // ---- projection -----------------------------------------------------------
 
@@ -212,6 +247,39 @@ export const tenancyProjection = defineProjection<TenancyState>({
             ? { ...t, invites: { ...t.invites, [invite.code]: { ...invite, revoked: true } } }
             : t;
         });
+      case 'tenancy.guest.added': {
+        const p = e.payload as GuestPayload;
+        return updateTenant(s, id, (t) => ({
+          ...t,
+          members: {
+            ...t.members,
+            [e.object.id]: {
+              userId: e.object.id,
+              roles: ['student'],
+              affiliation: p.affiliation,
+              joinedAt: e.time,
+              guest: { name: p.name.trim(), claimHash: p.claimHash, by: e.actor, at: e.time },
+            },
+          },
+        }));
+      }
+      case 'tenancy.guest.linked':
+        return updateTenant(s, id, (t) =>
+          updateMember(t, e.object.id, (m) =>
+            m.guest
+              ? { ...m, guest: { ...m.guest, claimHash: (e.payload as GuestPayload).claimHash } }
+              : m,
+          ),
+        );
+      case 'tenancy.guest.claimed': {
+        // Derived from a registration, which belongs to no organisation: find the guest's.
+        const t = Object.values(s.tenants).find((x) => x.members[e.object.id]?.guest);
+        return t
+          ? updateTenant(s, t.id, (x) =>
+              updateMember(x, e.object.id, ({ guest: _claimed, ...m }) => m),
+            )
+          : s;
+      }
       case 'tenancy.member.joined': {
         const { code } = e.payload as JoinPayload;
         return updateTenant(s, id, (t) => {
@@ -269,6 +337,18 @@ const rolesErrors = (roles: unknown): string[] =>
 const affiliationErrors = (a: unknown): string[] =>
   a === 'internal' || a === 'external' ? [] : ['affiliation must be internal or external'];
 const CODE = /^[A-Za-z0-9_-]{8,64}$/;
+
+const guestNameErrors = (p: unknown): string[] => {
+  const name = (p as { name?: unknown }).name;
+  return typeof name === 'string' && name.trim() && name.trim().length <= 60
+    ? []
+    : ['name is required, at most 60 characters'];
+};
+const hashErrors = (p: unknown): string[] =>
+  typeof (p as { claimHash?: unknown }).claimHash === 'string' &&
+  /^[0-9a-f]{64}$/.test((p as { claimHash: string }).claimHash)
+    ? []
+    : ['claimHash must be a SHA-256'];
 
 const tenantOf = (e: DomainEvent, state: StateView) => tenancyOf(state).tenants[e.context.tenant];
 const owners = (t: Tenant) => Object.values(t.members).filter((m) => m.roles.includes('owner'));
@@ -381,6 +461,34 @@ export const tenancyModule = defineModule({
         return e.actor === e.object.id || can(state, t.id, e.actor, 'tenant.manage');
       },
     },
+    'tenancy.guest.added': {
+      verb: Verbs.created,
+      validate: (p) => [
+        ...guestNameErrors(p),
+        ...affiliationErrors((p as GuestPayload).affiliation),
+        ...hashErrors(p),
+      ],
+      authorize: (e, state) => {
+        const t = tenantOf(e, state);
+        return (
+          !!t &&
+          !t.members[e.object.id] &&
+          !identityOf(state).users[e.object.id] &&
+          !guestOf(state, e.object.id) &&
+          can(state, t.id, e.actor, 'members.invite')
+        );
+      },
+    },
+    /** A new claim link: the previous one stops working. */
+    'tenancy.guest.linked': {
+      verb: Verbs.updated,
+      validate: hashErrors,
+      authorize: (e, state) =>
+        !!tenantOf(e, state)?.members[e.object.id]?.guest &&
+        can(state, e.context.tenant, e.actor, 'members.invite'),
+    },
+    // Derived only: registering with the claim code takes the account over.
+    'tenancy.guest.claimed': { verb: Verbs.joined, authorize: () => false },
     'tenancy.member.recovered': {
       verb: Verbs.updated,
       validate: (p) =>
@@ -403,6 +511,19 @@ export const tenancyModule = defineModule({
   },
   rules: [
     {
+      id: 'tenancy.claim-guest',
+      description: 'Registering with a claim code takes over the attendee recorded for it.',
+      when: { type: 'identity.user.registered' },
+      if: { query: 'tenancy.isGuest', args: { user: '{{event.actor}}' }, eq: true },
+      then: [
+        {
+          type: 'tenancy.guest.claimed',
+          object: { kind: 'user', id: '{{event.actor}}' },
+          scope: { kind: 'tenant' },
+        },
+      ],
+    },
+    {
       id: 'tenancy.recover-member',
       description: "An administrator's recovery adds the new device to the member's account.",
       when: { type: 'tenancy.member.recovered' },
@@ -423,10 +544,24 @@ export const tenancyModule = defineModule({
   ],
   projections: [tenancyProjection],
   queries: {
+    'tenancy.isGuest': (state, args) => !!guestOf(state, String(args.user)),
     'tenancy.hasRole': (state, args) =>
       !!memberOf(state, String(args.tenant), String(args.user))?.roles.includes(args.role as Role),
   },
   guards: [
+    // An id kept for an attendee is registered only with its claim code. Until then it has
+    // no identity, so it can't act at all.
+    (e, state) => {
+      if (e.type !== 'identity.user.registered') return undefined;
+      const waiting = guestOf(state, e.actor);
+      if (!waiting) return undefined;
+      const claim = (e.payload as { claim?: { tenant?: unknown; code?: unknown } }).claim;
+      return claim?.tenant === waiting.tenant &&
+        typeof claim.code === 'string' &&
+        claimHash(claim.code) === waiting.guest.claimHash
+        ? undefined
+        : 'this account is kept for an attendee: claim it with its link';
+    },
     // Inside an organisation, only its members may act (except to create it or join it).
     (e, state) => {
       if (e.context.tenant === GLOBAL_TENANT) return undefined;
@@ -506,6 +641,27 @@ export const tenancyDrafts = {
     object: { kind: 'user', id: userId },
     context: ctx(tenant),
     payload: { affiliation },
+  }),
+  /** Someone who attends without an account; `code` goes in their claim link only. */
+  addGuest: (
+    actor: string,
+    tenant: string,
+    userId: string,
+    guest: { name: string; affiliation: Affiliation; code: string },
+  ): EventDraft => ({
+    type: 'tenancy.guest.added',
+    actor,
+    object: { kind: 'user', id: userId },
+    context: ctx(tenant),
+    payload: { name: guest.name, affiliation: guest.affiliation, claimHash: claimHash(guest.code) },
+  }),
+  /** A new claim link for an attendee; the previous one stops working. */
+  relinkGuest: (actor: string, tenant: string, userId: string, code: string): EventDraft => ({
+    type: 'tenancy.guest.linked',
+    actor,
+    object: { kind: 'user', id: userId },
+    context: ctx(tenant),
+    payload: { claimHash: claimHash(code) },
   }),
   /** An administrator adds the device that opened a recovery link to a member's account. */
   recover: (actor: string, tenant: string, userId: string, publicKey: string): EventDraft => ({

@@ -1,8 +1,17 @@
 import { generateSigningIdentity } from '@/core';
 import { harness } from '../testing/harness';
 import { acme } from '../testing/org';
-import { GLOBAL_TENANT, identityOf, recoveriesOf, updateProfile } from '../identity';
-import { can, memberOf, tenancyDrafts as d, tenancyModule, tenancyOf, tenantsOf } from '.';
+import { GLOBAL_TENANT, identityOf, recoveriesOf, registerUser, updateProfile } from '../identity';
+import {
+  can,
+  claimHash,
+  guestOf,
+  memberOf,
+  tenancyDrafts as d,
+  tenancyModule,
+  tenancyOf,
+  tenantsOf,
+} from '.';
 
 async function setup() {
   const h = await harness([tenancyModule]);
@@ -349,5 +358,101 @@ describe('tenancy: account recovery', () => {
     // Owners recover owners
     const laptop = await generateSigningIdentity();
     await recover('olga', 'adam', laptop.publicKey);
+  });
+});
+
+describe('tenancy: attendees without an account', () => {
+  it('keeps an id for an attendee, that only their claim code takes over', async () => {
+    const h = await acme();
+    const add = (actor: string, id: string, code = 'claim-code-1234') =>
+      h.runtime.dispatch(
+        d.addGuest(actor, 'acme', id, { name: ' Gary Guest ', affiliation: 'external', code }),
+      );
+    await expect(add('sara', 'guest-1')).rejects.toThrow('Not allowed');
+    await expect(add('tom', 'sara')).rejects.toThrow('Not allowed');
+    await expect(
+      h.runtime.dispatch({
+        ...d.addGuest('tom', 'acme', 'guest-1', { name: '', affiliation: 'internal', code: 'x' }),
+        payload: { name: ' ', affiliation: 'nowhere', claimHash: 'abc' },
+      }),
+    ).rejects.toThrow('name is required');
+    await add('tom', 'guest-1');
+    expect(memberOf(h.runtime.state, 'acme', 'guest-1')).toMatchObject({
+      roles: ['student'],
+      affiliation: 'external',
+      guest: { name: 'Gary Guest', claimHash: claimHash('claim-code-1234'), by: 'tom' },
+    });
+    expect(JSON.stringify(h.runtime.log())).not.toContain('claim-code-1234');
+    expect(guestOf(h.runtime.state, 'guest-1')?.tenant).toBe('acme');
+    await expect(add('tom', 'guest-1')).rejects.toThrow('Not allowed');
+
+    // Nobody else can take the id, with or without a wrong code
+    const squatter = await generateSigningIdentity();
+    h.keys.set('guest-1', squatter);
+    await expect(
+      h.runtime.dispatch(registerUser('guest-1', 'Mallory', squatter.publicKey)),
+    ).rejects.toThrow('kept for an attendee');
+    await expect(
+      h.runtime.dispatch(
+        registerUser('guest-1', 'Mallory', squatter.publicKey, { tenant: 'acme', code: 'nope' }),
+      ),
+    ).rejects.toThrow('kept for an attendee');
+    await expect(
+      h.runtime.dispatch({
+        ...registerUser('guest-1', 'Gary', squatter.publicKey),
+        payload: { displayName: 'Gary', publicKey: squatter.publicKey, claim: { tenant: 3 } },
+      }),
+    ).rejects.toThrow('claim needs an organisation and a code');
+
+    // A new link retires the old code
+    await expect(
+      h.runtime.dispatch(d.relinkGuest('sara', 'acme', 'guest-1', 'second-code-5678')),
+    ).rejects.toThrow('Not allowed');
+    await expect(
+      h.runtime.dispatch(d.relinkGuest('tom', 'acme', 'sara', 'second-code-5678')),
+    ).rejects.toThrow('Not allowed');
+    await h.runtime.dispatch(d.relinkGuest('tom', 'acme', 'guest-1', 'second-code-5678'));
+    await expect(
+      h.runtime.dispatch(
+        registerUser('guest-1', 'Gary', squatter.publicKey, {
+          tenant: 'acme',
+          code: 'claim-code-1234',
+        }),
+      ),
+    ).rejects.toThrow('kept for an attendee');
+    // The claim can't be written by hand
+    await expect(
+      h.runtime.dispatch({
+        type: 'tenancy.guest.claimed',
+        actor: 'tom',
+        object: { kind: 'user', id: 'guest-1' },
+        context: { tenant: 'acme', scope: { kind: 'tenant' } },
+      }),
+    ).rejects.toThrow('Not allowed');
+
+    const gary = await generateSigningIdentity();
+    h.keys.set('guest-1', gary);
+    await h.runtime.dispatch(
+      registerUser('guest-1', 'Gary', gary.publicKey, { tenant: 'acme', code: 'second-code-5678' }),
+    );
+    expect(memberOf(h.runtime.state, 'acme', 'guest-1')?.guest).toBeUndefined();
+    expect(memberOf(h.runtime.state, 'acme', 'guest-1')?.roles).toEqual(['student']);
+    expect(guestOf(h.runtime.state, 'guest-1')).toBeUndefined();
+    await h.runtime.dispatch(updateProfile('guest-1', 'Gary G.'));
+  });
+
+  it('removes an attendee like any member', async () => {
+    const h = await acme();
+    await h.runtime.dispatch(
+      d.addGuest('tom', 'acme', 'guest-2', {
+        name: 'Gina',
+        affiliation: 'internal',
+        code: 'c0de-c0de',
+      }),
+    );
+    expect(memberOf(h.runtime.state, 'acme', 'guest-2')?.guest?.name).toBe('Gina');
+    // Removing a guest works like removing any member
+    await h.runtime.dispatch(d.remove('adam', 'acme', 'guest-2'));
+    expect(memberOf(h.runtime.state, 'acme', 'guest-2')).toBeUndefined();
   });
 });
