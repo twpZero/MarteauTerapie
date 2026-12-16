@@ -86,7 +86,7 @@ that group's records with them and nothing else. Every table exports to CSV.
 
 **Trainers** runs a programme to grow the people who teach. An owner or admin picks the
 framework (the cyber trainer framework ships with the app: sixteen teaching and people
-skills rated from one to five stars, 48 micro-badges, five grades), enrols trainers and
+skills rated from one to five stars, one micro-badge per star, five grades), enrols trainers and
 names their coaches. A trainer keeps a weekly logbook, claims micro-badges, sets a plan
 and races against it; coaches record observed sessions, which earn the stars, and confirm
 badges; grades are awarded at an observed exam. The logbook, observations and plan are

@@ -85,7 +85,7 @@ test('a trainer logs his week and claims a badge; the manager reads it and award
   await olga.screenshot({ path: testInfo.outputPath('trainer-coach.png'), fullPage: true });
 
   // Back on Tom's device: his rank, and the observation in his file
-  await expect(tom.getByRole('img', { name: /Tom, User \(grade 1\), 1 of 48/ })).toBeVisible({
+  await expect(tom.getByRole('img', { name: /Tom, User \(grade 1\), 1 of 80/ })).toBeVisible({
     timeout: 30_000,
   });
   await expect(tom.getByRole('table', { name: 'Observed sessions' })).toContainText('Olga');

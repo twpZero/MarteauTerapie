@@ -73,11 +73,14 @@ describe('trainers: framework', () => {
   it('ships a complete, valid framework in both languages', () => {
     const f = cyberTrainers;
     expect(f.skills).toHaveLength(16);
-    expect(f.badges).toHaveLength(48);
+    expect(f.badges).toHaveLength(80);
     expect(f.grades.map((g) => g.level)).toEqual([1, 2, 3, 4, 5]);
     expect(f.themes.map((t) => t.id)).toEqual(['privilege', 'belts', 'army', 'aviation']);
     for (const s of f.skills) {
-      expect(f.badges.filter((b) => b.skill === s.id)).toHaveLength(3);
+      // One micro-badge for each star, in order.
+      expect(f.badges.filter((b) => b.skill === s.id).map((b) => b.target)).toEqual([
+        1, 2, 3, 4, 5,
+      ]);
       for (const l of s.levels) expect(l.en && l.fr).toBeTruthy();
     }
     for (const b of f.badges) {
@@ -108,7 +111,7 @@ describe('trainers: framework', () => {
       h.runtime.dispatch(d.importFramework('olga', 'acme', { id: 'x' } as never)),
     ).rejects.toThrow('version');
     await h.runtime.dispatch(d.importFramework('adam', 'acme', cyberTrainers));
-    expect(trainersOf(h.runtime.state, 'acme').framework?.version).toBe('2027.1');
+    expect(trainersOf(h.runtime.state, 'acme').framework?.version).toBe('2027.2');
 
     // The rank theme must be one of the framework's
     await expect(
@@ -173,6 +176,29 @@ describe('trainers: enrolment', () => {
 });
 
 describe('trainers: micro-badges and achievements', () => {
+  it('updates an organisation from three badges per skill to one per star, keeping awards', async () => {
+    const h = await acme([trainersModule]);
+    h.runtime.useVault(await vault());
+    const run = (draft: EventDraft) => h.runtime.dispatch(draft);
+    const older = {
+      ...cyberTrainers,
+      version: '2027.1',
+      badges: cyberTrainers.badges.filter((b) => Number(b.id.split('.')[1]) <= 3),
+    };
+    expect(older.badges).toHaveLength(48);
+    await run(d.importFramework('olga', 'acme', older));
+    await run(d.enrol('olga', 'acme', 'tom', []));
+    await run(d.awardBadge('tom', 'acme', 'tom', 'H1.1'));
+    await expect(run(d.awardBadge('tom', 'acme', 'tom', 'H3.4'))).rejects.toThrow('Not allowed');
+
+    await run(d.importFramework('olga', 'acme', cyberTrainers));
+    const tom = trainerOf(h.runtime.state, 'acme', 'tom')!;
+    expect(tom.badges['H1.1']).toBeDefined();
+    expect(badgeTally(cyberTrainers, tom)).toMatchObject({ earned: 1, total: 80 });
+    await run(d.awardBadge('tom', 'acme', 'tom', 'H3.4'));
+    expect(trainerOf(h.runtime.state, 'acme', 'tom')!.badges['H3.4']).toBeDefined();
+  });
+
   it('follows who confirms each kind of badge', async () => {
     const h = await setup();
     // H1.1 is checked on the work: the trainer claims it with the evidence
@@ -193,8 +219,8 @@ describe('trainers: micro-badges and achievements', () => {
     expect(mayValidate(h.s(), 'acme', 'tom', 'sara', 'auto')).toBe(false);
 
     const tally = badgeTally(cyberTrainers, h.tom());
-    expect(tally).toMatchObject({ earned: 3, total: 48 });
-    expect(tally.bySkill.H1).toEqual({ earned: 2, total: 3 });
+    expect(tally).toMatchObject({ earned: 3, total: 80 });
+    expect(tally.bySkill.H1).toEqual({ earned: 2, total: 5 });
 
     // A coach can take a badge back; a peer cannot
     await expect(h.run(d.revoke('tina', 'acme', 'tom', 'badge', 'H2.1'))).rejects.toThrow(

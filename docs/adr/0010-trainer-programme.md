@@ -90,3 +90,13 @@ colleague, against the plan's guardrails.
   issues only organisation badges for now.
 - On one shared device, every profile's box sits in the same keyring, so local profiles
   of the same device read each other's coaching keys, as with every private record.
+
+## Amendment: one micro-badge per star (framework 2027.2)
+
+Three micro-badges per skill left stars 1 and 5 without one, and gave some skills two at
+star 3, so trainers saw only three steps of a five-star scale. Version 2027.2 has five
+badges per skill, one for each star. The 48 first badges keep their ids, so badges already
+earned stay earned; nine of them now prepare for a neighbouring star (H3.3, H5.3, H6.1,
+H7.2, H8.2, S1.3, S2.3, S5.3, S6.2) and 32 new ones (ids `.4` and `.5`) fill the
+other stars. Managers of a programme on the older version are offered the update on the
+Trainers page; importing it again replaces the framework and keeps every record.

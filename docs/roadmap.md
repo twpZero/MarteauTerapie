@@ -18,7 +18,7 @@ M0 to M15 are done.
 | M10 | Games              | HTML games (made with Claude, for example) as lesson blocks and scored exercises, sandboxed, stored in the lesson, instructions to paste into Claude                   |
 | M11 | Classroom          | Live sessions for groups (built-in video room, Jitsi, any link), attendance register, rubrics and evaluations, CSV sheets, records encrypted for staff and the learner |
 | M12 | Statistics         | Stats viewer role (organisation-wide or per group), dashboards: attendance, absences, enrolment, completion, scores, drop-off, learners at risk, group completion      |
-| M13 | Trainer programme  | Framework of 16 teaching skills, 48 micro-badges, stars from observed sessions, grades, rank rings, logbook, plan race, seasons, coaching keys                         |
+| M13 | Trainer programme  | Framework of 16 teaching skills, 80 micro-badges (one per star), stars from observed sessions, grades, rank rings, logbook, plan race, seasons, coaching keys          |
 | M14 | Learning time      | Active time measured in lessons and labs, standard lesson durations, hours followed per learner and period, certificates of completion, evidence export                |
 | M15 | ECSF aptitudes     | ECSF key knowledge and skills as competencies (knowledge, know-how, soft skills), French translations, ratings in live sessions into aptitude points, profile coverage |
 
