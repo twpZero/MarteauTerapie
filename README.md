@@ -30,8 +30,8 @@ teachers during a session), **M18** (a "Needs you" inbox on the home page) , **M
 setup checklist for new organisations) , **M20** (a coverage heatmap per group) , **M21** (a
 target job for learners), **M22** (a next step and actionable locks), **M23** (what's new
 since the last visit) **M24** (a shareable portfolio) **M25** (five skill levels aligned with the
-industry), **M26** (trainer invites and trainers on their content) and **M27** (a simpler
-trainer page) are done too. See
+industry), **M26** (trainer invites and trainers on their content), **M27** (a simpler
+trainer page) and **M28** (XP and coins for teaching) are done too. See
 [docs/roadmap.md](docs/roadmap.md).
 
 ## Getting started
@@ -97,7 +97,9 @@ skills rated from one to five stars, one micro-badge per star, five grades), enr
 names their coaches. A trainer keeps a weekly logbook, claims micro-badges, sets a plan
 and races against it; coaches record observed sessions, which earn the stars, and confirm
 badges; grades are awarded at an observed exam. A trainer's page has one card per skill: each
-star with its sentence and the micro-badges that prepare it. The logbook, observations and plan are
+star with its sentence and the micro-badges that prepare it. Teaching earns XP and coins
+too: publishing a course or a path, rating a session's learners, and each micro-badge,
+achievement and grade in the programme. The logbook, observations and plan are
 encrypted for the trainer, their coaches and managers only. Ranks show only if the trainer
 chooses, as a ring around their photo they can download, and nothing ranks people against
 each other.

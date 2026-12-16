@@ -549,6 +549,10 @@ See [ADR 14](adr/0014-skill-level-scale.md).
   card per skill, its stars with their sentence (`TrainerSkill.levels`) and progress
   (`starProfile`), each star listing the badges whose `target` it is.
   `ObservationsSection` keeps the observed sessions and the starting assessment.
+- M28: teaching events join `REWARDED` (`TEACHING` lists them for the settings). Trainer
+  events pay the trainer they are about (`object.id`) through one rule per type, keyed by
+  badge, achievement or grade (`TRAINER_REWARD_KEYS`), so a revoked then re-awarded badge
+  pays once.
 
 ## Path to a backend (no domain refactor)
 
