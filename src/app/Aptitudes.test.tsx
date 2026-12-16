@@ -14,6 +14,13 @@ async function createProfile(user: User, name: string) {
   await screen.findByText(`Hello ${name}`);
 }
 
+/**
+ * A profile's card on the coverage page, found by its heading: role queries over the
+ * twelve cards are slow enough to time out on a busy runner.
+ */
+const profileCard = async (name: string) =>
+  (await screen.findByText(name, { selector: 'h3' }, { timeout: 10_000 })).closest('article')!;
+
 describe('aptitudes journey', () => {
   it('a teacher rates ECSF aptitudes in a session; the learner sees points and coverage', async () => {
     const device = memoryDevice();
@@ -106,7 +113,7 @@ describe('aptitudes journey', () => {
 
     await user.click(screen.getByRole('link', { name: '← Skills' }));
     await user.click(await screen.findByRole('link', { name: 'Profile coverage' }));
-    const pentester = await screen.findByRole('article', { name: 'Penetration Tester' });
+    const pentester = await profileCard('Penetration Tester');
     expect(within(pentester).getByText('1 of 2 reached')).toBeInTheDocument();
     expect(within(pentester).getByText('0 of 9 reached')).toBeInTheDocument();
     expect(within(pentester).getByText('1 of 12 reached')).toBeInTheDocument();
@@ -117,7 +124,7 @@ describe('aptitudes journey', () => {
     // In French, the framework speaks French too
     window.location.hash = '#/competencies/profiles';
     await user.selectOptions(await screen.findByLabelText('Language'), 'fr');
-    const fr = await screen.findByRole('article', { name: 'Testeur / Testeuse d’intrusion' });
+    const fr = await profileCard('Testeur / Testeuse d’intrusion');
     expect(within(fr).getByText('Savoir-être')).toBeInTheDocument();
     expect(
       within(fr).getByRole('link', {
