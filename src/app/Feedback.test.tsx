@@ -56,7 +56,7 @@ describe('feedback journey', () => {
     await user.click(screen.getByRole('link', { name: 'Skills' }));
     await user.click((await screen.findAllByRole('link', { name: 'Manage the framework' }))[0]!);
     await user.click(await screen.findByRole('button', { name: 'Import all' }));
-    await waitFor(() => expect(screen.getAllByText('Imported')).toHaveLength(4));
+    await waitFor(() => expect(screen.getAllByText('Imported')).toHaveLength(5));
 
     await user.click(screen.getByRole('link', { name: 'Courses' }));
     const create = await screen.findByRole('form', { name: 'New course' });

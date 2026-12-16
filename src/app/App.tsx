@@ -124,6 +124,9 @@ const CertificatePage = lazy(() =>
 const ManagePage = lazy(() =>
   import('@/ui/competency/ManagePage').then((m) => ({ default: m.ManagePage })),
 );
+const ProfilesPage = lazy(() =>
+  import('@/ui/competency/ProfilesPage').then((m) => ({ default: m.ProfilesPage })),
+);
 
 const lazyPage = (page: ReactNode) => (
   <Suspense fallback={<p aria-busy="true">…</p>}>{page}</Suspense>
@@ -158,6 +161,7 @@ const routes = [
       { path: 'paths/:pathId', element: org(<PathPage />) },
       { path: 'competencies', element: org(<SkillTreePage />) },
       { path: 'competencies/manage', element: org(<ManagePage />) },
+      { path: 'competencies/profiles', element: org(<ProfilesPage />) },
       { path: 'competencies/:competencyId', element: org(<CompetencyPage />) },
       { path: 'badges', element: org(<BadgesPage />) },
       { path: 'badges/manage', element: org(<ManageRecognitionPage />) },

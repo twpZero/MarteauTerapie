@@ -6,7 +6,7 @@ import { useAction } from '../common/useAction';
 import { useI18n } from '../i18n/I18nProvider';
 import { useRuntimeState } from '../runtime/RuntimeProvider';
 import { useOrg } from '../session/RequireOrg';
-import { activeCompetencies, useFramework } from './common';
+import { useFramework, useLocalized, useSortedCompetencies } from './common';
 
 /** Competencies granted when a learner finishes this course, lesson, exercise or path. */
 export function AlignmentPanel({ target }: { target: ObjectRef }) {
@@ -14,7 +14,8 @@ export function AlignmentPanel({ target }: { target: ObjectRef }) {
   const { tenantId, userId, dispatch } = useOrg();
   const framework = useFramework();
   const aligned = useRuntimeState((r) => alignmentsFor(r.state, tenantId, target));
-  const options = activeCompetencies(framework);
+  const options = useSortedCompetencies(framework);
+  const localized = useLocalized();
   const [competency, setCompetency] = useState('');
   const [level, setLevel] = useState(1);
   const [points, setPoints] = useState(10);
@@ -37,7 +38,7 @@ export function AlignmentPanel({ target }: { target: ObjectRef }) {
       ) : (
         <ul className="plain">
           {aligned.map((a) => {
-            const name = framework.competencies[a.competency]?.name ?? a.competency;
+            const name = localized.name(framework.competencies[a.competency], a.competency);
             return (
               <li key={a.id} className="row">
                 <span>
@@ -66,7 +67,7 @@ export function AlignmentPanel({ target }: { target: ObjectRef }) {
             <option value="" />
             {options.map((c) => (
               <option key={c.id} value={c.id}>
-                {c.name}
+                {localized.name(c)}
               </option>
             ))}
           </select>

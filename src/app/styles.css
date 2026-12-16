@@ -1341,3 +1341,42 @@ input.narrow {
 .table-wrap {
   overflow-x: auto;
 }
+/* Aptitude ratings in a session, and profile coverage */
+.aptitudes > li.aptitude {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  align-items: center;
+  gap: 0.5rem 1rem;
+  padding: 0.35rem 0;
+  border-bottom: 1px solid var(--border);
+}
+.aptitudes > li.aptitude:last-child {
+  border-bottom: 0;
+}
+.profiles {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(20rem, 1fr));
+  gap: 1rem;
+}
+.profiles details > summary {
+  cursor: pointer;
+}
+.profiles .coverage {
+  display: inline-flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.25rem 0.75rem;
+  width: calc(100% - 1.25rem);
+}
+.profiles details > ul {
+  margin-top: 0.5rem;
+}
+@media (max-width: 40rem) {
+  .aptitudes > li.aptitude {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+  .aptitudes > li.aptitude select {
+    grid-column: 1 / -1;
+  }
+}

@@ -127,6 +127,7 @@ Evaluated against projections; cycles are rejected when content is saved.
 | stats        | learning activity per learner, and statistics by course, group, learner and organisation (read-only)         |
 | trainers     | trainer programme: teaching skills and stars, micro-badges, grades, ranks, logbook, plan, seasons            |
 | timekeeping  | learning time records, hours followed, training provider details, certificates of completion                 |
+| assessment   | aptitude ratings given in live sessions, turned into aptitude points                                         |
 
 Each module exports a `ModuleDefinition`: event types (with schemas), commands,
 projections, default rules, and seed data. The app registers modules at startup; nothing
@@ -193,10 +194,14 @@ in core knows a module exists.
   checked for dangling references and parent or prerequisite cycles before it is
   accepted. Removing a value or a dimension cascades: tags and mappings go, children
   move up.
-- **Seeds:** ENISA ECSF v1 (12 role profiles), NICE Framework Components v2.2.0
-  (5 categories, 42 work roles, without official ids), an indicative ECSF ↔ NICE crosswalk
-  and 22 starter skills. Only the names come from ENISA and NIST; the descriptions, the
-  crosswalk and the starter skills are ours and are labelled as such.
+- **Seeds:** ENISA ECSF v1 (12 role profiles with their summary statements, and their 149
+  key knowledge and key skills as competencies, typed knowledge, know-how or soft skill;
+  CC BY 4.0), NICE Framework Components v2.2.0 (5 categories, 42 work roles, without
+  official ids), an indicative ECSF ↔ NICE crosswalk and 22 starter skills. The NICE
+  descriptions, the crosswalk, the starter skills, the soft-skill classing and all French
+  text are ours and are labelled as such.
+- **Translations:** competencies, dimensions and values carry optional `translations`
+  per language; pages show the reader's language, else the text as written.
 - **Levels:** a learner's level is the highest of the levels granted and the level their
   aptitude points reach, capped by the competency's levels. Prerequisites lock a
   competency: evidence still accumulates, but the level reads 0 until they are met.
@@ -485,6 +490,20 @@ See [ADR 11](adr/0011-learning-time.md).
 - `ui/time`: the clock (`ActivityClock`, pure, and `LearningClock`, which watches the page
   and keeps records until the learner's key arrives), the Learning time page for HR, a
   learner's page with the connection log and the evidence export, and the certificate.
+
+## ECSF aptitudes (M15)
+
+See [ADR 12](adr/0012-ecsf-aptitudes.md).
+
+- `modules/assessment`: `assessment.skills.rated` (public, by the session's teachers once
+  it has started: a learner's ratings from 0 to 4 per competency). The projection keeps the
+  latest rating per session, learner and competency, with the one it replaced; the rule
+  `assessment.points` emits `competency.points.adjusted` for the difference in points.
+- `competency`: `profilesOf` (values that tag competencies, by dimension) and
+  `aptitudeGroups` (a profile's competencies by aptitude type); points evidence keeps the
+  session and the rating.
+- `ui/assessment`: the rating panel on the session page and the learner's own ratings;
+  `ui/competency/ProfilesPage`: profile coverage.
 
 ## Path to a backend (no domain refactor)
 

@@ -1,7 +1,7 @@
 # Roadmap
 
 Milestones are vertical slices: each ships working, tested features on GitHub Pages.
-M0 to M14 are done.
+M0 to M15 are done.
 
 | #   | Milestone          | Content                                                                                                                                                                |
 | --- | ------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -20,6 +20,7 @@ M0 to M14 are done.
 | M12 | Statistics         | Stats viewer role (organisation-wide or per group), dashboards: attendance, absences, enrolment, completion, scores, drop-off, learners at risk, group completion      |
 | M13 | Trainer programme  | Framework of 16 teaching skills, 48 micro-badges, stars from observed sessions, grades, rank rings, logbook, plan race, seasons, coaching keys                         |
 | M14 | Learning time      | Active time measured in lessons and labs, standard lesson durations, hours followed per learner and period, certificates of completion, evidence export                |
+| M15 | ECSF aptitudes     | ECSF key knowledge and skills as competencies (knowledge, know-how, soft skills), French translations, ratings in live sessions into aptitude points, profile coverage |
 
 ## Carried over
 
@@ -34,8 +35,11 @@ M0 to M14 are done.
   for the unlock map; the map is a table for now.
 - A path assembled after its courses were finished counts as done for unlocking, but its
   `catalog.path.completed` event only appears with the next course completion.
-- Official NICE work role ids and ECSF e-competences/knowledge items in the seed (needs a
-  licence check and a verified source file).
+- Official NICE work role ids and ECSF e-CF competences in the seed (needs a licence check
+  and a verified source file).
+- A rating scale and points per rating set by the organisation, calibrated on real use;
+  ratings in self-paced exercises and peer feedback against ECSF items.
+- Translations edited in the framework manager (today they come with imported bundles).
 - Rich text editor and media uploads (needs storage; links only for now).
 - A time zone per member for streaks (today the organisation's time zone is used).
 - Seasons or weekly leagues for the leaderboard, and team (group) leaderboards.

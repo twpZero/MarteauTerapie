@@ -7,15 +7,21 @@ import {
   alignmentsFor,
   competencyDrafts as d,
   competencyModule,
+  aptitudeId,
   defaultThresholds,
   ecsfFramework,
+  ecsfProfileId,
+  ecsfSkills,
   ecsfNiceMapping,
   emptyTenant,
   importBundle,
   integrityErrors,
   levelInfo,
   levelOf,
+  aptitudeGroups,
+  localized,
   niceFramework,
+  profilesOf,
   SEED_FRAMEWORKS,
   standingOf,
   starterSkills,
@@ -86,6 +92,81 @@ describe('competency: seed frameworks', () => {
     expect(Object.values(t.values).every((v) => v.source)).toBe(true);
   });
 
+  it('ships the ECSF key knowledge and skills once each, by aptitude, in both languages', () => {
+    const items = ecsfSkills.competencies ?? [];
+    expect(items).toHaveLength(149);
+    expect(new Set(items.map((c) => c.id)).size).toBe(items.length);
+    expect(new Set(items.map((c) => c.name)).size).toBe(items.length);
+    const of = (a: 'knowledge' | 'know-how' | 'soft') =>
+      items.filter((c) => c.tags?.includes(aptitudeId(a))).length;
+    expect([of('knowledge'), of('know-how'), of('soft')]).toEqual([67, 66, 16]);
+    for (const c of items) {
+      expect(c.id.length).toBeLessThanOrEqual(80);
+      expect(c.translations?.fr?.name).toBeTruthy();
+      expect(c.tags?.filter((t) => t.startsWith('ecsf.')).length).toBeGreaterThan(0);
+    }
+    // An item shared by profiles is tagged with each of them.
+    const report = items.find(
+      (c) => c.name === 'Communicate, present and report to relevant stakeholders',
+    );
+    expect(report?.tags).toHaveLength(9);
+    expect(report?.tags).toContain(ecsfProfileId('pentester'));
+    expect(items.some((c) => c.name.includes('risk- informed'))).toBe(false);
+    expect(ecsfSkills.license).toContain('CC BY 4.0');
+  });
+
+  it('lists job profiles and splits their competencies by aptitude type', async () => {
+    const h = await seeded();
+    const profiles = profilesOf(h.t());
+    expect(profiles.map((g) => g.dimension.id)).toContain('ecsf');
+    expect(profiles.find((g) => g.dimension.id === 'ecsf')?.values).toHaveLength(12);
+    expect(profiles.some((g) => g.dimension.id === 'aptitude')).toBe(false);
+    const groups = aptitudeGroups(h.t(), ecsfProfileId('pentester'));
+    expect(groups.map((g) => [g.aptitude?.id, g.competencies.length])).toEqual([
+      [aptitudeId('knowledge'), 12],
+      [aptitudeId('know-how'), 9],
+      [aptitudeId('soft'), 2],
+      // Starter skills tagged with the profile have no aptitude type.
+      [undefined, 4],
+    ]);
+    await h.run(
+      d.save('olga', 'acme', { id: 'local', name: 'Local', tags: [ecsfProfileId('pentester')] }),
+    );
+    expect(
+      aptitudeGroups(h.t(), ecsfProfileId('pentester'))
+        .at(-1)
+        ?.competencies.map((c) => c.id),
+    ).toContain('local');
+    expect(aptitudeGroups(h.t(), 'ghost')).toEqual([]);
+  });
+
+  it('keeps translations and falls back to the written text', async () => {
+    const h = await seeded();
+    const ciso = h.t().values[ecsfProfileId('ciso')]!;
+    expect(localized(ciso, 'label', 'fr')).toBe(
+      'Responsable de la sécurité des systèmes d’information (RSSI)',
+    );
+    expect(localized(ciso, 'label', 'en')).toBe('Chief Information Security Officer (CISO)');
+    expect(localized(h.t().dimensions.aptitude!, 'name', 'fr')).toBe('Type d’aptitude');
+    await h.run(
+      d.save('olga', 'acme', {
+        id: 'local',
+        name: 'Local skill',
+        translations: { fr: { name: '  Compétence locale ', description: ' ' } },
+      }),
+    );
+    expect(h.t().competencies.local?.translations).toEqual({ fr: { name: 'Compétence locale' } });
+    expect(localized(h.t().competencies.local!, 'description', 'fr')).toBe('');
+    // Editing without translations keeps them.
+    await h.run(d.save('olga', 'acme', { id: 'local', name: 'Local' }));
+    expect(localized(h.t().competencies.local!, 'name', 'fr')).toBe('Compétence locale');
+    for (const translations of [{ de: { name: 'x' } }, { fr: { title: 'x' } }, { fr: 'x' }, 'x']) {
+      await expect(
+        h.run(d.save('olga', 'acme', { id: 'bad', name: 'Bad', translations } as never)),
+      ).rejects.toThrow();
+    }
+  });
+
   it('imports in dependency order, for managers only, and re-imports idempotently', async () => {
     const h = await setup();
     await expect(h.run(d.importFramework('olga', 'acme', starterSkills))).rejects.toThrow(
@@ -98,7 +179,13 @@ describe('competency: seed frameworks', () => {
     const before = h.t();
     await h.run(d.importFramework('tom', 'acme', starterSkills));
     expect(Object.keys(h.t().competencies)).toEqual(Object.keys(before.competencies));
-    expect(Object.keys(h.t().frameworks)).toEqual(['ecsf', 'nice', 'ecsf-nice', 'starter']);
+    expect(Object.keys(h.t().frameworks)).toEqual([
+      'ecsf',
+      'ecsf-skills',
+      'nice',
+      'ecsf-nice',
+      'starter',
+    ]);
     expect(h.t().frameworks.starter).toMatchObject({ importedBy: 'tom', version: '2026.1' });
     // Another organisation starts empty.
     expect(tenantOf(h.s(), 'other').competencies).toEqual({});

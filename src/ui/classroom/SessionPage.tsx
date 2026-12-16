@@ -11,6 +11,7 @@ import {
   type Rubric,
 } from '@/modules/classroom';
 import { groupsState } from '@/modules/groups';
+import { AptitudeRatings, MyAptitudeRatings } from '../assessment/AptitudeRatings';
 import { ErrorText } from '../common/ErrorText';
 import { newId } from '../common/ids';
 import { useDisplayNames } from '../common/names';
@@ -110,9 +111,13 @@ function Session({ session, runs }: { session: LiveSession; runs: boolean }) {
         <>
           <Register session={session} />
           {rubric && <Evaluations session={session} rubric={rubric} />}
+          {!session.cancelled && <AptitudeRatings session={session} />}
         </>
       ) : (
-        <MyRecord session={session} rubric={rubric} />
+        <>
+          <MyRecord session={session} rubric={rubric} />
+          <MyAptitudeRatings session={session} />
+        </>
       )}
     </section>
   );
