@@ -28,6 +28,17 @@ existing features faster to use and easier to find, with as few new events as po
 - When a session has a focus, the grid opens on it. Job profiles stay available, and the
   per-learner form stays as the **One learner** view, which shows levels reached.
 
+### Live session mode (M17)
+
+- `sessions/:id/live` shows one card per learner for the session's teachers: attendance
+  in one tap, a note saved with it, the rubric evaluation, and one-tap ratings on the
+  session's focus (tapping the current rating withdraws it). Each tap is one event, the
+  same ones the register, evaluations and grid send: there is no live-mode state to sync.
+- Marking someone late while the session is on records the minutes since it started;
+  afterwards, the register is the place to type them.
+- A side list jumps to a card and shows each learner's status. Pinned learners come first;
+  pins are a teacher's working aid, kept on the device (`localStorage`), not events.
+
 ### Considered
 
 - A grid made of selects: the native typeahead matches option labels, not digits, and 200

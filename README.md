@@ -25,7 +25,8 @@ for the organisation, groups, courses and learners, with stats viewers) and **M1
 programme to grow trainers: teaching skills, micro-badges, stars, grades and coaching)
 and **M14** (learning time for HR, with certificates of completion) and **M15** (ECSF
 knowledge, know-how and soft skills rated in live sessions) are done, and **M16** (a
-session focus and a keyboard grid to rate the whole group) is done too. See
+session focus and a keyboard grid to rate the whole group) and **M17** (a live mode for
+teachers during a session) are done too. See
 [docs/roadmap.md](docs/roadmap.md).
 
 ## Getting started
@@ -125,6 +126,10 @@ count too, and learners see them on the session page. Teachers rate the whole gr
 grid, items as rows and learners as columns: keys 1 to 4 rate, 0 clears, arrows move, and
 one menu per row rates everyone on an item. The **One learner** view keeps the per-learner
 form with the levels reached.
+
+During the session, **Live mode** shows one card per learner: attendance in one tap (late
+minutes come from the clock), a note, the rubric evaluation and one-tap ratings on the
+focus. Pin the learners you are watching to keep them first.
 
 ## Documentation
 
