@@ -73,7 +73,12 @@ describe('target job', () => {
 
     // Profiles show the target and let the learner change it
     await user.click(screen.getByRole('link', { name: 'Profile coverage' }));
-    const responder = await screen.findByRole('article', { name: /^Cyber Incident Responder/ });
+    const responder = await screen.findByRole(
+      'article',
+      { name: /^Cyber Incident Responder/ },
+      // The profiles page renders every ECSF item: slow runners need longer.
+      { timeout: 10_000 },
+    );
     expect(within(responder).getByText('Your target job')).toBeInTheDocument();
     const pentester = screen.getByRole('article', { name: /^Penetration Tester/ });
     await user.click(within(pentester).getByRole('button', { name: 'Aim for Penetration Tester' }));
