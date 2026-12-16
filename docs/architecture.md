@@ -565,6 +565,9 @@ See [ADR 14](adr/0014-skill-level-scale.md).
   `kind` and a `recipient`; `achievementFor` turns a request into what it certifies;
   `identifiersOf` writes the OB 3.0 identifiers. Trainer awards keep their `event`.
   `ui/credentials/Recipient` hashes the email on the device.
+- M32: `permissionOf`, `setPermissionDrafts` and `mayShare` in the access module;
+  `ui/access/AccessGridPage` at `/catalog/access` writes the same grant, revoke and
+  classify events as the share panel, so the grid is only a faster way to make them.
 
 ## Path to a backend (no domain refactor)
 
