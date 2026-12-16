@@ -31,8 +31,8 @@ describe('group coverage', () => {
     expect(screen.getByLabelText('Group')).toHaveDisplayValue('Blue team');
     const table = screen.getByRole('table');
     const pressure = within(table).getByRole('row', { name: /Work under pressure/ });
-    expect(within(pressure).getByText('Sara: level 2 of 3')).toBeInTheDocument();
-    expect(within(pressure).getByText('Sam: level 0 of 3')).toBeInTheDocument();
+    expect(within(pressure).getByText('Sara: level 2 of 5')).toBeInTheDocument();
+    expect(within(pressure).getByText('Sam: level 0 of 5')).toBeInTheDocument();
     expect(within(pressure).getByText('1 / 2')).toBeInTheDocument();
     expect(pressure).not.toHaveClass('gap');
 

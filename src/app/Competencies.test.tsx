@@ -93,7 +93,17 @@ describe('competency journey', () => {
     await user.click(screen.getByLabelText('Only skills I have'));
     expect(screen.getByText('1 competency')).toBeInTheDocument();
     await user.click(screen.getByRole('link', { name: 'Networking fundamentals' }));
-    expect(await screen.findAllByRole('img', { name: 'Level 1 of 3' })).not.toHaveLength(0);
+    expect(await screen.findAllByRole('img', { name: 'Level 1 of 5' })).not.toHaveLength(0);
+    // What each level means, and where Sara is
+    const levels = screen.getByRole('region', { name: 'Levels' });
+    const steps = within(levels).getAllByRole('listitem');
+    expect(steps).toHaveLength(5);
+    expect(steps[0]).toHaveAttribute('aria-current', 'step');
+    expect(steps[0]).toHaveTextContent('Level 1 · Discovery');
+    expect(steps[0]).toHaveTextContent('Novice · e-CF e-1 · from 10 points');
+    expect(steps[0]).toHaveTextContent('Knows the basics and does simple tasks with guidance.');
+    expect(within(steps[1]!).getByText('Next')).toBeInTheDocument();
+    expect(steps[4]).toHaveTextContent('Level 5 · Reference');
     expect(await screen.findByText(/Earned by finishing Networks 101/)).toBeInTheDocument();
     expect(screen.queryByRole('form', { name: 'Recognise a learner' })).not.toBeInTheDocument();
 

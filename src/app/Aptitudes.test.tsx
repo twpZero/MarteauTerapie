@@ -88,7 +88,7 @@ describe('aptitudes journey', () => {
     expect(await within(sheet).findByRole('status')).toHaveTextContent('Ratings saved.');
     expect(save).toBeDisabled();
     await waitFor(() =>
-      expect(within(soft).getAllByRole('img', { name: 'Level 2 of 3' }).length).toBeGreaterThan(0),
+      expect(within(soft).getAllByRole('img', { name: 'Level 2 of 5' }).length).toBeGreaterThan(0),
     );
 
     // Sara sees her ratings, her evidence and her profile coverage

@@ -1599,3 +1599,13 @@ fieldset.segmented {
 .crash pre {
   white-space: pre-wrap;
 }
+/* Level scale of a skill */
+.scale > li {
+  border-left: 4px solid var(--border);
+}
+.scale > li.reached {
+  border-left-color: var(--accent);
+}
+.scale > li[aria-current='step'] {
+  box-shadow: 0 0 0 2px var(--accent);
+}
