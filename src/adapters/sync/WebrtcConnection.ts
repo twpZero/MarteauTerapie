@@ -1,6 +1,7 @@
 import { IndexeddbPersistence } from 'y-indexeddb';
 import { WebrtcProvider } from 'y-webrtc';
 import * as Y from 'yjs';
+import { chunkedWrtc } from './chunkedChannel';
 import type { Connection, ConnectionFactory, Link, PresenceState } from './types';
 import { YjsRoom } from './YjsRoom';
 
@@ -27,7 +28,12 @@ export function webrtcConnections(options: WebrtcOptions): ConnectionFactory {
     const provider = new WebrtcProvider(name, doc, {
       signaling: options.signaling,
       password,
-      peerOpts: { config: { iceServers: options.iceServers ?? [] } },
+      peerOpts: {
+        config: { iceServers: options.iceServers ?? [] },
+        // Messages of any size: a room's first sync or a lesson's PDF is larger than one
+        // data channel message.
+        ...(typeof RTCPeerConnection === 'undefined' ? {} : { wrtc: chunkedWrtc() }),
+      },
     });
     const listeners = new Set<() => void>();
     const notify = () => listeners.forEach((l) => l());

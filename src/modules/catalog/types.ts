@@ -4,7 +4,26 @@ export type Block =
   | { id: string; type: 'text'; markdown: string }
   | { id: string; type: 'video'; url: string; title?: string }
   /** A self-contained HTML game or simulation, run in a sandbox. */
-  | { id: string; type: 'game'; title: string; html: string; height: number };
+  | { id: string; type: 'game'; title: string; html: string; height: number }
+  /** A PDF document, stored once as an attachment of the lesson. */
+  | { id: string; type: 'pdf'; attachment: string; title: string };
+
+/** Largest PDF a lesson can hold, in bytes. */
+export const MAX_PDF_BYTES = 5_000_000;
+
+/** A file added to a lesson, kept in the shared log so it syncs like the rest. */
+export interface Attachment {
+  id: string;
+  tenant: string;
+  lesson: string;
+  name: string;
+  /** Bytes, before base64. */
+  size: number;
+  /** The PDF, base64. */
+  data: string;
+  by: string;
+  at: string;
+}
 
 export interface Course {
   id: string;
@@ -109,6 +128,7 @@ export interface CatalogState {
   lessons: Record<string, Lesson>;
   exercises: Record<string, Exercise>;
   paths: Record<string, LearningPath>;
+  attachments: Record<string, Attachment>;
   /** `${tenant}|${user}` -> progress */
   progress: Record<string, Progress>;
   /** attempt event id -> grade (read by rules) */

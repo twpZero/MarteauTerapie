@@ -104,6 +104,14 @@ export const catalogDrafts = {
   archivePath: (actor: string, tenant: string, id: string) =>
     draft('catalog.path.archived', actor, tenant, path(id)),
 
+  /** A PDF for a lesson; `data` is its base64. */
+  addAttachment: (
+    actor: string,
+    tenant: string,
+    id: string,
+    file: { lesson: string; name: string; size: number; data: string },
+  ) => draft('catalog.attachment.added', actor, tenant, { kind: 'attachment', id }, file),
+
   attempt: (actor: string, tenant: string, exerciseId: string, answer: unknown) =>
     draft('catalog.exercise.attempted', actor, tenant, exercise(exerciseId), answer),
   completeLesson: (actor: string, tenant: string, courseId: string, lessonId: string) =>

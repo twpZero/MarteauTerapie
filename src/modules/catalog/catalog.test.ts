@@ -1,7 +1,9 @@
 import { accessDrafts, accessModule, resourceOf } from '../access';
 import { groupDrafts, groupsModule } from '../groups';
 import { acme } from '../testing/org';
+import { base64Bytes } from './module';
 import {
+  attachmentOf,
   canSeeCourse,
   canSeePath,
   catalogDrafts as c,
@@ -12,7 +14,9 @@ import {
   createCatalogModule,
   defaultExerciseKinds,
   flagSpec,
+  lessonOf,
   lessonStatus,
+  MAX_PDF_BYTES,
   pathDone,
   pathOf,
   progressOf,
@@ -690,5 +694,86 @@ describe('catalog: training paths', () => {
     expect(pathDone(pathOf(h.s(), 'acme', 'track')!, progressOf(h.s(), 'acme', 'sara'))).toBe(
       false,
     );
+  });
+});
+
+describe('catalog: PDFs in lessons', () => {
+  const pdf = (bytes: number) => {
+    const data = btoa('%PDF-1.7\n' + 'a'.repeat(bytes - 9));
+    return { data, size: bytes };
+  };
+
+  it('keeps a PDF for a lesson, shown by the blocks of that lesson only', async () => {
+    const h = await setup();
+    const file = pdf(2000);
+    await expect(
+      h.run(c.addAttachment('sara', 'acme', 'f1', { lesson: 'l1', name: 'notes.pdf', ...file })),
+    ).rejects.toThrow('Not allowed');
+    await h.run(
+      c.addAttachment('tom', 'acme', 'f1', { lesson: 'l1', name: ' notes.pdf ', ...file }),
+    );
+    expect(attachmentOf(h.s(), 'acme', 'f1')).toMatchObject({
+      lesson: 'l1',
+      name: 'notes.pdf',
+      size: 2000,
+      by: 'tom',
+    });
+    expect(attachmentOf(h.s(), 'other', 'f1')).toBeUndefined();
+    await expect(
+      h.run(c.addAttachment('tom', 'acme', 'f1', { lesson: 'l1', name: 'again.pdf', ...file })),
+    ).rejects.toThrow('Not allowed');
+    await expect(
+      h.run(c.addAttachment('tom', 'acme', 'f2', { lesson: 'ghost', name: 'x.pdf', ...file })),
+    ).rejects.toThrow('Not allowed');
+
+    const block = { id: 'b9', type: 'pdf' as const, attachment: 'f1', title: 'Notes' };
+    await h.run(c.updateLesson('tom', 'acme', 'l1', { title: 'HTTP', blocks: [block] }));
+    expect(lessonOf(h.s(), 'acme', 'l1')!.blocks).toEqual([block]);
+    // A lesson can't show another lesson's document
+    await expect(
+      h.run(c.updateLesson('tom', 'acme', 'l2', { title: 'Recon', blocks: [block] })),
+    ).rejects.toThrow('Not allowed');
+    await expect(
+      h.run(
+        c.updateLesson('tom', 'acme', 'l1', {
+          title: 'HTTP',
+          blocks: [{ ...block, attachment: 3 } as never],
+        }),
+      ),
+    ).rejects.toThrow('needs a document');
+  });
+
+  it('takes PDFs up to 5 MB only', async () => {
+    const h = await setup();
+    const add = (payload: unknown) =>
+      h.run({
+        ...c.addAttachment('tom', 'acme', 'f', { lesson: 'l1', name: 'x.pdf', size: 0, data: '' }),
+        payload,
+      });
+    await expect(add({ lesson: 'l1', name: 'x.pdf', ...pdf(MAX_PDF_BYTES + 1) })).rejects.toThrow(
+      'at most 5 MB',
+    );
+    const html = btoa('<html><script>alert(1)</script>');
+    await expect(add({ lesson: 'l1', name: 'x.pdf', size: 32, data: html })).rejects.toThrow(
+      'only PDF documents',
+    );
+    await expect(add({ lesson: 'l1', name: 'x.pdf', size: 3, data: 'JVBERi0*' })).rejects.toThrow(
+      'data must be base64',
+    );
+    await expect(add({ lesson: 'l1', name: 'x.pdf', size: 3 })).rejects.toThrow('data is required');
+    await expect(add({ lesson: 'l1', name: 'x.pdf', ...pdf(10), size: 11 })).rejects.toThrow(
+      'size must match',
+    );
+    await h.run(
+      c.addAttachment('tom', 'acme', 'big', {
+        lesson: 'l1',
+        name: 'big.pdf',
+        ...pdf(MAX_PDF_BYTES),
+      }),
+    );
+    expect(attachmentOf(h.s(), 'acme', 'big')!.size).toBe(MAX_PDF_BYTES);
+    expect(base64Bytes('JVBERi0xLjQK')).toBe(9);
+    expect(base64Bytes('JVBERi0xLg==')).toBe(7);
+    expect(base64Bytes('JVBERi0xLjE=')).toBe(8);
   });
 });

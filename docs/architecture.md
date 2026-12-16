@@ -573,6 +573,10 @@ See [ADR 14](adr/0014-skill-level-scale.md).
   as one section. `requiredSteps`, `stepDone` and `pathDone` decide completion, from a
   course or a lab. `ui/catalog/pathProgress` adds sessions, locks, time left and the step
   to continue with, for the path page and the home page.
+- M34 ([ADR 18](adr/0018-pdfs-in-lessons.md)): `catalog.attachment.added` holds a lesson's
+  PDF (base64, 5 MB at most) and `pdf` blocks point at it; `ui/catalog/PdfBlock` shows it
+  from a typed `blob:` URL. `adapters/sync/chunkedChannel` frames data channel messages
+  over 256 KiB, for simple-peer through its `wrtc` option.
 
 ## Path to a backend (no domain refactor)
 
