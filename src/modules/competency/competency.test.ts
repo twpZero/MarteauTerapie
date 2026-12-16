@@ -18,8 +18,10 @@ import {
   integrityErrors,
   levelInfo,
   levelOf,
+  aptitudeGroups,
   localized,
   niceFramework,
+  profilesOf,
   SEED_FRAMEWORKS,
   standingOf,
   starterSkills,
@@ -111,6 +113,31 @@ describe('competency: seed frameworks', () => {
     expect(report?.tags).toContain(ecsfProfileId('pentester'));
     expect(items.some((c) => c.name.includes('risk- informed'))).toBe(false);
     expect(ecsfSkills.license).toContain('CC BY 4.0');
+  });
+
+  it('lists job profiles and splits their competencies by aptitude type', async () => {
+    const h = await seeded();
+    const profiles = profilesOf(h.t());
+    expect(profiles.map((g) => g.dimension.id)).toContain('ecsf');
+    expect(profiles.find((g) => g.dimension.id === 'ecsf')?.values).toHaveLength(12);
+    expect(profiles.some((g) => g.dimension.id === 'aptitude')).toBe(false);
+    const groups = aptitudeGroups(h.t(), ecsfProfileId('pentester'));
+    expect(groups.map((g) => [g.aptitude?.id, g.competencies.length])).toEqual([
+      [aptitudeId('knowledge'), 12],
+      [aptitudeId('know-how'), 9],
+      [aptitudeId('soft'), 2],
+      // Starter skills tagged with the profile have no aptitude type.
+      [undefined, 4],
+    ]);
+    await h.run(
+      d.save('olga', 'acme', { id: 'local', name: 'Local', tags: [ecsfProfileId('pentester')] }),
+    );
+    expect(
+      aptitudeGroups(h.t(), ecsfProfileId('pentester'))
+        .at(-1)
+        ?.competencies.map((c) => c.id),
+    ).toContain('local');
+    expect(aptitudeGroups(h.t(), 'ghost')).toEqual([]);
   });
 
   it('keeps translations and falls back to the written text', async () => {

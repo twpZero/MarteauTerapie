@@ -26,6 +26,9 @@ export interface DimensionValue {
   translations?: Translations<'label' | 'description'>;
 }
 
+/** Dimension that tells knowledge, know-how and soft skills apart (ECSF key skills seed). */
+export const APTITUDE_DIMENSION = 'aptitude';
+
 export interface Competency {
   id: string;
   name: string;

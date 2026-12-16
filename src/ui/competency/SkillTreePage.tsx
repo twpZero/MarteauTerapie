@@ -54,7 +54,10 @@ export function SkillTreePage() {
     <section className="stack">
       <div className="row">
         <h1>{t('skills.title')}</h1>
-        {manager && <Link to="/competencies/manage">{t('skills.manage')}</Link>}
+        <span className="inline">
+          <Link to="/competencies/profiles">{t('profiles.title')}</Link>
+          {manager && <Link to="/competencies/manage">{t('skills.manage')}</Link>}
+        </span>
       </div>
       <p className="lead">{t('skills.intro')}</p>
       {Object.keys(framework.competencies).length === 0 ? (

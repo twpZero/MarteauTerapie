@@ -2,6 +2,7 @@ import { useState, type FormEvent } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import type { ObjectRef } from '@/core';
 import { catalogOf, courseOf, exerciseOf, lessonOf } from '@/modules/catalog';
+import { sessionOf } from '@/modules/classroom';
 import {
   competencyDrafts as d,
   levelInfo,
@@ -16,6 +17,7 @@ import { ErrorText } from '../common/ErrorText';
 import { useDisplayNames } from '../common/names';
 import { NotFound } from '../common/NotFound';
 import { useAction } from '../common/useAction';
+import { useRatingLabel } from '../assessment/AptitudeRatings';
 import { useI18n } from '../i18n/I18nProvider';
 import { useRuntimeState } from '../runtime/RuntimeProvider';
 import { useOrg } from '../session/RequireOrg';
@@ -52,6 +54,10 @@ function useContent() {
         title: x?.title ?? ref.id,
         ...(l && { to: `/courses/${l.course}/lessons/${l.id}` }),
       };
+    }
+    if (ref.kind === 'session') {
+      const session = sessionOf(s, tenantId, ref.id);
+      return { title: session?.title ?? ref.id, to: `/sessions/${ref.id}` };
     }
     const p = catalogOf(s).paths[ref.id];
     return { title: p?.title ?? ref.id, to: `/paths/${ref.id}` };
@@ -211,14 +217,21 @@ function Details({ competency: c }: { competency: Competency }) {
 function EvidenceItem({ evidence: e, title }: { evidence: Evidence; title?: string }) {
   const { t } = useI18n();
   const name = useDisplayNames();
+  const rating = useRatingLabel();
   const what =
     e.kind === 'revoke'
       ? t('skills.ev.revoke', { by: name(e.by) })
-      : e.kind === 'points'
-        ? t('skills.ev.points')
-        : e.source === 'rule' && title
-          ? t('skills.ev.rule', { object: title })
-          : t('skills.ev.grant', { by: name(e.by) });
+      : e.kind === 'points' && e.object?.kind === 'session'
+        ? t('skills.ev.session', {
+            rating: rating(e.rating ?? 0),
+            by: name(e.by),
+            session: title ?? e.object.id,
+          })
+        : e.kind === 'points'
+          ? t('skills.ev.points')
+          : e.source === 'rule' && title
+            ? t('skills.ev.rule', { object: title })
+            : t('skills.ev.grant', { by: name(e.by) });
   const amounts = [
     e.level ? `${t('skills.grantLevel')} ${e.level}` : '',
     e.points ? t('skills.points', { points: e.points }) : '',

@@ -8,12 +8,15 @@ import {
   type StateView,
 } from '@/core';
 import {
+  APTITUDE_DIMENSION,
   LOCALES,
   type Alignment,
   type Competency,
   type CompetencyInput,
   type CompetencyState,
+  type Dimension,
   type DimensionInput,
+  type DimensionValue,
   type Evidence,
   type FrameworkBundle,
   type MappingInput,
@@ -513,4 +516,44 @@ export function competenciesReached(state: StateView, tenant: string, user: stri
     (c) =>
       t.competencies[c] && !t.competencies[c].archived && levelOf(state, tenant, user, c) >= min,
   );
+}
+
+// ---- profiles --------------------------------------------------------------------
+
+/** Values that tag active competencies, by dimension (aptitude types aside): job profiles. */
+export function profilesOf(
+  t: TenantCompetencies,
+): { dimension: Dimension; values: DimensionValue[] }[] {
+  const used = new Set(
+    Object.values(t.competencies)
+      .filter((c) => !c.archived)
+      .flatMap((c) => c.tags),
+  );
+  return Object.values(t.dimensions)
+    .filter((d) => d.id !== APTITUDE_DIMENSION)
+    .map((dimension) => ({
+      dimension,
+      values: Object.values(t.values).filter((v) => v.dimension === dimension.id && used.has(v.id)),
+    }))
+    .filter((g) => g.values.length > 0);
+}
+
+/** A profile's active competencies by aptitude type, in the framework's order; untyped last. */
+export function aptitudeGroups(
+  t: TenantCompetencies,
+  profile: string,
+): { aptitude?: DimensionValue; competencies: Competency[] }[] {
+  const items = Object.values(t.competencies).filter(
+    (c) => !c.archived && c.tags.includes(profile),
+  );
+  const types = Object.values(t.values).filter((v) => v.dimension === APTITUDE_DIMENSION);
+  const typed = new Set(types.map((v) => v.id));
+  const groups = types
+    .map((aptitude) => ({
+      aptitude,
+      competencies: items.filter((c) => c.tags.includes(aptitude.id)),
+    }))
+    .filter((g) => g.competencies.length > 0);
+  const rest = items.filter((c) => !c.tags.some((tag) => typed.has(tag)));
+  return rest.length ? [...groups, { competencies: rest }] : groups;
 }
