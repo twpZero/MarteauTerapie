@@ -12,6 +12,7 @@ import { useI18n } from '../i18n/I18nProvider';
 import { useRuntimeState } from '../runtime/RuntimeProvider';
 import { useOrg } from '../session/RequireOrg';
 import { LevelPips, useFramework, useLocalized, useSortedCompetencies } from './common';
+import { useTarget } from './TargetJob';
 
 const HIERARCHY = '__tree__';
 
@@ -32,6 +33,9 @@ export function SkillTreePage() {
   const [groupBy, setGroupBy] = useState(HIERARCHY);
   const [query, setQuery] = useState('');
   const [onlyMine, setOnlyMine] = useState(false);
+  const target = useTarget();
+  const [onlyTarget, setOnlyTarget] = useState(true);
+  const focusTarget = !!target && onlyTarget;
   const dimension = framework.dimensions[groupBy] ? groupBy : HIERARCHY;
   const { name, label, describe } = useLocalized();
 
@@ -40,6 +44,7 @@ export function SkillTreePage() {
   const visible = useSortedCompetencies(framework).filter(
     (c) =>
       (!onlyMine || (levels.get(c.id)?.earned ?? 0) > 0) &&
+      (!focusTarget || c.tags.includes(target.id)) &&
       (!q ||
         has(name(c)) ||
         has(c.name) ||
@@ -97,6 +102,16 @@ export function SkillTreePage() {
               />
               {t('skills.onlyMine')}
             </label>
+            {target && (
+              <label className="check">
+                <input
+                  type="checkbox"
+                  checked={onlyTarget}
+                  onChange={(e) => setOnlyTarget(e.target.checked)}
+                />
+                {t('target.only', { name: label(framework.values[target.id], target.id) })}
+              </label>
+            )}
             <span className="muted">{tn('skills.count', visible.length)}</span>
           </div>
           {dimension === HIERARCHY ? (
