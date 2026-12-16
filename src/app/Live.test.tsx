@@ -21,7 +21,17 @@ describe('live session mode', () => {
       { today: true },
     );
 
-    await user.click(screen.getByRole('link', { name: 'Live mode' }));
+    // The home page asks for the register and leads to live mode
+    await user.click(screen.getByRole('link', { name: 'Home' }));
+    const inbox = await screen.findByRole('region', { name: /Needs you/ });
+    expect(
+      within(inbox).getByText('Register of Incident drill: 0 of 2 marked'),
+    ).toBeInTheDocument();
+    await user.click(
+      within(inbox).getByRole('link', {
+        name: 'Live mode: Register of Incident drill: 0 of 2 marked',
+      }),
+    );
     expect(
       await screen.findByRole('heading', { name: 'Live: Incident drill' }),
     ).toBeInTheDocument();
@@ -82,5 +92,12 @@ describe('live session mode', () => {
     );
     await user.click(within(list).getByRole('button', { name: 'Sam' }));
     expect(screen.getByRole('article', { name: 'Sam' })).toHaveFocus();
+
+    // Once everyone is marked, the inbox is clear
+    await user.click(
+      within(screen.getByRole('article', { name: 'Sam' })).getByRole('button', { name: 'Absent' }),
+    );
+    await user.click(screen.getByRole('link', { name: 'Home' }));
+    expect(await screen.findByText('Nothing waits for you. Well done.')).toBeInTheDocument();
   });
 });
