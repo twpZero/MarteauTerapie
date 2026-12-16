@@ -71,17 +71,28 @@ function Pair({
   const name = useRuntimeState((r) => identityOf(r.state).users[user]?.displayName);
 
   useEffect(() => {
-    void generateSigningIdentity().then(setIdentity, (e: unknown) => setFailed(String(e)));
+    let live = true;
+    void generateSigningIdentity().then(
+      (id) => live && setIdentity(id),
+      (e: unknown) => live && setFailed(String(e)),
+    );
+    return () => {
+      live = false;
+    };
   }, []);
 
   useEffect(() => {
     if (!publicKey) return;
-    void pairingCode(publicKey, nonce).then(setCode);
+    let live = true;
+    void pairingCode(publicKey, nonce).then((c) => live && setCode(c));
     Promise.all(Object.entries(orgs).map(([org, key]) => sync.enable(org, key))).catch(
-      (e: unknown) => setFailed(String(e)),
+      (e: unknown) => live && setFailed(String(e)),
     );
     setPairing({ user, nonce, publicKey });
-    return () => setPairing(undefined);
+    return () => {
+      live = false;
+      setPairing(undefined);
+    };
   }, [publicKey, nonce, orgs, user, sync, setPairing]);
 
   useEffect(() => {
