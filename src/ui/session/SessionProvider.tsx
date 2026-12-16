@@ -28,6 +28,13 @@ export interface DeviceServices {
   video: VideoService;
 }
 
+/** Takes over an attendee's account: the id staff created and its claim code. */
+export interface ProfileClaim {
+  userId: string;
+  tenant: string;
+  code: string;
+}
+
 interface Session {
   device: DeviceServices;
   /** Active local profile, if any. */
@@ -37,7 +44,8 @@ interface Session {
   /** Profiles that have a key on this device. */
   localProfiles: UserProfile[];
   myTenants: Tenant[];
-  createProfile(displayName: string): Promise<void>;
+  /** Creates a local profile; `claim` takes over an account kept for an attendee. */
+  createProfile(displayName: string, claim?: ProfileClaim): Promise<void>;
   switchProfile(userId: string | undefined): Promise<void>;
   /** Keep a key approved by another device of the same person, and switch to it. */
   adoptProfile(userId: string, identity: SigningIdentity): Promise<void>;
@@ -79,12 +87,20 @@ export function SessionProvider({
   );
 
   const createProfile = useCallback(
-    async (displayName: string) => {
-      const id = newId('user');
+    async (displayName: string, claim?: ProfileClaim) => {
+      const id = claim?.userId ?? newId('user');
       const key = await generateSigningIdentity();
+      await runtime.dispatch(
+        registerUser(
+          id,
+          displayName,
+          key.publicKey,
+          claim && { tenant: claim.tenant, code: claim.code },
+        ),
+        { signer: key },
+      );
       await device.keys.save(id, key);
       setLocalIds(device.keys.users());
-      await runtime.dispatch(registerUser(id, displayName, key.publicKey));
       await switchProfile(id);
     },
     [device, runtime, switchProfile],
