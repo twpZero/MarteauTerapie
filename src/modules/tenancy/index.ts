@@ -6,7 +6,7 @@ import {
   type EventDraft,
   type StateView,
 } from '@/core';
-import { GLOBAL_TENANT } from '../identity';
+import { GLOBAL_TENANT, identityOf } from '../identity';
 
 export const ROLES = ['owner', 'admin', 'teacher', 'student', 'analyst'] as const;
 export type Role = (typeof ROLES)[number];
@@ -76,6 +76,8 @@ export const CAPABILITIES = {
   'stats.grant': ['owner', 'admin'],
   /** Run the trainer programme: framework, enrolment, coaches and seasons. */
   'trainers.manage': ['owner', 'admin'],
+  /** Give a member who lost every device a new one, through a recovery link. */
+  'accounts.recover': ['owner', 'admin'],
   /** Sign certificates of completion and set the training provider's details. */
   'time.certify': ['owner', 'admin'],
 } as const satisfies Record<string, readonly Role[]>;
@@ -379,7 +381,46 @@ export const tenancyModule = defineModule({
         return e.actor === e.object.id || can(state, t.id, e.actor, 'tenant.manage');
       },
     },
+    'tenancy.member.recovered': {
+      verb: Verbs.updated,
+      validate: (p) =>
+        typeof (p as { publicKey?: unknown }).publicKey === 'string'
+          ? []
+          : ['publicKey is required'],
+      authorize: (e, state) => {
+        const t = tenantOf(e, state);
+        const target = t?.members[e.object.id];
+        if (!t || !target || e.actor === e.object.id) return false;
+        if (identityOf(state).keyOwner[(e.payload as { publicKey: string }).publicKey])
+          return false;
+        // Only an owner can give someone else access to an owner's account.
+        if (target.roles.includes('owner') && !t.members[e.actor]?.roles.includes('owner')) {
+          return false;
+        }
+        return can(state, t.id, e.actor, 'accounts.recover');
+      },
+    },
   },
+  rules: [
+    {
+      id: 'tenancy.recover-member',
+      description: "An administrator's recovery adds the new device to the member's account.",
+      when: { type: 'tenancy.member.recovered' },
+      then: [
+        {
+          type: 'identity.key.added',
+          actor: '{{event.object.id}}',
+          object: { kind: 'user', id: '{{event.object.id}}' },
+          payload: {
+            publicKey: '{{event.payload.publicKey}}',
+            via: 'admin',
+            by: '{{event.actor}}',
+            tenant: '{{event.context.tenant}}',
+          },
+        },
+      ],
+    },
+  ],
   projections: [tenancyProjection],
   queries: {
     'tenancy.hasRole': (state, args) =>
@@ -465,6 +506,14 @@ export const tenancyDrafts = {
     object: { kind: 'user', id: userId },
     context: ctx(tenant),
     payload: { affiliation },
+  }),
+  /** An administrator adds the device that opened a recovery link to a member's account. */
+  recover: (actor: string, tenant: string, userId: string, publicKey: string): EventDraft => ({
+    type: 'tenancy.member.recovered',
+    actor,
+    object: { kind: 'user', id: userId },
+    context: ctx(tenant),
+    payload: { publicKey },
   }),
   remove: (actor: string, tenant: string, userId: string): EventDraft => ({
     type: 'tenancy.member.removed',

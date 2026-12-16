@@ -1,6 +1,6 @@
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { InMemoryEventStore } from '@/core';
+import { InMemoryEventStore, type EventStore } from '@/core';
 import { App } from '../App';
 import { createRuntime } from '../createRuntime';
 import { memoryDevice } from '../memoryDevice';
@@ -13,17 +13,21 @@ export async function createProfile(user: User, name: string) {
   await screen.findByText(`Hello ${name}`);
 }
 
-/** The app on an empty device, in English. */
-export async function startApp() {
+/**
+ * The app on an empty device, in English. With `store`, a new device whose log already
+ * holds what another device wrote, as after a sync.
+ */
+export async function startApp(options: { store?: EventStore } = {}) {
   const device = memoryDevice();
+  const store = options.store ?? new InMemoryEventStore();
   const runtime = createRuntime({
-    store: new InMemoryEventStore(),
+    store,
     signerFor: (id) => device.keys.get(id),
   });
   await runtime.start();
   window.location.hash = '#/';
   render(<App runtime={runtime} device={device} locale="en" />);
-  return { runtime, device, user: userEvent.setup() };
+  return { runtime, device, store, user: userEvent.setup() };
 }
 
 export const switchTo = (user: User, name: string) =>

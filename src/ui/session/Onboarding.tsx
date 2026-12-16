@@ -32,6 +32,9 @@ export function Onboarding() {
       </form>
       <p className="hint">{t('onboarding.otherDevice')}</p>
       <p className="hint">
+        <Link to="/recover">{t('onboarding.recover')}</Link>
+      </p>
+      <p className="hint">
         <Link to="/verify">{t('cred.verifyLink')}</Link>
       </p>
       {localProfiles.length > 0 && (

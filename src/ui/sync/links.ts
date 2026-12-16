@@ -19,6 +19,11 @@ export function pairLink(user: string, nonce: string, orgs: Record<string, strin
   return `${base()}#/pair?${q.toString()}`;
 }
 
+/** Link an administrator sends to a member who lost every device: pairing, approved by them. */
+export function recoveryLink(user: string, nonce: string, orgs: Record<string, string>): string {
+  return `${pairLink(user, nonce, orgs)}&recovery=1`;
+}
+
 export function parseOrgs(values: string[]): Record<string, string> {
   return Object.fromEntries(
     values

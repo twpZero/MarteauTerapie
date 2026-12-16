@@ -339,6 +339,57 @@ export const en = {
 
   'common.save': 'Save',
   'common.cancel': 'Cancel',
+  'pair.recoveryHelp':
+    'The administrator who sent you this link will give this device access to your account. Read them the code below, by phone or in person.',
+  'recovery.kit': 'Recovery kit',
+  'recovery.noKit':
+    'You have no recovery kit. If you lose this device and have no other one, only an administrator of your organisation can give you access again.',
+  'recovery.kitMade': 'Your recovery kit was made on {date}.',
+  'recovery.passphraseHelp':
+    'The kit is a file, locked by a passphrase of at least {min} characters. Four words or more, chosen at random, are easy to keep and hard to guess.',
+  'recovery.passphrase': 'Passphrase',
+  'recovery.passphraseAgain': 'Passphrase again',
+  'recovery.mismatch': 'The two passphrases differ.',
+  'recovery.replaces': 'A new kit replaces the previous one, which stops working.',
+  'recovery.make': 'Make a recovery kit',
+  'recovery.makeNew': 'Make a new recovery kit',
+  'recovery.ready': 'Your recovery kit is ready.',
+  'recovery.download': 'Download the kit',
+  'recovery.keepApart':
+    'Keep the file somewhere other than this device (a USB key, a password manager, a printout) and the passphrase apart from it. The kit can only add a device to your account, and every use of it is logged.',
+  'recovery.log': 'Recoveries of your account',
+  'recovery.none': 'No recovery so far.',
+  'recovery.byKit': 'A device was added with your recovery kit on {date}.',
+  'recovery.byAdmin': '{admin} gave a new device access to your account on {date}.',
+  'recovery.admin': 'Account recovery',
+  'recovery.adminHelp':
+    'For a member who lost every device and has no recovery kit: send them a link, compare the code their new device shows, and give it access. Every recovery is logged and shown to the member.',
+  'recovery.member': 'Member',
+  'recovery.makeLink': 'Make a recovery link',
+  'recovery.sendLink':
+    'Send this link to {name} through a channel you trust, then check the code with them, by phone or in person.',
+  'recovery.compare': "Code shown on {name}'s new device:",
+  'recovery.giveAccess': "Give this device access to {name}'s account",
+  'recovery.orgLog': 'Recoveries in the organisation',
+  'recovery.memberByKit': '{name} added a device with their recovery kit on {date}.',
+  'recovery.memberByAdmin': '{admin} gave {name} a new device on {date}.',
+  'recover.title': 'Recover your account',
+  'recover.intro':
+    'Open the recovery kit you saved and type its passphrase. This device makes a key of its own; the kit only adds it to your account.',
+  'recover.kit': 'Recovery kit file',
+  'recover.kitOf': 'Kit of {name}.',
+  'recover.notKit': "{name} isn't a recovery kit.",
+  'recover.submit': 'Recover my account',
+  'recover.opening': 'Opening the kit…',
+  'recover.wrongPassphrase': "This passphrase doesn't open the kit.",
+  'recover.noKit': 'No kit? Ask an administrator of your organisation for a recovery link.',
+  'recover.already': "{name}'s account is already on this device.",
+  'recover.waiting':
+    "Looking for {name}'s account: keep this page open while one of your organisation's devices is online.",
+  'recover.adding': "Adding this device to {name}'s account…",
+  'recover.replaced':
+    'This kit was replaced by a newer one and no longer works. Use your latest kit, or ask an administrator for a recovery link.',
+  'onboarding.recover': 'Lost your device? Recover your account',
   'common.remove': 'Remove',
   'common.copy': 'Copy',
   'common.copied': 'Copied',
@@ -2153,6 +2204,58 @@ export const fr: Record<MessageKey, string> = {
 
   'common.save': 'Enregistrer',
   'common.cancel': 'Annuler',
+  'pair.recoveryHelp':
+    'L’administrateur qui vous a envoyé ce lien va donner à cet appareil l’accès à votre compte. Lisez-lui le code ci-dessous, au téléphone ou en personne.',
+  'recovery.kit': 'Kit de récupération',
+  'recovery.noKit':
+    'Vous n’avez pas de kit de récupération. Si vous perdez cet appareil sans en avoir d’autre, seul un administrateur de votre organisation pourra vous redonner l’accès.',
+  'recovery.kitMade': 'Votre kit de récupération a été créé le {date}.',
+  'recovery.passphraseHelp':
+    'Le kit est un fichier verrouillé par une phrase de passe d’au moins {min} caractères. Quatre mots ou plus, choisis au hasard, se retiennent facilement et se devinent difficilement.',
+  'recovery.passphrase': 'Phrase de passe',
+  'recovery.passphraseAgain': 'Phrase de passe, à nouveau',
+  'recovery.mismatch': 'Les deux phrases de passe diffèrent.',
+  'recovery.replaces': 'Un nouveau kit remplace le précédent, qui cesse de fonctionner.',
+  'recovery.make': 'Créer un kit de récupération',
+  'recovery.makeNew': 'Créer un nouveau kit de récupération',
+  'recovery.ready': 'Votre kit de récupération est prêt.',
+  'recovery.download': 'Télécharger le kit',
+  'recovery.keepApart':
+    'Gardez le fichier ailleurs que sur cet appareil (clé USB, gestionnaire de mots de passe, version imprimée) et la phrase de passe à part. Le kit permet seulement d’ajouter un appareil à votre compte, et chaque usage est journalisé.',
+  'recovery.log': 'Récupérations de votre compte',
+  'recovery.none': 'Aucune récupération pour l’instant.',
+  'recovery.byKit': 'Un appareil a été ajouté avec votre kit de récupération le {date}.',
+  'recovery.byAdmin': '{admin} a donné à un nouvel appareil l’accès à votre compte le {date}.',
+  'recovery.admin': 'Récupération de compte',
+  'recovery.adminHelp':
+    'Pour un membre qui a perdu tous ses appareils et n’a pas de kit : envoyez-lui un lien, comparez le code affiché par son nouvel appareil, puis donnez-lui l’accès. Chaque récupération est journalisée et montrée au membre.',
+  'recovery.member': 'Membre',
+  'recovery.makeLink': 'Créer un lien de récupération',
+  'recovery.sendLink':
+    'Envoyez ce lien à {name} par un canal de confiance, puis vérifiez le code avec cette personne, au téléphone ou en personne.',
+  'recovery.compare': 'Code affiché sur le nouvel appareil de {name} :',
+  'recovery.giveAccess': 'Donner à cet appareil l’accès au compte de {name}',
+  'recovery.orgLog': 'Récupérations dans l’organisation',
+  'recovery.memberByKit': '{name} a ajouté un appareil avec son kit de récupération le {date}.',
+  'recovery.memberByAdmin': '{admin} a donné un nouvel appareil à {name} le {date}.',
+  'recover.title': 'Récupérer votre compte',
+  'recover.intro':
+    'Ouvrez le kit de récupération que vous avez gardé et saisissez sa phrase de passe. Cet appareil crée sa propre clé ; le kit sert seulement à l’ajouter à votre compte.',
+  'recover.kit': 'Fichier du kit de récupération',
+  'recover.kitOf': 'Kit de {name}.',
+  'recover.notKit': '{name} n’est pas un kit de récupération.',
+  'recover.submit': 'Récupérer mon compte',
+  'recover.opening': 'Ouverture du kit…',
+  'recover.wrongPassphrase': 'Cette phrase de passe n’ouvre pas le kit.',
+  'recover.noKit':
+    'Pas de kit ? Demandez un lien de récupération à un administrateur de votre organisation.',
+  'recover.already': 'Le compte de {name} est déjà sur cet appareil.',
+  'recover.waiting':
+    'Recherche du compte de {name} : gardez cette page ouverte pendant qu’un appareil de votre organisation est en ligne.',
+  'recover.adding': 'Ajout de cet appareil au compte de {name}…',
+  'recover.replaced':
+    'Ce kit a été remplacé par un plus récent et ne fonctionne plus. Utilisez votre dernier kit, ou demandez un lien de récupération à un administrateur.',
+  'onboarding.recover': 'Appareil perdu ? Récupérez votre compte',
   'common.remove': 'Retirer',
   'common.copy': 'Copier',
   'common.copied': 'Copié',

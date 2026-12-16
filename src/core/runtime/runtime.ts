@@ -125,7 +125,14 @@ export class Runtime {
     await this.enqueue(() => this.rebuild());
   }
 
-  async dispatch<P>(draft: EventDraft<P>): Promise<DomainEvent<P>> {
+  /**
+   * Validates, signs and appends an authored event. `signer` replaces this device's key
+   * for the actor, for a key that isn't kept on the device (a recovery kit's).
+   */
+  async dispatch<P>(
+    draft: EventDraft<P>,
+    options: { signer?: SigningIdentity } = {},
+  ): Promise<DomainEvent<P>> {
     const def = this.types.get(draft.type);
     if (!def) throw new DispatchError(`Unknown event type: ${draft.type}`);
     const errors = def.validate?.(draft.payload ?? {}) ?? [];
@@ -140,7 +147,7 @@ export class Runtime {
       event = { ...event, payload: { sealed } as P };
       this.opened.set(event.id, clear);
     }
-    const signer = this.opts.signerFor?.(draft.actor);
+    const signer = options.signer ?? this.opts.signerFor?.(draft.actor);
     if (signer) event = (await signEvent(event, signer)) as DomainEvent<P>;
     else if (this.opts.requireSignatures) {
       throw new DispatchError(`No signing key for ${draft.actor} on this device`);

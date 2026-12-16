@@ -1,6 +1,7 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import { addDeviceKey, identityOf } from '@/modules/identity';
 import { ErrorText } from '../common/ErrorText';
+import { RecoveryKitSection } from '../recovery/RecoveryKitSection';
 import { newId } from '../common/ids';
 import { useAction } from '../common/useAction';
 import { useI18n } from '../i18n/I18nProvider';
@@ -19,6 +20,7 @@ export function DevicesPage() {
       <p className="lead">{t('devices.intro')}</p>
       <p data-testid="device-count">{tn('devices.keys', user.keys.length)}</p>
       <AddDevice />
+      <RecoveryKitSection />
       <SignalingForm />
     </section>
   );
