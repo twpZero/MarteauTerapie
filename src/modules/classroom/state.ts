@@ -226,3 +226,13 @@ export const classroomProjection = defineProjection<ClassroomState>({
     }
   },
 });
+
+/** A learner's latest evaluation in a session. */
+export const latestEvaluation = (
+  all: Record<string, Evaluation>,
+  session: string,
+  learner: string,
+): Evaluation | undefined =>
+  Object.values(all)
+    .filter((e) => e.session === session && e.learner === learner)
+    .sort((a, b) => b.at.localeCompare(a.at))[0];
