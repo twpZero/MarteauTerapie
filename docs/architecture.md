@@ -528,6 +528,8 @@ See [ADR 13](adr/0013-guided-experience.md).
   `targetOf` and `profileProgress`; `ui/competency/TargetJob` (card, select, hooks).
 - M22: `ui/next/nextStep.ts` (`nextStepOf`) and `NextStepCard`; `RequirementList` turns
   each missing requirement into a link with progress (`state.progress`).
+- M23: `ui/digest/digest.ts` (`digestOf`, `visitSince`, kept in local storage under
+  `mt.visit.<org>.<user>`) and `DigestCard` on the home page.
 
 ## Path to a backend (no domain refactor)
 
