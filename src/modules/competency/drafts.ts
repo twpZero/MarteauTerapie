@@ -26,6 +26,9 @@ const strip = <T extends { id: string }>({ id: _id, ...rest }: T) => rest;
 const ref = (kind: string, id: string) => ({ kind, id });
 
 export const competencyDrafts = {
+  /** The job profile the actor aims for; none clears it. */
+  setTarget: (actor: string, tenant: string, profile?: string) =>
+    draft('competency.target.set', actor, tenant, ref('user', actor), profile ? { profile } : {}),
   importFramework: (actor: string, tenant: string, bundle: FrameworkBundle) =>
     draft(
       'competency.framework.imported',

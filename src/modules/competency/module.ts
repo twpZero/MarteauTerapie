@@ -17,6 +17,7 @@ import {
   tenantOf,
 } from './state';
 import {
+  APTITUDE_DIMENSION,
   LOCALES,
   RELATIONS,
   type CompetencyInput,
@@ -332,6 +333,20 @@ export const competencyModule = defineModule({
           p.user !== e.actor &&
           !!memberOf(state, tenantId(e), p.user) &&
           can(state, tenantId(e), e.actor, 'content.review')
+        );
+      },
+    },
+    'competency.target.set': {
+      verb: Verbs.updated,
+      validate: (p) => optionalRef((p as { profile?: unknown } | undefined)?.profile, 'profile'),
+      authorize: (e, state) => {
+        const profile = (e.payload as { profile?: string } | undefined)?.profile;
+        const t = tenantOf(state, tenantId(e));
+        const value = profile ? t.values[profile] : undefined;
+        return (
+          e.object.id === e.actor &&
+          !!memberOf(state, tenantId(e), e.actor) &&
+          (!profile || (!!value && value.dimension !== APTITUDE_DIMENSION))
         );
       },
     },
