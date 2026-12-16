@@ -74,6 +74,11 @@ export interface Competency {
   thresholds: number[];
   /** Locks the competency in the tree until met (level stays 0) */
   requires?: RequirementExpr;
+  /**
+   * Other competencies best learnt first, besides the parent: a recommended order that
+   * never locks anything.
+   */
+  buildsOn?: string[];
   /** Level scale that describes each level; it has as many steps as `levels` */
   scale?: string;
   source?: string;
@@ -184,6 +189,7 @@ export interface CompetencyInput {
   levels?: number;
   thresholds?: number[];
   requires?: RequirementExpr | null;
+  buildsOn?: string[] | null;
   scale?: string | null;
   translations?: Translations<'name' | 'description'>;
 }

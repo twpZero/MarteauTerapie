@@ -99,6 +99,13 @@ const competencyErrors = (p: unknown): Errors => {
     ...requirementErrors(v.requires),
     ...translationErrors(v.translations, { name: 300, description: 4000 }),
   ];
+  if (v.buildsOn !== undefined && v.buildsOn !== null) {
+    const ok =
+      Array.isArray(v.buildsOn) &&
+      v.buildsOn.length <= 10 &&
+      v.buildsOn.every((t) => typeof t === 'string' && t.length > 0 && t.length <= 200);
+    if (!ok) errors.push('buildsOn must be a list of at most 10 competency ids');
+  }
   if (v.tags !== undefined) {
     const ok =
       Array.isArray(v.tags) && v.tags.length <= 50 && v.tags.every((t) => typeof t === 'string');
