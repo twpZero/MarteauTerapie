@@ -1,13 +1,14 @@
 import { useEffect, useRef } from 'react';
 import {
+  achievementFor,
   buildCredential,
   credentialDrafts,
   issuerOf,
   learnerKey,
   pendingRequests,
 } from '@/modules/credentials';
-import { awardOf, tenantRecognition } from '@/modules/recognition';
 import { can, tenancyOf } from '@/modules/tenancy';
+import { useI18n } from '../i18n/I18nProvider';
 import { useRuntime, useRuntimeState } from '../runtime/RuntimeProvider';
 import { useSession } from '../session/SessionProvider';
 import { issuerKeyName, signCredential } from './proofs';
@@ -18,6 +19,7 @@ import { issuerKeyName, signCredential } from './proofs';
  */
 export function CredentialSigner({ tenantId, userId }: { tenantId: string; userId: string }) {
   const runtime = useRuntime();
+  const { locale } = useI18n();
   const { device } = useSession();
   const inFlight = useRef(new Set<string>());
   const work = useRuntimeState((r) => {
@@ -37,19 +39,19 @@ export function CredentialSigner({ tenantId, userId }: { tenantId: string; userI
         const issuer = issuerOf(state, tenantId);
         const request = pendingRequests(state, tenantId).find((q) => q.id === id);
         if (!issuer || !request || issuer.publicKey !== key.publicKey) return;
-        const badge = tenantRecognition(state, tenantId).badges[request.badge];
+        const what = achievementFor(state, tenantId, request, locale);
         const learner = learnerKey(state, request.user);
-        const award = awardOf(state, tenantId, request.user, request.badge);
-        if (!badge || !learner || !award || award.revoked) return;
+        if (!what || !learner) return;
         const credential = await signCredential(
           buildCredential({
             tenant: tenantId,
             organisation: tenancyOf(state).tenants[tenantId]?.name ?? tenantId,
             issuerKey: issuer.publicKey,
-            badge,
+            achievement: what.achievement,
             learnerKey: learner,
             request: id,
-            awardedAt: award.at,
+            awardedAt: what.awardedAt,
+            ...(request.recipient ? { recipient: request.recipient } : {}),
           }),
           key,
         );
@@ -58,7 +60,7 @@ export function CredentialSigner({ tenantId, userId }: { tenantId: string; userI
         .catch((e: unknown) => console.warn('Could not sign a credential', e))
         .finally(() => inFlight.current.delete(id));
     }
-  }, [work, key, runtime, tenantId, userId]);
+  }, [work, key, runtime, tenantId, userId, locale]);
 
   return null;
 }
