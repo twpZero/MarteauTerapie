@@ -2,7 +2,9 @@ import { defineProjection, type DomainEvent, type StateView } from '@/core';
 import { identityOf } from '../identity';
 import { didKey } from './didKey';
 import type {
+  CredentialKind,
   CredentialRequest,
+  Recipient,
   CredentialsState,
   SignedCredential,
   TenantCredentials,
@@ -27,15 +29,16 @@ export function requestsOf(state: StateView, tenant: string, user: string): Cred
   return Object.values(tenantCredentials(state, tenant).requests).filter((r) => r.user === user);
 }
 
-/** The latest request for a badge, issued or not. */
+/** The latest request for a badge (or a trainer step of `kind`), issued or not. */
 export function requestFor(
   state: StateView,
   tenant: string,
   user: string,
   badge: string,
+  kind: CredentialKind = 'badge',
 ): CredentialRequest | undefined {
   return requestsOf(state, tenant, user)
-    .filter((r) => r.badge === badge)
+    .filter((r) => r.badge === badge && r.kind === kind)
     .sort((a, b) => a.at.localeCompare(b.at))
     .at(-1);
 }
@@ -71,8 +74,10 @@ export const credentialsProjection = defineProjection<CredentialsState>({
         const request: CredentialRequest = {
           id: e.object.id,
           user: e.actor,
+          kind: (p.kind as CredentialKind | undefined) ?? 'badge',
           badge: String(p.badge),
           award: String(p.award),
+          ...(p.recipient ? { recipient: p.recipient as Recipient } : {}),
           at: e.time,
         };
         return update(s, tenant, (t) => ({

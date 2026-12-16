@@ -13,14 +13,49 @@ export type SignedCredential = Record<string, unknown> & {
   '@context': string[];
   id: string;
   issuer: { id: string; type: string[]; name: string };
-  credentialSubject: { id: string; type: string[]; achievement: { id: string } };
+  credentialSubject: {
+    id: string;
+    type: string[];
+    achievement: { id: string };
+    identifier?: IdentityObject[];
+  };
   proof: DataIntegrityProof;
 };
+
+/** What a credential can be for: a badge of the organisation, or a step in the trainer programme. */
+export const CREDENTIAL_KINDS = [
+  'badge',
+  'trainer-badge',
+  'trainer-achievement',
+  'trainer-grade',
+] as const;
+export type CredentialKind = (typeof CREDENTIAL_KINDS)[number];
+
+/**
+ * Who the credential is for, besides their key: a name in clear, chosen by the holder, and
+ * an email hashed with a salt on their device, so it can be checked but never read.
+ */
+export interface Recipient {
+  name: string;
+  email?: { hash: string; salt: string };
+}
+
+/** Open Badges 3.0 IdentityObject. */
+export interface IdentityObject {
+  type: 'IdentityObject';
+  identityHash: string;
+  identityType: string;
+  hashed: boolean;
+  salt?: string;
+}
 
 export interface CredentialRequest {
   id: string;
   user: string;
+  kind: CredentialKind;
+  /** The badge, micro-badge or achievement id, or the grade number */
   badge: string;
+  recipient?: Recipient;
   /** The award event the credential is for. */
   award: string;
   at: string;

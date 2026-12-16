@@ -118,6 +118,8 @@ export interface Award {
   by: string;
   at: string;
   note?: string;
+  /** The event that awarded it, for a credential to point at */
+  event?: string;
 }
 
 /** A week in the logbook. Private to the trainer, their coaches and the managers. */
