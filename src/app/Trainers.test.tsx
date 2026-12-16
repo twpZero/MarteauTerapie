@@ -70,6 +70,28 @@ describe('trainer programme journey', () => {
     await user.selectOptions(screen.getByLabelText('Profile'), 'Tom');
     await user.click(await screen.findByRole('link', { name: 'Trainers' }));
     await user.click(await screen.findByRole('link', { name: 'Tom' }));
+    // His logbook comes first, with a reminder while this week is missing
+    const parts = await screen.findByRole('navigation', { name: 'On this page' });
+    expect(
+      within(parts)
+        .getAllByRole('button')
+        .map((b) => b.textContent),
+    ).toEqual([
+      'Logbook',
+      'Grade',
+      'Observed sessions',
+      'Plan',
+      'Teaching',
+      'Skills',
+      'Achievements',
+      'My credentials',
+    ]);
+    expect(screen.getAllByRole('heading', { level: 2 })[0]).toHaveTextContent('Logbook');
+    expect(screen.getByRole('status', { name: '' })).toHaveTextContent(
+      /^The week of \d{4}-\d{2}-\d{2} isn't in your logbook yet\.$/,
+    );
+    await user.click(within(parts).getByRole('button', { name: 'Skills' }));
+    expect(document.activeElement).toHaveAttribute('id', 'part-skills');
     // What he did as a teacher, then one card per skill
     const teaching = await screen.findByLabelText('Teaching');
     expect(within(teaching).getByText('Sessions taught').nextSibling).toHaveTextContent('0');
@@ -107,6 +129,14 @@ describe('trainer programme journey', () => {
     await user.click(await screen.findByRole('link', { name: 'Trainers' }));
     await user.click(await screen.findByRole('link', { name: 'Tom' }));
     expect(await screen.findByRole('cell', { name: 'Pause before key ideas' })).toBeInTheDocument();
+    // His coach starts from the grade, then reads the logbook
+    expect(
+      screen
+        .getAllByRole('heading', { level: 2 })
+        .slice(0, 2)
+        .map((h) => h.textContent),
+    ).toEqual(['Grade', 'Logbook']);
+    expect(screen.queryByText(/isn't in your logbook yet/)).not.toBeInTheDocument();
     await user.click(screen.getByText('H2 · Design and structure a sequence', { selector: 'h3' }));
     await user.click(screen.getByText('H2.1 · Full arc'));
     await user.click(screen.getByRole('button', { name: 'Confirm H2.1' }));

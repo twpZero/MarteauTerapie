@@ -594,6 +594,8 @@ See [ADR 14](adr/0014-skill-level-scale.md).
 - M38: the starter skills gain `buildsOn` links (bundle 2026.3); their `requires` stay.
 - M39 ([ADR 22](adr/0022-skill-forge.md)): `ui/competency/forge` lays a branch out in
   tiers (`layoutBranch`) and draws generated octagonal tiles in SVG (`tiles.tsx`).
+- M40: `TrainerPage` orders its parts by reader (logbook first for the trainer) and lists
+  them in a sticky menu.
 
 ## Path to a backend (no domain refactor)
 

@@ -100,3 +100,13 @@ earned stay earned; nine of them now prepare for a neighbouring star (H3.3, H5.3
 H7.2, H8.2, S1.3, S2.3, S5.3, S6.2) and 32 new ones (ids `.4` and `.5`) fill the
 other stars. Managers of a programme on the older version are offered the update on the
 Trainers page; importing it again replaces the framework and keeps every record.
+
+## Amendment: the logbook first for the trainer (M40)
+
+- The logbook is the trainer's weekly task, so on their own page it comes first, right
+  under their rank, with a reminder while the current week is missing; its form stays open
+  until that week is logged.
+- Coaches and managers start from the grade, then read the logbook before the observed
+  sessions and the plan.
+- The page lists its parts in a menu that stays at the top while scrolling. The router
+  owns the URL's `#`, so the menu scrolls and moves focus instead of changing the URL.
