@@ -46,6 +46,7 @@ export function BadgesPage() {
       <div className="row">
         <h1>{t('rec.title')}</h1>
         <span className="inline">
+          <Link to="/portfolio">{t('portfolio.nav')}</Link>
           {author && <Link to="/unlocks">{t('rec.unlockMap')}</Link>}
           {manager && <Link to="/badges/manage">{t('rec.manage')}</Link>}
         </span>
