@@ -1,6 +1,7 @@
 import type { RequirementExpr } from '@/core';
 import type { CompetencyInput, FrameworkBundle } from '../types';
 import { ecsfId } from './ecsf';
+import { INDUSTRY_SCALE } from './levels';
 import { niceId } from './nice';
 
 const DOMAINS: [string, string][] = [
@@ -252,7 +253,8 @@ const competencies: CompetencyInput[] = SKILLS.map((s) => ({
   id: s.id,
   name: s.name,
   description: s.description,
-  levels: 3,
+  levels: INDUSTRY_SCALE.steps.length,
+  scale: INDUSTRY_SCALE.id,
   tags: [
     domain(s.domain),
     category(s.category),
@@ -266,7 +268,7 @@ const competencies: CompetencyInput[] = SKILLS.map((s) => ({
 export const starterSkills: FrameworkBundle = {
   id: 'starter',
   name: 'MarteauTerapie starter skills',
-  version: '2026.1',
+  version: '2026.2',
   note: 'A starting skill tree written for MarteauTerapie, tagged with ECSF profiles and NICE work roles. Not an official ENISA or NIST statement: adapt it freely.',
   requires: ['ecsf', 'nice'],
   dimensions: [
@@ -277,5 +279,6 @@ export const starterSkills: FrameworkBundle = {
     ...DOMAINS.map(([id, label]) => ({ id: domain(id), dimension: 'domain', label })),
     ...CATEGORIES.map(([id, label]) => ({ id: category(id), dimension: 'category', label })),
   ],
+  scales: [INDUSTRY_SCALE],
   competencies,
 };

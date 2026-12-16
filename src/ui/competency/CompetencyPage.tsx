@@ -6,7 +6,9 @@ import { sessionOf } from '@/modules/classroom';
 import {
   competencyDrafts as d,
   levelInfo,
+  localizedStep,
   standingOf,
+  stepOf,
   type Competency,
   type Evidence,
   type MappingRef,
@@ -29,6 +31,47 @@ export function CompetencyPage() {
   const competency = framework.competencies[competencyId];
   if (!competency) return <NotFound />;
   return <Details competency={competency} />;
+}
+
+/** What each level means, when the competency has a scale, with the learner's place on it. */
+function LevelScale({ competency: c, level }: { competency: Competency; level: number }) {
+  const { t, locale } = useI18n();
+  const framework = useFramework();
+  const steps = Array.from({ length: c.levels }, (_, i) => stepOf(framework, c, i + 1));
+  if (steps.some((s) => !s)) return null;
+  return (
+    <section className="stack" aria-labelledby="scale-title">
+      <h2 id="scale-title">{t('scale.title')}</h2>
+      <ol className="plain scale">
+        {steps.map((step, i) => {
+          const n = i + 1;
+          const s = localizedStep(step!, c, locale);
+          return (
+            <li
+              key={n}
+              className={`card stack-tight${n <= level ? ' reached' : ''}`}
+              aria-current={n === level ? 'step' : undefined}
+            >
+              <p className="row">
+                <strong>{t('scale.level', { level: n, name: s.name })}</strong>
+                {n === level && <span className="tag">{t('scale.yours')}</span>}
+                {n === level + 1 && <span className="tag muted-tag">{t('scale.next')}</span>}
+              </p>
+              <p className="muted">
+                {[s.stage, s.reference, t('scale.from', { points: c.thresholds[i] ?? 0 })]
+                  .filter(Boolean)
+                  .join(' · ')}
+              </p>
+              <p>{s.sentence}</p>
+              {s.training && (
+                <p className="hint">{t('scale.training', { training: s.training })}</p>
+              )}
+            </li>
+          );
+        })}
+      </ol>
+    </section>
+  );
 }
 
 /** Where a learner goes to see some content, and its title. */
@@ -112,6 +155,7 @@ function Details({ competency: c }: { competency: Competency }) {
         </p>
         {info.locked && <RequirementList missing={info.missing} />}
       </div>
+      <LevelScale competency={c} level={info.level} />
 
       <dl className="facts">
         {parent && (

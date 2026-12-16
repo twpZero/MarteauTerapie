@@ -186,7 +186,7 @@ describe('competency: seed frameworks', () => {
       'ecsf-nice',
       'starter',
     ]);
-    expect(h.t().frameworks.starter).toMatchObject({ importedBy: 'tom', version: '2026.1' });
+    expect(h.t().frameworks.starter).toMatchObject({ importedBy: 'tom', version: '2026.2' });
     // Another organisation starts empty.
     expect(tenantOf(h.s(), 'other').competencies).toEqual({});
   });
@@ -360,7 +360,7 @@ describe('competency: levels', () => {
       d.grant('sara', 'acme', 'networking', 'sam', { level: 1 }), // students do not review
       d.grant('tom', 'acme', 'networking', 'tom', { level: 1 }), // not to oneself
       d.grant('tom', 'acme', 'networking', 'eve', { level: 1 }), // not a member
-      d.grant('tom', 'acme', 'networking', 'sara', { level: 4 }), // above max level
+      d.grant('tom', 'acme', 'networking', 'sara', { level: 6 }), // above max level
       d.grant('tom', 'acme', 'ghost', 'sara', { level: 1 }),
       d.revoke('sara', 'acme', 'networking', 'sam'),
     ];

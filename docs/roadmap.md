@@ -1,7 +1,7 @@
 # Roadmap
 
 Milestones are vertical slices: each ships working, tested features on GitHub Pages.
-M0 to M24 are done.
+M0 to M25 are done.
 
 | #   | Milestone          | Content                                                                                                                                                                |
 | --- | ------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -30,6 +30,7 @@ M0 to M24 are done.
 | M22 | Next step          | One suggested next step on the home page (session, lesson to resume, nearest skill, streak), locks as links with progress and a course to take                         |
 | M23 | Since last visit   | What happened since the previous visit: aptitude points by skill, session ratings, badges and levels, reviews, private records                                         |
 | M24 | Portfolio          | Badges with verifiable credentials, job profile coverage, trainer rank if wanted; print, PDF, signed link anyone can check                                             |
+| M25 | Skill levels       | Five levels for skills on Dreyfus stages and e-CF e-1 to e-5, usual industry training, a sentence per item type, in en and fr                                          |
 
 ## Carried over
 
