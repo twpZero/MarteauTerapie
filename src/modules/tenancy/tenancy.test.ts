@@ -1,5 +1,7 @@
+import { generateSigningIdentity } from '@/core';
 import { harness } from '../testing/harness';
-import { GLOBAL_TENANT } from '../identity';
+import { acme } from '../testing/org';
+import { GLOBAL_TENANT, identityOf, recoveriesOf, updateProfile } from '../identity';
 import { can, memberOf, tenancyDrafts as d, tenancyModule, tenancyOf, tenantsOf } from '.';
 
 async function setup() {
@@ -317,5 +319,35 @@ describe('tenancy module', () => {
     await h.runtime.setRule(rule);
     await h.runtime.dispatch(d.rename('adam', 'acme', 'By admin'));
     expect(tenancyOf(h.runtime.state).tenants.acme?.name).toBe('Renamed by rule');
+  });
+});
+
+describe('tenancy: account recovery', () => {
+  it('lets an administrator give a member a new device, and logs it', async () => {
+    const h = await acme();
+    const phone = await generateSigningIdentity();
+    const recover = (actor: string, user: string, key = phone.publicKey) =>
+      h.runtime.dispatch(d.recover(actor, 'acme', user, key));
+    await expect(recover('tom', 'sara')).rejects.toThrow('Not allowed');
+    await expect(recover('adam', 'adam')).rejects.toThrow('Not allowed');
+    await expect(recover('adam', 'olga')).rejects.toThrow('Not allowed');
+    await expect(recover('adam', 'ghost')).rejects.toThrow('Not allowed');
+    const sara = identityOf(h.runtime.state).users.sara!;
+    await expect(recover('adam', 'sara', sara.keys[0])).rejects.toThrow('Not allowed');
+    await expect(
+      h.runtime.dispatch({ ...d.recover('adam', 'acme', 'sara', 'k'), payload: {} }),
+    ).rejects.toThrow('publicKey is required');
+
+    await recover('adam', 'sara');
+    expect(identityOf(h.runtime.state).keyOwner[phone.publicKey]).toBe('sara');
+    expect(recoveriesOf(h.runtime.state, ['sara'])).toMatchObject([
+      { user: 'sara', via: 'admin', by: 'adam', tenant: 'acme', publicKey: phone.publicKey },
+    ]);
+    // The new device acts as Sara
+    h.keys.set('sara', phone);
+    await h.runtime.dispatch(updateProfile('sara', 'Sara M.'));
+    // Owners recover owners
+    const laptop = await generateSigningIdentity();
+    await recover('olga', 'adam', laptop.publicKey);
   });
 });
