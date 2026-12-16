@@ -30,6 +30,10 @@ What the field already does well, and what we reuse instead of reinventing.
   and a NIS2 obligations mapping (2025).
 - **NICE** (NIST SP 800-181r1): work roles built from Task, Knowledge and Skill statements,
   grouped in work role categories.
+- The ECSF role profiles document (September 2022) is published under CC BY 4.0: we reuse
+  its summary statements, key skills and key knowledge verbatim, with attribution. Our
+  French translation and our split of key skills into know-how and soft skills are marked
+  as ours.
 - No official ECSF to NICE crosswalk exists; academic mappings do. **Decision:** we ship a
   seed with both frameworks and an editable _mapping_ layer, flagged as "community mapping".
 - Our competency model is multi-dimensional (domain, job/role, category, framework...), so a

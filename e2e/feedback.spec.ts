@@ -21,7 +21,7 @@ test('a review on a skill request becomes aptitude points after a reload', async
   await page.getByRole('link', { name: 'Skills' }).click();
   await page.getByRole('link', { name: 'Manage the framework' }).first().click();
   await page.getByRole('button', { name: 'Import all' }).click();
-  await expect(page.getByText('Imported', { exact: true })).toHaveCount(4);
+  await expect(page.getByText('Imported', { exact: true })).toHaveCount(5);
 
   // One review is enough in this organisation
   await feedbackLink(page).click();

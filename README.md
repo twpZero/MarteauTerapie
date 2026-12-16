@@ -23,7 +23,8 @@ lessons and as scored exercises) and **M11** (live sessions, attendance register
 rubrics and evaluations, encrypted for staff and the learner), **M12** (statistics
 for the organisation, groups, courses and learners, with stats viewers) and **M13** (a
 programme to grow trainers: teaching skills, micro-badges, stars, grades and coaching)
-and **M14** (learning time for HR, with certificates of completion) are done. See
+and **M14** (learning time for HR, with certificates of completion) and **M15** (ECSF
+knowledge, know-how and soft skills rated in live sessions) are done. See
 [docs/roadmap.md](docs/roadmap.md).
 
 ## Getting started
@@ -104,6 +105,17 @@ training provider's details and sign certificates of completion (laid out like t
 certificat de réalisation), which print or save as PDF; the evidence (hours by course,
 connection log, live sessions) exports to CSV. Time records are encrypted for the learner,
 the staff and stats viewers.
+
+### ECSF aptitudes
+
+The **ECSF key skills and knowledge** framework turns every key knowledge and key skill
+of the 12 ENISA job profiles into a competency, typed as knowledge, know-how or soft
+skill, in English and French. During a live session, teachers pick a learner and a
+profile and rate each item from Discovering to Expert; ratings become aptitude points,
+and a new rating in the same session replaces the earlier one. Learners see what they
+were rated on, and the **Profile coverage** page shows how much of each profile they have
+reached. Ratings and points are visible within the organisation; private remarks belong
+in the session's evaluation.
 
 ## Documentation
 

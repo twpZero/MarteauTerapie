@@ -14,13 +14,15 @@ test('a manager imports ECSF and NICE, and a skill locks a course until earned',
   await page.getByRole('link', { name: 'Skills' }).click();
   await page.getByRole('link', { name: 'Manage the framework' }).first().click();
   await page.getByRole('button', { name: 'Import all' }).click();
-  await expect(page.getByText('Imported', { exact: true })).toHaveCount(4);
+  await expect(page.getByText('Imported', { exact: true })).toHaveCount(5);
 
   // Imports are events: they survive a reload
   await page.reload();
   await page.getByRole('link', { name: '← Skills' }).click();
   await page.getByLabel('Group by').selectOption({ label: 'ECSF role profile' });
-  const pentest = page.locator('details', { hasText: 'Penetration Tester' }).first();
+  const pentest = page.locator('details', {
+    has: page.locator('summary', { hasText: /^Penetration Tester/ }),
+  });
   await expect(pentest.getByRole('link', { name: 'Web application testing' })).toBeVisible();
 
   // A course that needs Networking fundamentals level 1
