@@ -233,16 +233,16 @@ const ACHIEVEMENTS: Achievement[] = [
 ];
 
 /**
- * The cyber trainer framework: 16 teaching skills on five stars, 48 micro-badges, five
+ * The cyber trainer framework: 16 teaching skills on five stars, 80 micro-badges, five
  * grades and four rank themes. It rates how someone teaches, not their cyber expertise.
  */
 export const cyberTrainers: TrainerFramework = {
   id: 'cyber-trainers',
-  version: '2027.1',
+  version: '2027.2',
   title: tx('Formateurs cyber : référentiel 5 étoiles', 'Cyber trainers: five-star framework'),
   description: tx(
-    'Huit compétences pédagogiques et huit compétences relationnelles, notées de 1 à 5 étoiles sur preuves, avec 48 micro-badges et cinq grades.',
-    'Eight teaching skills and eight people skills, rated from 1 to 5 stars on evidence, with 48 micro-badges and five grades.',
+    'Huit compétences pédagogiques et huit compétences relationnelles, notées de 1 à 5 étoiles sur preuves, avec un micro-badge par étoile (80) et cinq grades.',
+    'Eight teaching skills and eight people skills, rated from 1 to 5 stars on evidence, with one micro-badge per star (80) and five grades.',
   ),
   stars: STAR_LEVELS,
   skills: SKILLS,
