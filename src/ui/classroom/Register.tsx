@@ -20,6 +20,7 @@ import { localParts } from './time';
 interface Row {
   status: AttendanceStatus | '';
   minutesLate: string;
+  minutesLeftEarly: string;
   note: string;
 }
 
@@ -51,6 +52,7 @@ export function Register({ session }: { session: LiveSession }) {
     return {
       status: r?.status ?? '',
       minutesLate: r?.minutesLate !== undefined ? String(r.minutesLate) : '',
+      minutesLeftEarly: r?.minutesLeftEarly !== undefined ? String(r.minutesLeftEarly) : '',
       note: r?.note ?? '',
     };
   };
@@ -65,7 +67,11 @@ export function Register({ session }: { session: LiveSession }) {
     const a = row(u);
     const b = recorded(u);
     return (
-      a.status && (a.status !== b.status || a.minutesLate !== b.minutesLate || a.note !== b.note)
+      a.status &&
+      (a.status !== b.status ||
+        a.minutesLate !== b.minutesLate ||
+        a.minutesLeftEarly !== b.minutesLeftEarly ||
+        a.note !== b.note)
     );
   });
 
@@ -73,11 +79,14 @@ export function Register({ session }: { session: LiveSession }) {
     for (const u of changed) {
       const r = row(u);
       const minutes = Number.parseInt(r.minutesLate, 10);
+      const early = Number.parseInt(r.minutesLeftEarly, 10);
+      const attended = r.status === 'present' || r.status === 'late';
       await dispatch(
         c.mark(userId, tenantId, session.id, {
           learner: u,
           status: r.status as AttendanceStatus,
           ...(r.status === 'late' && minutes > 0 ? { minutesLate: minutes } : {}),
+          ...(attended && early > 0 ? { minutesLeftEarly: early } : {}),
           ...(r.note.trim() ? { note: r.note.trim() } : {}),
         }),
       );
@@ -89,10 +98,22 @@ export function Register({ session }: { session: LiveSession }) {
 
   const exportCsv = () => {
     const rowsOut = [
-      [t('register.learner'), t('register.status'), t('register.minutesLate'), t('register.note')],
+      [
+        t('register.learner'),
+        t('register.status'),
+        t('register.minutesLate'),
+        t('register.leftEarly'),
+        t('register.note'),
+      ],
       ...learners.map((u) => {
         const r = records[u];
-        return [name(u), r ? t(`attendance.${r.status}`) : '', r?.minutesLate ?? '', r?.note ?? ''];
+        return [
+          name(u),
+          r ? t(`attendance.${r.status}`) : '',
+          r?.minutesLate ?? '',
+          r?.minutesLeftEarly ?? '',
+          r?.note ?? '',
+        ];
       }),
     ];
     downloadText(
@@ -123,6 +144,7 @@ export function Register({ session }: { session: LiveSession }) {
                 <th scope="col">{t('register.learner')}</th>
                 <th scope="col">{t('register.status')}</th>
                 <th scope="col">{t('register.minutesLate')}</th>
+                <th scope="col">{t('register.leftEarly')}</th>
                 <th scope="col">{t('register.note')}</th>
               </tr>
             </thead>
@@ -156,6 +178,18 @@ export function Register({ session }: { session: LiveSession }) {
                         value={r.minutesLate}
                         disabled={r.status !== 'late'}
                         onChange={(e) => set(u, { minutesLate: e.target.value })}
+                      />
+                    </td>
+                    <td>
+                      <input
+                        type="number"
+                        min={0}
+                        max={600}
+                        className="narrow"
+                        aria-label={t('register.leftEarlyOf', { name: name(u) })}
+                        value={r.minutesLeftEarly}
+                        disabled={r.status !== 'present' && r.status !== 'late'}
+                        onChange={(e) => set(u, { minutesLeftEarly: e.target.value })}
                       />
                     </td>
                     <td>

@@ -72,6 +72,8 @@ export const CAPABILITIES = {
   'stats.grant': ['owner', 'admin'],
   /** Run the trainer programme: framework, enrolment, coaches and seasons. */
   'trainers.manage': ['owner', 'admin'],
+  /** Sign certificates of completion and set the training provider's details. */
+  'time.certify': ['owner', 'admin'],
 } as const satisfies Record<string, readonly Role[]>;
 export type Capability = keyof typeof CAPABILITIES;
 

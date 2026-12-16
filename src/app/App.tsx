@@ -114,6 +114,13 @@ const TrainerPage = lazy(() =>
 const TrainerFrameworkPage = lazy(() =>
   import('@/ui/trainers/FrameworkPage').then((m) => ({ default: m.FrameworkPage })),
 );
+const TimePage = lazy(() => import('@/ui/time/TimePage').then((m) => ({ default: m.TimePage })));
+const LearnerTimePage = lazy(() =>
+  import('@/ui/time/LearnerTimePage').then((m) => ({ default: m.LearnerTimePage })),
+);
+const CertificatePage = lazy(() =>
+  import('@/ui/time/CertificatePage').then((m) => ({ default: m.CertificatePage })),
+);
 const ManagePage = lazy(() =>
   import('@/ui/competency/ManagePage').then((m) => ({ default: m.ManagePage })),
 );
@@ -168,6 +175,9 @@ const routes = [
       { path: 'stats/groups/:groupId', element: org(<GroupStatsPage />) },
       { path: 'stats/courses/:courseId', element: org(<CourseStatsPage />) },
       { path: 'stats/learners/:learnerId', element: org(<LearnerStatsPage />) },
+      { path: 'time', element: org(<TimePage />) },
+      { path: 'time/:learnerId', element: org(<LearnerTimePage />) },
+      { path: 'time/:learnerId/certificate/:courseId', element: org(<CertificatePage />) },
       { path: 'trainers', element: org(<TrainersPage />) },
       { path: 'trainers/framework', element: org(<TrainerFrameworkPage />) },
       { path: 'trainers/:trainerId', element: org(<TrainerPage />) },

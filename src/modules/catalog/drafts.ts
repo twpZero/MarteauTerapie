@@ -55,7 +55,12 @@ export const catalogDrafts = {
     actor: string,
     tenant: string,
     id: string,
-    content: { title: string; blocks: Block[]; requires?: RequirementExpr | null },
+    content: {
+      title: string;
+      blocks: Block[];
+      requires?: RequirementExpr | null;
+      minutes?: number;
+    },
   ) => draft('catalog.lesson.updated', actor, tenant, lesson(id), content),
   removeLesson: (actor: string, tenant: string, id: string) =>
     draft('catalog.lesson.removed', actor, tenant, lesson(id)),

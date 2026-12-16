@@ -126,6 +126,7 @@ Evaluated against projections; cycles are rejected when content is saved.
 | classroom    | live sessions, attendance, rubrics and evaluations, the organisation's video server                          |
 | stats        | learning activity per learner, and statistics by course, group, learner and organisation (read-only)         |
 | trainers     | trainer programme: teaching skills and stars, micro-badges, grades, ranks, logbook, plan, seasons            |
+| timekeeping  | learning time records, hours followed, training provider details, certificates of completion                 |
 
 Each module exports a `ModuleDefinition`: event types (with schemas), commands,
 projections, default rules, and seed data. The app registers modules at startup; nothing
@@ -332,6 +333,9 @@ in core knows a module exists.
   sealed with a coaching key of their own, held by the trainer, their coaches and the
   managers of the programme, and never escrowed. See
   [ADR 10](adr/0010-trainer-programme.md).
+- **Learning time (M14):** learners seal their own time records with their member key;
+  staff devices give every member a key once their device is known. See
+  [ADR 11](adr/0011-learning-time.md).
 - **Honest limit of v1:** without a server, anyone holding the organisation key can read
   its other data, and data syncs only while a peer that has it is online. Signatures still
   prevent forgery. Fine for a pilot; a relay plus group keys and key rotation close the
@@ -467,6 +471,20 @@ See [ADR 10](adr/0010-trainer-programme.md).
 - Pages: Trainers (team, seasons, recent wins, enrolment), a trainer (rank ring with a PNG
   download, grade, stars, micro-badges, achievements, logbook, plan race) and the
   framework.
+
+## Learning time (M14)
+
+See [ADR 11](adr/0011-learning-time.md).
+
+- `modules/timekeeping`: `timekeeping.time.recorded` (sealed, by the learner: a stretch of
+  active time on a lesson or lab), `timekeeping.provider.updated` and
+  `timekeeping.certificate.issued` (sealed, by owners and admins). `learnerTime` sums the
+  hours followed per course over a period: standard durations of completed lessons (or the
+  time measured on them), plus minutes attended in live sessions.
+- Lessons carry a standard duration (`minutes`); the register notes minutes left early.
+- `ui/time`: the clock (`ActivityClock`, pure, and `LearningClock`, which watches the page
+  and keeps records until the learner's key arrives), the Learning time page for HR, a
+  learner's page with the connection log and the evidence export, and the certificate.
 
 ## Path to a backend (no domain refactor)
 

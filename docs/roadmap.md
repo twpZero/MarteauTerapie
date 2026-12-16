@@ -1,7 +1,7 @@
 # Roadmap
 
 Milestones are vertical slices: each ships working, tested features on GitHub Pages.
-M0 to M13 are done.
+M0 to M14 are done.
 
 | #   | Milestone          | Content                                                                                                                                                                |
 | --- | ------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -19,6 +19,7 @@ M0 to M13 are done.
 | M11 | Classroom          | Live sessions for groups (built-in video room, Jitsi, any link), attendance register, rubrics and evaluations, CSV sheets, records encrypted for staff and the learner |
 | M12 | Statistics         | Stats viewer role (organisation-wide or per group), dashboards: attendance, absences, enrolment, completion, scores, drop-off, learners at risk, group completion      |
 | M13 | Trainer programme  | Framework of 16 teaching skills, 48 micro-badges, stars from observed sessions, grades, rank rings, logbook, plan race, seasons, coaching keys                         |
+| M14 | Learning time      | Active time measured in lessons and labs, standard lesson durations, hours followed per learner and period, certificates of completion, evidence export                |
 
 ## Carried over
 
@@ -70,3 +71,6 @@ M0 to M13 are done.
 - Micro-badges and grades issued as Open Badges 3.0 credentials, like badges (M9).
 - A framework editor in the app, and importing a framework from a JSON file.
 - Share images for micro-badges and achievements, like the rank ring download.
+- Sign-in sheets signed by learners, and learner self-check-in for live sessions.
+- A time budget per course with alerts, and funders' own file formats for hours.
+- Learning time sent to the LRS as xAPI durations.

@@ -1,5 +1,5 @@
 import { useEffect, useState, type FormEvent } from 'react';
-import { progressOf, type Exercise } from '@/modules/catalog';
+import { catalogOf, progressOf, type Exercise } from '@/modules/catalog';
 import {
   labProgressOf,
   labScore,
@@ -21,6 +21,7 @@ import { useRuntime, useRuntimeState } from '../runtime/RuntimeProvider';
 import { useOrg } from '../session/RequireOrg';
 import { useConnector } from './RangesProvider';
 import { Terminal } from './Terminal';
+import { useLearningActivity } from '../time/LearningClock';
 
 /** Current time, ticking every second while `on`. */
 function useNow(on: boolean): number {
@@ -73,6 +74,12 @@ export function LabPlayer({ exercise, disabled }: { exercise: Exercise; disabled
   const score = labScore(spec, progress);
   const expired = !!lab && now >= Date.parse(lab.expiresAt);
   const running = !!lab && !expired && session?.state === 'running';
+  const course = useRuntimeState((x) => catalogOf(x.state).lessons[exercise.lesson]?.course);
+  useLearningActivity(
+    running && course
+      ? { activity: 'lab', course, lesson: exercise.lesson, exercise: exercise.id }
+      : undefined,
+  );
 
   const start = useAction(async (reason?: StopReason) => {
     if (!connector) return;

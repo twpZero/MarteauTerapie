@@ -23,6 +23,10 @@ import type { Block, ExerciseKind } from './types';
 
 // ---- validation -----------------------------------------------------------------
 
+/** A whole number of minutes, up to a day. */
+const isMinutes = (v: unknown) =>
+  typeof v === 'number' && Number.isInteger(v) && v >= 1 && v <= 1440;
+
 const text = (v: unknown, field: string, max: number, required = true): string[] => {
   if (v === undefined && !required) return [];
   if (typeof v !== 'string' || (required && !v.trim())) return [`${field} is required`];
@@ -162,6 +166,7 @@ export function createCatalogModule(kinds: Record<string, ExerciseKind>) {
             ...text(v.title, 'title', 120),
             ...blocksErrors(v.blocks),
             ...requirementErrors(v.requires),
+            ...(v.minutes === undefined || isMinutes(v.minutes) ? [] : ['minutes']),
           ];
         },
         authorize: editsLesson,

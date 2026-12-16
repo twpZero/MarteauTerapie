@@ -1,0 +1,35 @@
+import type { EventDraft } from '@/core';
+import type { CertificatePayload, ProviderSettings, TimePayload } from './types';
+
+const context = (tenant: string) => ({ tenant, scope: { kind: 'tenant' as const } });
+const learner = (id: string) => ({ kind: 'learner', id });
+
+export const timekeepingDrafts = {
+  /** Time measured on the learner's own device. */
+  record: (actor: string, tenant: string, time: TimePayload): EventDraft => ({
+    type: 'timekeeping.time.recorded',
+    actor,
+    object: learner(actor),
+    context: context(tenant),
+    payload: time,
+  }),
+  provider: (actor: string, tenant: string, provider: ProviderSettings): EventDraft => ({
+    type: 'timekeeping.provider.updated',
+    actor,
+    object: { kind: 'tenant', id: tenant },
+    context: context(tenant),
+    payload: provider,
+  }),
+  certify: (
+    actor: string,
+    tenant: string,
+    learnerId: string,
+    certificate: CertificatePayload,
+  ): EventDraft => ({
+    type: 'timekeeping.certificate.issued',
+    actor,
+    object: learner(learnerId),
+    context: context(tenant),
+    payload: certificate,
+  }),
+};

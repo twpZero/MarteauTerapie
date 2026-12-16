@@ -3,6 +3,7 @@ import { useI18n } from '../i18n/I18nProvider';
 import type { Locale } from '../i18n/messages';
 import { GameChip } from '../gamification/GameChip';
 import { usePageViews } from '../runtime/usePageViews';
+import { LearningClock } from '../time/LearningClock';
 import { Onboarding } from '../session/Onboarding';
 import { useSession } from '../session/SessionProvider';
 import { SyncChip } from '../sync/SyncChip';
@@ -49,6 +50,7 @@ export function Shell() {
             {tenant && <NavLink to="/catalog">{t('nav.catalog')}</NavLink>}
             {tenant && <NavLink to="/sessions">{t('nav.sessions')}</NavLink>}
             {stats && <NavLink to="/stats">{t('nav.stats')}</NavLink>}
+            {tenant && <NavLink to="/time">{t('nav.time')}</NavLink>}
             {trainers && <NavLink to="/trainers">{t('nav.trainers')}</NavLink>}
             {tenant && <NavLink to="/labs">{t('nav.labs')}</NavLink>}
             {tenant && <NavLink to="/competencies">{t('nav.skills')}</NavLink>}
@@ -104,7 +106,13 @@ export function Shell() {
         </div>
       </header>
       <main id="main" className="shell__main">
-        {user || pairing || verifying ? <Outlet /> : <Onboarding />}
+        {user || pairing || verifying ? (
+          <LearningClock>
+            <Outlet />
+          </LearningClock>
+        ) : (
+          <Onboarding />
+        )}
         {user && tenant && <CredentialSigner tenantId={tenant.id} userId={user.id} />}
       </main>
     </div>

@@ -44,9 +44,18 @@ function Editor({ lesson }: { lesson: Lesson }) {
   const [title, setTitle] = useState(lesson.title);
   const [blocks, setBlocks] = useState<Block[]>(lesson.blocks);
   const [requires, setRequires] = useState(lesson.requires ?? null);
+  const [minutes, setMinutes] = useState(lesson.minutes ? String(lesson.minutes) : '');
   const [saved, setSaved] = useState(false);
   const save = useAction(async () => {
-    await dispatch(c.updateLesson(userId, tenantId, lesson.id, { title, blocks, requires }));
+    const m = Number.parseInt(minutes, 10);
+    await dispatch(
+      c.updateLesson(userId, tenantId, lesson.id, {
+        title,
+        blocks,
+        requires,
+        ...(m > 0 ? { minutes: m } : {}),
+      }),
+    );
     setSaved(true);
   });
 
@@ -90,6 +99,24 @@ function Editor({ lesson }: { lesson: Lesson }) {
             maxLength={120}
           />
         </label>
+        <label>
+          {t('editor.minutes')}
+          <input
+            type="number"
+            min={1}
+            max={1440}
+            inputMode="numeric"
+            value={minutes}
+            onChange={(e) => {
+              setSaved(false);
+              setMinutes(e.target.value);
+            }}
+            aria-describedby="minutes-hint"
+          />
+        </label>
+        <p id="minutes-hint" className="hint">
+          {t('editor.minutesHint')}
+        </p>
         <RequirementBuilder
           legend={t('editor.requires')}
           value={requires}

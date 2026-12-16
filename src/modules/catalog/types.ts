@@ -30,6 +30,8 @@ export interface Lesson {
   blocks: Block[];
   exercises: string[];
   requires?: RequirementExpr;
+  /** Standard duration in minutes, set by the teacher. */
+  minutes?: number;
 }
 
 export interface Exercise {

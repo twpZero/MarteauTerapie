@@ -23,7 +23,7 @@ lessons and as scored exercises) and **M11** (live sessions, attendance register
 rubrics and evaluations, encrypted for staff and the learner), **M12** (statistics
 for the organisation, groups, courses and learners, with stats viewers) and **M13** (a
 programme to grow trainers: teaching skills, micro-badges, stars, grades and coaching)
-are done. See
+and **M14** (learning time for HR, with certificates of completion) are done. See
 [docs/roadmap.md](docs/roadmap.md).
 
 ## Getting started
@@ -92,6 +92,18 @@ badges; grades are awarded at an observed exam. The logbook, observations and pl
 encrypted for the trainer, their coaches and managers only. Ranks show only if the trainer
 chooses, as a ring around their photo they can download, and nothing ranks people against
 each other.
+
+### Learning time
+
+**Learning time** gives HR the hours each learner followed over a period: the standard
+duration of the lessons they completed (set by the teacher on each lesson) and the time
+they attended live sessions, with the active time measured behind it. The app counts time
+on a lesson or lab page only while it is visible and the learner did something in the last
+five minutes, and tells learners so on their own page. Owners and admins fill in the
+training provider's details and sign certificates of completion (laid out like the French
+certificat de réalisation), which print or save as PDF; the evidence (hours by course,
+connection log, live sessions) exports to CSV. Time records are encrypted for the learner,
+the staff and stats viewers.
 
 ## Documentation
 
