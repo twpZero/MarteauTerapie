@@ -16,7 +16,7 @@ test('a learner earns coins, buys a colour and keeps it after a reload', async (
   await page.getByRole('link', { name: 'Organisation' }).click();
   await page.getByRole('button', { name: 'Create invite' }).click();
   const token = await page.getByTestId('invite-token').innerText();
-  await page.getByRole('link', { name: 'Courses' }).click();
+  await page.getByRole('link', { name: 'Courses', exact: true }).click();
   const create = page.getByRole('form', { name: 'New course' });
   await create.getByLabel('Title').fill('Recon 101');
   await create.getByRole('button', { name: 'Create' }).click();
@@ -34,7 +34,7 @@ test('a learner earns coins, buys a colour and keeps it after a reload', async (
   await createProfile(page, 'Sara');
   await page.getByLabel('Invite code or link').fill(token);
   await page.getByRole('button', { name: 'Join' }).click();
-  await page.getByRole('link', { name: 'Courses' }).click();
+  await page.getByRole('link', { name: 'Courses', exact: true }).click();
   await page.getByRole('link', { name: 'Recon 101' }).click();
   await page.getByRole('link', { name: 'Start' }).click();
   await page.getByRole('button', { name: 'Mark lesson as complete' }).click();

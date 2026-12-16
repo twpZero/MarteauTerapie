@@ -28,7 +28,7 @@ test('a learner’s active time reaches HR, who signs a certificate of completio
   const link = await olga.getByTestId('invite-link').innerText();
 
   // A course with a 30-minute lesson, shared with everyone
-  await olga.getByRole('link', { name: 'Courses' }).click();
+  await olga.getByRole('link', { name: 'Courses', exact: true }).click();
   const create = olga.getByRole('form', { name: 'New course' });
   await create.getByLabel('Title').fill('Web basics');
   await create.getByRole('button', { name: 'Create' }).click();
@@ -49,7 +49,7 @@ test('a learner’s active time reaches HR, who signs a certificate of completio
   await expect(sara.getByTestId('my-roles')).toBeVisible();
 
   // Sara works through the lesson for a little while
-  await sara.getByRole('link', { name: 'Courses' }).click();
+  await sara.getByRole('link', { name: 'Courses', exact: true }).click();
   await sara.getByRole('link', { name: 'Web basics' }).click({ timeout: 30_000 });
   await sara.getByRole('link', { name: 'Start' }).click();
   await expect(sara.getByText(/Your active time on this page counts/)).toBeVisible();

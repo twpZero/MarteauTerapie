@@ -26,7 +26,7 @@ test('a manager imports ECSF and NICE, and a skill locks a course until earned',
   await expect(pentest.getByRole('link', { name: 'Web application testing' })).toBeVisible();
 
   // A course that needs Networking fundamentals level 1
-  await page.getByRole('link', { name: 'Courses' }).click();
+  await page.getByRole('link', { name: 'Courses', exact: true }).click();
   const create = page.getByRole('form', { name: 'New course' });
   await create.getByLabel('Title').fill('Pivoting');
   await create.getByRole('button', { name: 'Create' }).click();

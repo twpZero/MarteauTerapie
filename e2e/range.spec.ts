@@ -24,7 +24,7 @@ test('a learner contains an incident in a practice lab', async ({ page }) => {
   await page.getByRole('button', { name: 'Create invite' }).click();
   const token = await page.getByTestId('invite-token').innerText();
 
-  await page.getByRole('link', { name: 'Courses' }).click();
+  await page.getByRole('link', { name: 'Courses', exact: true }).click();
   const create = page.getByRole('form', { name: 'New course' });
   await create.getByLabel('Title').fill('Incident response');
   await create.getByRole('button', { name: 'Create' }).click();

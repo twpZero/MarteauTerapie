@@ -36,7 +36,7 @@ test('two devices share an organisation live through an invite link', async ({ b
   await expect(tom.getByRole('cell', { name: 'Sara', exact: true })).toBeVisible();
 
   // A course Tom shares appears on Sara's device without reloading
-  await tom.getByRole('link', { name: 'Courses' }).click();
+  await tom.getByRole('link', { name: 'Courses', exact: true }).click();
   const create = tom.getByRole('form', { name: 'New course' });
   await create.getByLabel('Title').fill('Recon 101');
   await create.getByRole('button', { name: 'Create' }).click();
@@ -45,7 +45,7 @@ test('two devices share an organisation live through an invite link', async ({ b
   await tom.getByRole('link', { name: '← Edit course' }).click();
   await tom.getByRole('button', { name: 'Publish' }).click();
   await tom.getByRole('button', { name: 'Share' }).click();
-  await sara.getByRole('link', { name: 'Courses' }).click();
+  await sara.getByRole('link', { name: 'Courses', exact: true }).click();
   await expect(sara.getByRole('link', { name: 'Recon 101' })).toBeVisible();
 });
 
