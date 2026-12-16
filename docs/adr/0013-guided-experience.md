@@ -119,10 +119,34 @@ existing features faster to use and easier to find, with as few new events as po
   back to the home page doesn't empty it. **Got it** moves it to now.
 - Hidden on a first visit and when there's nothing new, so it never shows an empty card.
 
+### Shareable portfolio (M24)
+
+- The learner chooses what to show (badges, job profile coverage, their trainer rank,
+  which defaults to their **Show my rank** choice) and prints it, saves it as a PDF from
+  the print dialog, shares a link or downloads the signed file.
+- The portfolio is a small JSON document signed with the learner's device key (Ed25519,
+  holder as a `did:key`). The link carries it compressed (`deflate-raw`, base64url) in the
+  URL fragment, which browsers never send: GitHub Pages serves the viewer and never sees
+  the data. The shared page (`#/portfolio/shared`) needs no profile, like **Check a
+  credential**, and also opens the downloaded file.
+- Trust is stated, not implied. The holder's signature only proves the portfolio wasn't
+  changed since it was shared. Each Open Badges credential's proof is checked against its
+  issuer; when it holds, the page shows what the credential says rather than what the
+  portfolio claims, and whether it was issued to the key that signed the portfolio. Badges
+  without a credential and coverage are labelled as the holder's own statement, and the
+  builder suggests asking for credentials.
+- Profiles shown: the target job first, then those started, most covered first, five at
+  most, so a portfolio doesn't list twelve profiles at 0%.
+
 ### Considered
 
 - A grid made of selects: the native typeahead matches option labels, not digits, and 200
   selects are slow to tab through.
+- A W3C Verifiable Presentation for the portfolio: coverage and rank have no JSON-LD
+  vocabulary, and canonicalising unknown terms would drop them silently. The credentials
+  inside stay standard Open Badges 3.0 and can be checked on their own.
+- A hosted portfolio page: there's no server, and a link that holds the data can't be
+  taken down or changed by anyone but its holder (who makes a new one).
 - Keeping the last visit as an event: it would sync a trace of when each learner opens
   the app to every device of the organisation, which says more than the digest needs.
 - Ranking next steps with a score: harder to explain, and a learner who can't tell why

@@ -1571,3 +1571,23 @@ fieldset.segmented {
 .locks li {
   padding: 0.1rem 0;
 }
+/* Portfolio */
+.portfolio-profile {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 8rem auto;
+  align-items: center;
+  gap: 0.25rem 1rem;
+}
+.portfolio-profile meter {
+  width: 100%;
+}
+.portfolio-profile .tag {
+  margin-left: 0.5rem;
+}
+@media print {
+  .portfolio {
+    border: none;
+    box-shadow: none;
+    padding: 0;
+  }
+}

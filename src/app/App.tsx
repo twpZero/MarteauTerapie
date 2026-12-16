@@ -130,6 +130,12 @@ const ManagePage = lazy(() =>
 const CoveragePage = lazy(() =>
   import('@/ui/competency/CoveragePage').then((m) => ({ default: m.CoveragePage })),
 );
+const PortfolioPage = lazy(() =>
+  import('@/ui/portfolio/PortfolioPage').then((m) => ({ default: m.PortfolioPage })),
+);
+const SharedPortfolioPage = lazy(() =>
+  import('@/ui/portfolio/SharedPortfolioPage').then((m) => ({ default: m.SharedPortfolioPage })),
+);
 const ProfilesPage = lazy(() =>
   import('@/ui/competency/ProfilesPage').then((m) => ({ default: m.ProfilesPage })),
 );
@@ -158,6 +164,8 @@ const routes = [
       { path: 'pair', element: lazyPage(<PairPage />) },
       { path: 'devices', element: lazyPage(<DevicesPage />) },
       { path: 'verify', element: lazyPage(<VerifyPage />) },
+      { path: 'portfolio/shared', element: lazyPage(<SharedPortfolioPage />) },
+      { path: 'portfolio', element: org(<PortfolioPage />) },
       { path: 'integrations', element: org(<IntegrationsPage />) },
       { path: 'catalog', element: org(<CatalogPage />) },
       { path: 'courses/:courseId', element: org(<CoursePage />) },

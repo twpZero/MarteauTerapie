@@ -44,6 +44,11 @@ export function ProfilesPage() {
           : t('aptitudes.coverageOf', { name: name(learner) })}
       </h1>
       <p className="lead">{t('profiles.intro')}</p>
+      {learner === userId && (
+        <p>
+          <Link to="/portfolio">{t('portfolio.nav')}</Link>
+        </p>
+      )}
       {staff && (
         <label>
           {t('aptitudes.learner')}
