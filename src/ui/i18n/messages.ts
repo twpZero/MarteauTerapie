@@ -1732,6 +1732,8 @@ export const en = {
   'trainers.priorDeliberate': 'Deliberate practice before the logbook (h)',
   'trainers.saveAssessment': 'Save the assessment',
   'trainers.logbook': 'Logbook',
+  'trainers.onThisPage': 'On this page',
+  'trainers.weekMissing': "The week of {week} isn't in your logbook yet.",
   'trainers.logbookSummary_one':
     '{count} week logged · {recent} h of deliberate practice a week lately (target: 2 h)',
   'trainers.logbookSummary_other':
@@ -3671,6 +3673,8 @@ export const fr: Record<MessageKey, string> = {
   'trainers.priorDeliberate': 'Pratique délibérée avant le carnet (h)',
   'trainers.saveAssessment': 'Enregistrer l’évaluation',
   'trainers.logbook': 'Carnet de vol',
+  'trainers.onThisPage': 'Sur cette page',
+  'trainers.weekMissing': 'La semaine du {week} n’est pas encore dans votre carnet de vol.',
   'trainers.logbookSummary_one':
     '{count} semaine consignée · {recent} h de pratique délibérée par semaine ces derniers temps (cible : 2 h)',
   'trainers.logbookSummary_other':

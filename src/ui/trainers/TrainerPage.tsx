@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import {
   starProfile,
@@ -37,6 +37,12 @@ export function TrainerPage() {
   const locked = useLockedCoaching(trainerId);
   if (!trainer || !programme.framework) return <NotFound />;
   const profile = rights.reads ? starProfile(programme.framework, trainer) : undefined;
+  const framework = programme.framework;
+  const logbook = {
+    id: 'logbook',
+    label: t('trainers.logbook'),
+    node: <LogbookSection framework={framework} trainer={trainer} self={rights.self} />,
+  };
 
   return (
     <section className="stack">
@@ -50,41 +56,133 @@ export function TrainerPage() {
           {t('trainers.locked', { count: locked })}
         </p>
       )}
-      {profile && (
-        <GradeSection
-          framework={programme.framework}
-          trainer={trainer}
-          profile={profile}
-          evaluates={rights.evaluates}
-        />
-      )}
-      <TeachingSection userId={trainer.id} />
-      <SkillsSection programme={programme} trainer={trainer} {...(profile ? { profile } : {})} />
-      <AchievementsSection programme={programme} trainer={trainer} evaluates={rights.evaluates} />
-      {rights.self && <CredentialsSection framework={programme.framework} trainer={trainer} />}
-      {!profile ? (
+      <Parts
+        parts={[
+          // The trainer's weekly task comes first for them; readers start from the grade.
+          ...(profile && rights.self ? [logbook] : []),
+          ...(profile
+            ? [
+                {
+                  id: 'grade',
+                  label: t('trainers.grade'),
+                  node: (
+                    <GradeSection
+                      framework={programme.framework}
+                      trainer={trainer}
+                      profile={profile}
+                      evaluates={rights.evaluates}
+                    />
+                  ),
+                },
+              ]
+            : []),
+          ...(profile && !rights.self ? [logbook] : []),
+          ...(profile
+            ? [
+                {
+                  id: 'observations',
+                  label: t('trainers.observations'),
+                  node: (
+                    <ObservationsSection
+                      framework={programme.framework}
+                      trainer={trainer}
+                      profile={profile}
+                      evaluates={rights.evaluates}
+                      self={rights.self}
+                    />
+                  ),
+                },
+                {
+                  id: 'plan',
+                  label: t('trainers.plan'),
+                  node: (
+                    <PlanSection
+                      framework={programme.framework}
+                      trainer={trainer}
+                      profile={profile}
+                      edits={rights.evaluates || rights.self}
+                    />
+                  ),
+                },
+              ]
+            : []),
+          {
+            id: 'teaching',
+            label: t('teaching.title'),
+            node: <TeachingSection userId={trainer.id} />,
+          },
+          {
+            id: 'skills',
+            label: t('trainers.skills'),
+            node: (
+              <SkillsSection
+                programme={programme}
+                trainer={trainer}
+                {...(profile ? { profile } : {})}
+              />
+            ),
+          },
+          {
+            id: 'achievements',
+            label: t('trainers.achievements'),
+            node: (
+              <AchievementsSection
+                programme={programme}
+                trainer={trainer}
+                evaluates={rights.evaluates}
+              />
+            ),
+          },
+          ...(rights.self
+            ? [
+                {
+                  id: 'credentials',
+                  label: t('trainers.credentials'),
+                  node: <CredentialsSection framework={programme.framework} trainer={trainer} />,
+                },
+              ]
+            : []),
+        ]}
+      />
+      {!profile && (
         <p role="note" className="muted">
           {t('trainers.private')}
         </p>
-      ) : (
-        <>
-          <ObservationsSection
-            framework={programme.framework}
-            trainer={trainer}
-            profile={profile}
-            evaluates={rights.evaluates}
-            self={rights.self}
-          />
-          <LogbookSection framework={programme.framework} trainer={trainer} self={rights.self} />
-          <PlanSection
-            framework={programme.framework}
-            trainer={trainer}
-            profile={profile}
-            edits={rights.evaluates || rights.self}
-          />
-        </>
       )}
     </section>
+  );
+}
+
+interface Part {
+  id: string;
+  label: string;
+  node: ReactNode;
+}
+
+/** The page's sections, with a menu to jump to each: the page is long. */
+function Parts({ parts }: { parts: Part[] }) {
+  const { t } = useI18n();
+  // The router owns the URL's "#", so jumps scroll instead of changing it.
+  const jump = (id: string) => {
+    const el = document.getElementById(`part-${id}`);
+    el?.scrollIntoView?.({ behavior: 'smooth', block: 'start' });
+    el?.focus({ preventScroll: true });
+  };
+  return (
+    <>
+      <nav aria-label={t('trainers.onThisPage')} className="inline page-parts">
+        {parts.map((p) => (
+          <button key={p.id} type="button" className="link" onClick={() => jump(p.id)}>
+            {p.label}
+          </button>
+        ))}
+      </nav>
+      {parts.map((p) => (
+        <div key={p.id} id={`part-${p.id}`} tabIndex={-1} className="stack page-part">
+          {p.node}
+        </div>
+      ))}
+    </>
   );
 }
 

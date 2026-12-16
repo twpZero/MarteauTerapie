@@ -1929,3 +1929,26 @@ label.file-button:focus-within {
   border-radius: 0.5rem;
   padding: 0.5rem 0.75rem;
 }
+
+/* Long pages: a menu of their parts (M40) */
+.page-parts {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  background: var(--bg);
+  padding: 0.5rem 0;
+  border-bottom: 1px solid var(--border);
+  align-items: center;
+}
+.page-part {
+  scroll-margin-top: 3.5rem;
+}
+.page-part:focus {
+  outline: none;
+}
+.callout {
+  border-left: 4px solid var(--accent);
+  background: var(--surface);
+  padding: 0.5rem 0.75rem;
+  margin: 0;
+}

@@ -30,6 +30,7 @@ export function LogbookSection({
   const records = personalRecords(trainer);
   const weeks = Object.values(trainer.log).sort((a, b) => b.week.localeCompare(a.week));
   const fmt = (n: number) => n.toLocaleString(locale, { maximumFractionDigits: 1 });
+  const thisWeek = mondayOf(today());
   return (
     <>
       <h2>{t('trainers.logbook')}</h2>
@@ -53,6 +54,11 @@ export function LogbookSection({
             ))}
           </dl>
         </>
+      )}
+      {self && !trainer.log[thisWeek] && (
+        <p role="status" className="callout">
+          {t('trainers.weekMissing', { week: thisWeek })}
+        </p>
       )}
       {self && <LogForm framework={framework} trainer={trainer} />}
       {weeks.length === 0 ? (
@@ -153,7 +159,8 @@ function LogForm({ framework, trainer }: { framework: TrainerFramework; trainer:
   };
   const existing = trainer.log[week];
   return (
-    <details className="card" open={Object.keys(trainer.log).length === 0}>
+    // Open while this week is still to log, closed once it's done.
+    <details className="card" open={!trainer.log[mondayOf(today())]}>
       <summary>{t('trainers.logWeek')}</summary>
       <form className="stack" aria-label={t('trainers.logWeek')} onSubmit={(e) => void submit(e)}>
         <p className="hint">{t('trainers.logHint')}</p>
