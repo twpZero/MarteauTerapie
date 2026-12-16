@@ -56,6 +56,19 @@ existing features faster to use and easier to find, with as few new events as po
   what will make it go away instead.
 - Timekeeping certificates aren't listed: HR signs them on demand, there is no request.
 
+### Setup checklist (M19)
+
+- Owners and admins (`tenant.manage`) see a checklist on the home page until the first
+  steps are done: import the skill frameworks, enable the trainer programme, fill in the
+  training provider, create a group, invite people. Each step links to its page; the two
+  that are one action (import all, enable) have a button right there.
+- Progress is read from the projections (`ui/setup/setup.ts`), not stored: a step done
+  elsewhere or on another device is ticked everywhere. Hiding the list is a device choice.
+- **Framework updates** are listed whenever an imported framework is older than the one
+  the app ships (competency seeds and the trainer framework), even once the checklist is
+  done or hidden. Updating re-imports the framework, which keeps points, ratings, badges
+  and alignments.
+
 ### Considered
 
 - A grid made of selects: the native typeahead matches option labels, not digits, and 200

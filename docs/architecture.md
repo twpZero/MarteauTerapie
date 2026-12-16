@@ -520,6 +520,8 @@ See [ADR 13](adr/0013-guided-experience.md).
   `assessment.skills.rated`); `classroom.latestEvaluation` is shared with the session page.
 - M18: `ui/inbox/inbox.ts` (`inboxOf`) reads the classroom, assessment, feedback, trainers,
   credentials and keyring projections; `ui/inbox/Inbox` renders it on the home page.
+- M19: `ui/setup/setup.ts` (`setupOf`: steps done and framework updates) and
+  `ui/setup/SetupChecklist` on the home page.
 
 ## Path to a backend (no domain refactor)
 
