@@ -24,7 +24,8 @@ rubrics and evaluations, encrypted for staff and the learner), **M12** (statisti
 for the organisation, groups, courses and learners, with stats viewers) and **M13** (a
 programme to grow trainers: teaching skills, micro-badges, stars, grades and coaching)
 and **M14** (learning time for HR, with certificates of completion) and **M15** (ECSF
-knowledge, know-how and soft skills rated in live sessions) are done. See
+knowledge, know-how and soft skills rated in live sessions) are done, and **M16** (a
+session focus and a keyboard grid to rate the whole group) is done too. See
 [docs/roadmap.md](docs/roadmap.md).
 
 ## Getting started
@@ -116,6 +117,14 @@ and a new rating in the same session replaces the earlier one. Learners see what
 were rated on, and the **Profile coverage** page shows how much of each profile they have
 reached. Ratings and points are visible within the organisation; private remarks belong
 in the session's evaluation.
+
+### Rating grid
+
+A session can name its **focus**, the skills it works on; skills aligned with its course
+count too, and learners see them on the session page. Teachers rate the whole group in one
+grid, items as rows and learners as columns: keys 1 to 4 rate, 0 clears, arrows move, and
+one menu per row rates everyone on an item. The **One learner** view keeps the per-learner
+form with the levels reached.
 
 ## Documentation
 

@@ -506,6 +506,16 @@ See [ADR 12](adr/0012-ecsf-aptitudes.md).
 - `ui/assessment`: the rating panel on the session page and the learner's own ratings;
   `ui/competency/ProfilesPage`: profile coverage.
 
+## Guided experience (M16 to M24)
+
+See [ADR 13](adr/0013-guided-experience.md).
+
+- M16: `classroom` sessions take an optional `focus` (competency ids); `focusOf` in
+  `modules/assessment` adds the competencies aligned with the session's course.
+  `competency.groupByAptitude` groups any list of competencies by aptitude type.
+  `ui/assessment/RatingGrid` is the keyboard grid; `ui/classroom/FocusPicker` picks the
+  focus in the session form.
+
 ## Path to a backend (no domain refactor)
 
 Swap adapters only: `EventStore` → server API, `SyncRoom` → relay/WebSocket,
