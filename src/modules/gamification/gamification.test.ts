@@ -326,12 +326,14 @@ describe('gamification: leaderboard', () => {
     await lesson(h, 'sara', 3);
     expect(leaderboard(h.s(), 'acme').map((x) => [x.user, x.xp, x.rank])).toEqual([
       ['sara', 160, 1],
-      ['sam', 40, 2],
+      // Tom published the course
+      ['tom', 150, 2],
+      ['sam', 40, 3],
     ]);
     const since = dayOf(new Date(Date.UTC(2026, 0, 5)).toISOString(), 'UTC');
     expect(leaderboard(h.s(), 'acme', since).map((x) => x.user)).toEqual(['sara']);
     await h.run(g.setHidden('sara', 'acme', true));
-    expect(leaderboard(h.s(), 'acme').map((x) => x.user)).toEqual(['sam']);
+    expect(leaderboard(h.s(), 'acme').map((x) => x.user)).toEqual(['tom', 'sam']);
     await expect(h.run(g.setHidden('eve', 'acme', true))).rejects.toThrow('Not allowed');
   });
 });

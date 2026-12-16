@@ -1,4 +1,4 @@
-import { render, screen, within } from '@testing-library/react';
+import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { App } from './App';
 import { createRuntime } from './createRuntime';
@@ -46,10 +46,21 @@ describe('gamification journey', () => {
     await user.click(screen.getByRole('button', { name: 'Share' }));
     await screen.findByText(/Everyone in the organisation · View/);
 
-    // Tom switches the leaderboard on and pays more for lessons
+    // Teaching pays too: Tom published the course
     await openRewards(user);
+    expect(
+      within(screen.getByRole('region', { name: 'Recent rewards' })).getByText(
+        /Published the course “Recon 101”/,
+      ),
+    ).toBeInTheDocument();
+
+    // Tom switches the leaderboard on and pays more for lessons
     await user.click(screen.getByRole('link', { name: 'Rewards settings' }));
     const settings = await screen.findByRole('form', { name: 'How rewards work here' });
+    const teaching = within(settings).getByRole('table', { name: 'For teaching' });
+    expect(
+      within(teaching).getByLabelText('XP: Publishing a course (once per course)'),
+    ).toHaveValue(150);
     await user.click(within(settings).getByLabelText('Show a leaderboard'));
     const coins = within(settings).getByLabelText('Coins: Completing a lesson');
     await user.clear(coins);
@@ -108,6 +119,9 @@ describe('gamification journey', () => {
     // Sara leaves the leaderboard
     const mine = screen.getByRole('region', { name: 'Leaderboard' });
     await user.click(within(mine).getByLabelText('Show me on the leaderboard'));
-    expect(await within(mine).findByText('Nobody has earned XP yet.')).toBeInTheDocument();
+    await waitFor(() =>
+      expect(within(mine).queryByRole('rowheader', { name: /Sara/ })).not.toBeInTheDocument(),
+    );
+    expect(within(mine).getByRole('rowheader', { name: /Tom/ })).toBeInTheDocument();
   });
 });

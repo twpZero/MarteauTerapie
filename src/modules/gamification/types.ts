@@ -131,7 +131,10 @@ export interface GameSettings {
   streakBonuses: StreakBonus[];
 }
 
-/** Events that give XP and coins, and whose progress they are. */
+/**
+ * Events that give XP and coins, and whose progress they are: the actor's, the user named
+ * in the payload, or the trainer the event is about.
+ */
 export const REWARDED = {
   'catalog.exercise.passed': 'actor',
   'catalog.lesson.completed': 'actor',
@@ -142,9 +145,33 @@ export const REWARDED = {
   'feedback.review.submitted': 'actor',
   'feedback.course.rated': 'actor',
   'range.objective.passed': 'actor',
-} as const satisfies Record<string, 'actor' | 'payload.user'>;
+  // Teaching: publishing content, rating a session's learners, the trainer programme.
+  'catalog.course.published': 'actor',
+  'catalog.path.published': 'actor',
+  'assessment.skills.rated': 'actor',
+  'trainers.microbadge.awarded': 'object.id',
+  'trainers.achievement.awarded': 'object.id',
+  'trainers.grade.awarded': 'object.id',
+} as const satisfies Record<string, 'actor' | 'payload.user' | 'object.id'>;
 export type Rewarded = keyof typeof REWARDED;
 export const REWARDED_TYPES = Object.keys(REWARDED) as Rewarded[];
+
+/** Rewards for teaching, shown apart in the settings. */
+export const TEACHING: readonly Rewarded[] = [
+  'catalog.course.published',
+  'catalog.path.published',
+  'assessment.skills.rated',
+  'trainers.microbadge.awarded',
+  'trainers.achievement.awarded',
+  'trainers.grade.awarded',
+];
+
+/** What a trainer event is about, for its reward to be paid once per badge, achievement or grade. */
+export const TRAINER_REWARD_KEYS = {
+  'trainers.microbadge.awarded': 'badge',
+  'trainers.achievement.awarded': 'achievement',
+  'trainers.grade.awarded': 'grade',
+} as const satisfies Partial<Record<Rewarded, string>>;
 
 /** Activity that keeps a streak alive. */
 export const ACTIVITY = [
@@ -170,6 +197,12 @@ export const DEFAULT_SETTINGS: GameSettings = {
     'feedback.review.submitted': { xp: 15, coins: 5 },
     'feedback.course.rated': { xp: 5, coins: 1 },
     'range.objective.passed': { xp: 15, coins: 3 },
+    'catalog.course.published': { xp: 150, coins: 30 },
+    'catalog.path.published': { xp: 100, coins: 20 },
+    'assessment.skills.rated': { xp: 40, coins: 10 },
+    'trainers.microbadge.awarded': { xp: 30, coins: 5 },
+    'trainers.achievement.awarded': { xp: 75, coins: 15 },
+    'trainers.grade.awarded': { xp: 300, coins: 60 },
   },
   streakBonuses: [
     { days: 3, xp: 20, coins: 10 },

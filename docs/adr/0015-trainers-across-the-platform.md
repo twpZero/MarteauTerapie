@@ -48,3 +48,20 @@ bring the programme to where trainers work.
 - The page order follows what people look for first: rank, grade, skills, achievements,
   then the private records (observed sessions with the starting assessment, logbook,
   plan).
+
+### Rewards for teaching (M28)
+
+- XP and coins were for learning only. Teaching now pays too, with the same rules and
+  settings: publishing a course (150 XP, 30 coins) or a path (100, 20), rating the
+  learners of a session (40, 10), and in the trainer programme each micro-badge (30, 5),
+  achievement (75, 15) and grade (300, 60). The settings show them in a table of their
+  own; an organisation can change the amounts or set them to zero.
+- Each pays once: per course or path, per session rated, per badge, achievement or grade.
+  Publishing again after unpublishing, rating a second learner, or a badge taken back and
+  confirmed again pays nothing more.
+- Trainer milestones pay the trainer, not the coach or manager who confirms them, so
+  nobody earns by confirming others.
+- Taking the register and observed sessions are sealed: devices that can't open them
+  can't derive a reward, and XP must be the same on every device. Rating a session's
+  learners is the open trace of a session taught, so it is the one rewarded.
+- Teachers and learners share the leaderboard, which stays opt-in per member.

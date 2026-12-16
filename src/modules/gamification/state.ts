@@ -113,6 +113,12 @@ function credit(t: TenantGame, user: string, record: RewardRecord, e: DomainEven
   }));
 }
 
+/** Grades come as numbers from their event: ids are kept as strings. */
+const objectRef = (o: unknown) => {
+  const { kind, id } = o as { kind: unknown; id: unknown };
+  return { kind: String(kind), id: String(id) };
+};
+
 const whole = (v: unknown) => (typeof v === 'number' && Number.isFinite(v) ? Math.trunc(v) : 0);
 const isActivity = (type: string) => (ACTIVITY as readonly string[]).includes(type);
 
@@ -152,7 +158,7 @@ export const gamificationProjection = defineProjection<GamificationState>({
           xp: whole(p.xp),
           coins: whole(p.coins),
           reason: e.type === 'gamification.coins.granted' ? 'grant' : String(p.reason),
-          ...(p.object ? { object: p.object as RewardRecord['object'] & object } : {}),
+          ...(p.object ? { object: objectRef(p.object) } : {}),
           ...(p.days ? { days: whole(p.days) } : {}),
           ...(e.type === 'gamification.coins.granted' ? { by: e.actor } : {}),
           ...(typeof p.note === 'string' && p.note.trim() ? { note: p.note.trim() } : {}),

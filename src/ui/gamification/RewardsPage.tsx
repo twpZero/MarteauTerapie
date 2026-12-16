@@ -299,6 +299,12 @@ const REASONS: Record<string, MessageKey> = {
   'feedback.review.submitted': 'game.reason.feedback.review.submitted',
   'feedback.course.rated': 'game.reason.feedback.course.rated',
   'range.objective.passed': 'game.reason.range.objective.passed',
+  'catalog.course.published': 'game.reason.catalog.course.published',
+  'catalog.path.published': 'game.reason.catalog.path.published',
+  'assessment.skills.rated': 'game.reason.assessment.skills.rated',
+  'trainers.microbadge.awarded': 'game.reason.trainers.microbadge.awarded',
+  'trainers.achievement.awarded': 'game.reason.trainers.achievement.awarded',
+  'trainers.grade.awarded': 'game.reason.trainers.grade.awarded',
 };
 
 function History({ rewards }: { rewards: RewardRecord[] }) {

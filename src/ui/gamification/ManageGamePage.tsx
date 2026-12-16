@@ -6,6 +6,7 @@ import {
   FRAMES,
   gameDrafts as g,
   REWARDED_TYPES,
+  TEACHING,
   tenantGame,
   type AvatarSlot,
   type GameSettings,
@@ -105,43 +106,50 @@ function SettingsForm() {
         </label>
       </div>
       <p className="hint">{t('game.leaderboardHint')}</p>
-      <table className="table">
-        <caption className="visually-hidden">{t('game.rewards')}</caption>
-        <thead>
-          <tr>
-            <th scope="col">{t('game.when')}</th>
-            <th scope="col">{t('game.xp')}</th>
-            <th scope="col">{t('game.coins')}</th>
-          </tr>
-        </thead>
-        <tbody>
-          {REWARDED_TYPES.map((type) => (
-            <tr key={type}>
-              <th scope="row">{t(`game.on.${type}`)}</th>
-              <td>
-                <input
-                  type="number"
-                  min={0}
-                  max={10000}
-                  aria-label={`${t('game.xp')}: ${t(`game.on.${type}`)}`}
-                  value={reward(type).xp}
-                  onChange={(e) => setReward(type, { xp: num(e.target.value) })}
-                />
-              </td>
-              <td>
-                <input
-                  type="number"
-                  min={0}
-                  max={1000}
-                  aria-label={`${t('game.coins')}: ${t(`game.on.${type}`)}`}
-                  value={reward(type).coins}
-                  onChange={(e) => setReward(type, { coins: num(e.target.value) })}
-                />
-              </td>
+      {(
+        [
+          ['game.forLearning', REWARDED_TYPES.filter((type) => !TEACHING.includes(type))],
+          ['game.forTeaching', TEACHING],
+        ] as const
+      ).map(([caption, types]) => (
+        <table key={caption} className="table">
+          <caption>{t(caption)}</caption>
+          <thead>
+            <tr>
+              <th scope="col">{t('game.when')}</th>
+              <th scope="col">{t('game.xp')}</th>
+              <th scope="col">{t('game.coins')}</th>
             </tr>
-          ))}
-        </tbody>
-      </table>
+          </thead>
+          <tbody>
+            {types.map((type) => (
+              <tr key={type}>
+                <th scope="row">{t(`game.on.${type}`)}</th>
+                <td>
+                  <input
+                    type="number"
+                    min={0}
+                    max={10000}
+                    aria-label={`${t('game.xp')}: ${t(`game.on.${type}`)}`}
+                    value={reward(type).xp}
+                    onChange={(e) => setReward(type, { xp: num(e.target.value) })}
+                  />
+                </td>
+                <td>
+                  <input
+                    type="number"
+                    min={0}
+                    max={1000}
+                    aria-label={`${t('game.coins')}: ${t(`game.on.${type}`)}`}
+                    value={reward(type).coins}
+                    onChange={(e) => setReward(type, { coins: num(e.target.value) })}
+                  />
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      ))}
       <fieldset className="stack">
         <legend>{t('game.streakBonuses')}</legend>
         {draft.streakBonuses.map((b, i) => (
