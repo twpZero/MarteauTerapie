@@ -17,6 +17,7 @@ import {
   AVATAR_SLOTS,
   FRAMES,
   REWARDED,
+  TRAINER_REWARD_KEYS,
   type Avatar,
   type AvatarSlot,
   type Rewarded,
@@ -189,6 +190,36 @@ function rewardRule(group: 'actor' | 'payload.user'): Rule {
   };
 }
 
+/** Trainer milestones pay the trainer, once per badge, achievement or grade. */
+function trainerRule(type: keyof typeof TRAINER_REWARD_KEYS): Rule {
+  const key = TRAINER_REWARD_KEYS[type];
+  const user = '{{event.object.id}}';
+  return {
+    id: `gamification.reward-${type}`,
+    description: 'Progress in the trainer programme earns XP and coins.',
+    when: { type },
+    forEach: {
+      query: 'gamification.rewardFor',
+      args: { tenant: ctx, type: '{{event.type}}', user },
+    },
+    onceKey: `{{event.type}}|${ctx}|${user}|{{event.payload.${key}}}`,
+    then: [
+      {
+        type: 'gamification.reward.granted',
+        actor: user,
+        object: { kind: 'user', id: user },
+        payload: {
+          user,
+          xp: '{{item.xp}}',
+          coins: '{{item.coins}}',
+          reason: '{{event.type}}',
+          object: { kind: key === 'badge' ? 'microbadge' : key, id: `{{event.payload.${key}}}` },
+        },
+      },
+    ],
+  };
+}
+
 const streakRule: Rule = {
   id: 'gamification.streak-bonus',
   description: 'Keeping a streak for a number of days earns a bonus, once per streak.',
@@ -257,5 +288,10 @@ export const gamificationModule = defineModule({
     xp: (state, s) => playerOf(state, s.tenant, s.user).xp,
     streak: (state, s) => bestStreak(state, s.tenant, s.user),
   },
-  rules: [rewardRule('actor'), rewardRule('payload.user'), streakRule],
+  rules: [
+    rewardRule('actor'),
+    rewardRule('payload.user'),
+    ...(Object.keys(TRAINER_REWARD_KEYS) as (keyof typeof TRAINER_REWARD_KEYS)[]).map(trainerRule),
+    streakRule,
+  ],
 });
