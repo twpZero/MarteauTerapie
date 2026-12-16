@@ -39,6 +39,9 @@ describe('target job', () => {
 
     await switchTo(user, 'Sara');
     window.location.hash = '#/';
+    const next = await screen.findByRole('region', { name: 'Your next step' });
+    expect(within(next).getByText('Start a course')).toBeInTheDocument();
+    expect(within(next).getByRole('link', { name: 'Browse courses' })).toBeInTheDocument();
     const card = await screen.findByRole('region', { name: 'Your target job' });
     await user.selectOptions(within(card).getByLabelText('Target job'), 'Cyber Incident Responder');
     const target = await screen.findByRole('region', {
@@ -47,6 +50,12 @@ describe('target job', () => {
     expect(within(target).getByText(/^0 of \d+ items reached \(0%\)$/)).toBeInTheDocument();
     expect(within(target).getAllByRole('listitem')).toHaveLength(3);
     expect(within(target).getByText(/more items in the profile/)).toBeInTheDocument();
+    // The next step now points at the target's nearest item
+    expect(
+      within(screen.getByRole('region', { name: 'Your next step' })).getByText(
+        /points to its next level/,
+      ),
+    ).toBeInTheDocument();
 
     // Courses that help are tagged
     await user.click(screen.getByRole('link', { name: 'Courses' }));
