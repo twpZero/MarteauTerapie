@@ -216,6 +216,15 @@ export const en = {
   'keys.notReader':
     'Only the trainer, their coaches and the programme’s managers can write these records.',
   'editor.addVideo': 'Add video',
+  'pdf.add': 'Add a PDF',
+  'pdf.title': 'Document title',
+  'pdf.pending': 'sent when you save the lesson',
+  'pdf.hint':
+    "PDFs up to 5 MB. They reach every device of the organisation, like the rest of the lesson, and can't be taken back from the log: for larger or changing files, link to them in a text block.",
+  'pdf.tooLarge': '{name} is larger than 5 MB: compress it, or split it into several documents.',
+  'pdf.notPdf': "{name} isn't a PDF.",
+  'pdf.download': 'Download the PDF ({size})',
+  'pdf.missing': "The document “{title}” hasn't reached this device yet.",
   'gameBlock.addBlock': 'Add game',
   'gameBlock.addExercise': 'Add scored game',
   'gameBlock.title': 'Game title',
@@ -2021,6 +2030,15 @@ export const fr: Record<MessageKey, string> = {
   'keys.notReader':
     'Seuls le formateur, ses coachs et les responsables du programme peuvent écrire ces enregistrements.',
   'editor.addVideo': 'Ajouter une vidéo',
+  'pdf.add': 'Ajouter un PDF',
+  'pdf.title': 'Titre du document',
+  'pdf.pending': 'envoyé à l’enregistrement de la leçon',
+  'pdf.hint':
+    'PDF jusqu’à 5 Mo. Ils arrivent sur chaque appareil de l’organisation, comme le reste de la leçon, et ne peuvent pas être retirés du journal : pour des fichiers plus lourds ou qui changent, mettez un lien dans un bloc de texte.',
+  'pdf.tooLarge': '{name} dépasse 5 Mo : compressez-le ou découpez-le en plusieurs documents.',
+  'pdf.notPdf': '{name} n’est pas un PDF.',
+  'pdf.download': 'Télécharger le PDF ({size})',
+  'pdf.missing': 'Le document « {title} » n’est pas encore arrivé sur cet appareil.',
   'gameBlock.addBlock': 'Ajouter un jeu',
   'gameBlock.addExercise': 'Ajouter un jeu noté',
   'gameBlock.title': 'Titre du jeu',

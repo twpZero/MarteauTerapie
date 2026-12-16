@@ -1,6 +1,7 @@
 import { useState, type FormEvent } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import {
+  attachmentOf,
   canEditCourse,
   catalogDrafts as c,
   exerciseOf,
@@ -14,6 +15,7 @@ import {
 } from '@/modules/catalog';
 import { ErrorText } from '../common/ErrorText';
 import { GameFrame } from './GameFrame';
+import { fileSize, readPdf, type PdfFile } from './pdf';
 import { GameSource } from './GameSource';
 import { newId } from '../common/ids';
 import { NotFound } from '../common/NotFound';
@@ -46,8 +48,20 @@ function Editor({ lesson }: { lesson: Lesson }) {
   const [requires, setRequires] = useState(lesson.requires ?? null);
   const [minutes, setMinutes] = useState(lesson.minutes ? String(lesson.minutes) : '');
   const [saved, setSaved] = useState(false);
+  // PDFs chosen but not saved yet: they reach the shared log only with the lesson.
+  const [uploads, setUploads] = useState<Record<string, PdfFile>>({});
+  const [pdfError, setPdfError] = useState<string>();
   const save = useAction(async () => {
     const m = Number.parseInt(minutes, 10);
+    for (const b of blocks) {
+      const file = b.type === 'pdf' ? uploads[b.attachment] : undefined;
+      if (b.type === 'pdf' && file) {
+        await dispatch(
+          c.addAttachment(userId, tenantId, b.attachment, { lesson: lesson.id, ...file }),
+        );
+      }
+    }
+    setUploads({});
     await dispatch(
       c.updateLesson(userId, tenantId, lesson.id, {
         title,
@@ -77,6 +91,23 @@ function Editor({ lesson }: { lesson: Lesson }) {
   const submit = (e: FormEvent) => {
     e.preventDefault();
     void save.run();
+  };
+  const choosePdf = async (file: File | undefined) => {
+    if (!file) return;
+    const read = await readPdf(file);
+    if (typeof read === 'string') {
+      setPdfError(t(read === 'too-large' ? 'pdf.tooLarge' : 'pdf.notPdf', { name: file.name }));
+      return;
+    }
+    setPdfError(undefined);
+    const attachment = newId('file');
+    setUploads((u) => ({ ...u, [attachment]: read }));
+    add({
+      id: newId('b'),
+      type: 'pdf',
+      attachment,
+      title: read.name.replace(/\.pdf$/i, ''),
+    });
   };
 
   return (
@@ -132,7 +163,11 @@ function Editor({ lesson }: { lesson: Lesson }) {
             <legend className="visually-hidden">
               {t('editor.blocks')} {i + 1}
             </legend>
-            <BlockFields block={block} onChange={(patch) => update(i, patch)} />
+            <BlockFields
+              block={block}
+              upload={block.type === 'pdf' ? uploads[block.attachment] : undefined}
+              onChange={(patch) => update(i, patch)}
+            />
             <span className="inline">
               <button
                 type="button"
@@ -190,11 +225,29 @@ function Editor({ lesson }: { lesson: Lesson }) {
           >
             {t('gameBlock.addBlock')}
           </button>
+          <label className="button secondary file-button">
+            {t('pdf.add')}
+            <input
+              type="file"
+              accept="application/pdf,.pdf"
+              className="visually-hidden"
+              onChange={(e) => {
+                void choosePdf(e.target.files?.[0]);
+                e.target.value = '';
+              }}
+            />
+          </label>
           <button type="submit" disabled={save.pending}>
             {t('editor.saveLesson')}
           </button>
           {saved && <span role="status">{t('common.saved')}</span>}
         </div>
+        <p className="hint">{t('pdf.hint')}</p>
+        {pdfError && (
+          <p className="error" role="alert">
+            {pdfError}
+          </p>
+        )}
         <ErrorText error={save.error} />
       </form>
       <Exercises lesson={lesson} />
@@ -205,13 +258,41 @@ function Editor({ lesson }: { lesson: Lesson }) {
 
 function BlockFields({
   block,
+  upload,
   onChange,
 }: {
   block: Block;
+  upload?: PdfFile | undefined;
   onChange: (patch: Partial<Block>) => void;
 }) {
-  const { t } = useI18n();
+  const { t, locale } = useI18n();
+  const { tenantId } = useOrg();
+  const saved = useRuntimeState((r) =>
+    block.type === 'pdf' ? attachmentOf(r.state, tenantId, block.attachment) : undefined,
+  );
   switch (block.type) {
+    case 'pdf': {
+      const file = upload ?? saved;
+      return (
+        <>
+          <label>
+            {t('pdf.title')}
+            <input
+              value={block.title}
+              onChange={(e) => onChange({ title: e.target.value })}
+              required
+              maxLength={120}
+            />
+          </label>
+          {file && (
+            <p className="hint">
+              {file.name} · {fileSize(file.size, locale)}
+              {upload && ` · ${t('pdf.pending')}`}
+            </p>
+          )}
+        </>
+      );
+    }
     case 'text':
       return (
         <label>
