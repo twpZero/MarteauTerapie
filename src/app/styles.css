@@ -1536,3 +1536,29 @@ fieldset.segmented {
 .setup-steps li:last-child {
   border-bottom: 0;
 }
+.level-cell {
+  min-width: 2.25rem;
+  font-variant-numeric: tabular-nums;
+}
+.level-cell.r1 {
+  background: color-mix(in srgb, var(--accent) 20%, transparent);
+}
+.level-cell.r2 {
+  background: color-mix(in srgb, var(--accent) 40%, transparent);
+}
+.level-cell.r3 {
+  background: color-mix(in srgb, var(--accent) 65%, transparent);
+}
+.level-cell.r4 {
+  background: var(--accent);
+  color: var(--bg);
+}
+.coverage-grid tr.gap th[scope='row'] {
+  border-left: 3px solid #d1242f;
+}
+.coverage-grid td.courses {
+  text-align: left;
+}
+.coverage-grid td.courses a {
+  display: block;
+}

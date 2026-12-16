@@ -127,6 +127,9 @@ const CertificatePage = lazy(() =>
 const ManagePage = lazy(() =>
   import('@/ui/competency/ManagePage').then((m) => ({ default: m.ManagePage })),
 );
+const CoveragePage = lazy(() =>
+  import('@/ui/competency/CoveragePage').then((m) => ({ default: m.CoveragePage })),
+);
 const ProfilesPage = lazy(() =>
   import('@/ui/competency/ProfilesPage').then((m) => ({ default: m.ProfilesPage })),
 );
@@ -165,6 +168,7 @@ const routes = [
       { path: 'competencies', element: org(<SkillTreePage />) },
       { path: 'competencies/manage', element: org(<ManagePage />) },
       { path: 'competencies/profiles', element: org(<ProfilesPage />) },
+      { path: 'competencies/coverage', element: org(<CoveragePage />) },
       { path: 'competencies/:competencyId', element: org(<CompetencyPage />) },
       { path: 'badges', element: org(<BadgesPage />) },
       { path: 'badges/manage', element: org(<ManageRecognitionPage />) },

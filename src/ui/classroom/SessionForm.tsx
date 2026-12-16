@@ -27,10 +27,19 @@ interface Props {
   onCancel?: () => void;
   /** Skills to work on in a new session, e.g. a group's gaps. */
   initialFocus?: string[];
+  /** Groups of a new session, e.g. the group whose gaps it works on. */
+  initialGroups?: string[];
 }
 
 /** Title, slot, groups, teachers, place and video of a session. */
-export function SessionForm({ session, label, onSave, onCancel, initialFocus }: Props) {
+export function SessionForm({
+  session,
+  label,
+  onSave,
+  onCancel,
+  initialFocus,
+  initialGroups,
+}: Props) {
   const { t } = useI18n();
   const { tenantId, userId } = useOrg();
   const name = useDisplayNames();
@@ -56,7 +65,7 @@ export function SessionForm({ session, label, onSave, onCancel, initialFocus }: 
   const [from, setFrom] = useState(start?.time ?? '09:00');
   const [to, setTo] = useState(session ? localParts(session.end).time : '11:00');
   const [location, setLocation] = useState(session?.location ?? '');
-  const [chosenGroups, setGroups] = useState<string[]>(session?.groups ?? []);
+  const [chosenGroups, setGroups] = useState<string[]>(session?.groups ?? initialGroups ?? []);
   const [teachers, setTeachers] = useState<string[]>(
     session?.teachers.filter((x) => x !== session.createdBy) ?? [],
   );

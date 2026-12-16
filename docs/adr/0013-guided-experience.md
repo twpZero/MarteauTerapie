@@ -69,6 +69,19 @@ existing features faster to use and easier to find, with as few new events as po
   done or hidden. Updating re-imports the framework, which keeps points, ratings, badges
   and alignments.
 
+### Group coverage (M20)
+
+- `competencies/coverage` (staff with `sessions.manage`) shows a heatmap: the items of a job
+  profile against the learners of a group, shaded by level, or the trainer skills against
+  the enrolled trainers, shaded by stars. Levels and points are already visible within the
+  organisation; star levels come from coaching records, so a device that can't open them
+  shows fewer stars.
+- A row is a **gap** when fewer than half the learners reached its first level. Gaps can
+  be selected in one click; **Plan a session** opens the session form for that group with
+  the selected items as its focus (`/sessions?plan=<group>&focus=<ids>`), so the loop from
+  "what's missing" to "a session on it" ends in the rating grid of M16.
+- Each row lists the courses aligned with the item.
+
 ### Considered
 
 - A grid made of selects: the native typeahead matches option labels, not digits, and 200

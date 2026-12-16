@@ -348,6 +348,21 @@ export const en = {
   'setup.apply': 'Update',
   'setup.applyUpdate': 'Update {name}',
   'setup.updatesHint': 'An update keeps points, ratings, badges and alignments.',
+  'coverage.title': 'Group coverage',
+  'coverage.intro':
+    'Who reached what in a group, item by item. Select the gaps to plan a session on them.',
+  'coverage.view': 'Show',
+  'coverage.trainers': 'Trainer skills (stars)',
+  'coverage.group': 'Group',
+  'coverage.empty': 'Nothing to show: choose a group with learners and a profile with items.',
+  'coverage.gaps_one': '{count} gap: fewer than {percent}% reached the first level.',
+  'coverage.gaps_other': '{count} gaps: fewer than {percent}% reached the first level.',
+  'coverage.selectGaps': 'Select the gaps',
+  'coverage.plan_one': 'Plan a session on {count} skill',
+  'coverage.plan_other': 'Plan a session on {count} skills',
+  'coverage.reached': 'Reached',
+  'coverage.courses': 'Aligned courses',
+  'coverage.cell': '{name}: level {level} of {levels}',
   'home.syncNote':
     'Paste an invite link to connect this device to the organisation. A code alone only works with profiles already on this device.',
 
@@ -1897,6 +1912,22 @@ export const fr: Record<MessageKey, string> = {
   'setup.apply': 'Mettre à jour',
   'setup.applyUpdate': 'Mettre à jour {name}',
   'setup.updatesHint': 'Une mise à jour conserve les points, évaluations, badges et alignements.',
+  'coverage.title': 'Couverture du groupe',
+  'coverage.intro':
+    'Qui a atteint quoi dans un groupe, élément par élément. Sélectionnez les lacunes pour planifier une séance dessus.',
+  'coverage.view': 'Afficher',
+  'coverage.trainers': 'Compétences formateurs (étoiles)',
+  'coverage.group': 'Groupe',
+  'coverage.empty':
+    'Rien à afficher : choisissez un groupe avec des apprenants et un profil avec des éléments.',
+  'coverage.gaps_one': '{count} lacune : moins de {percent} % ont atteint le premier niveau.',
+  'coverage.gaps_other': '{count} lacunes : moins de {percent} % ont atteint le premier niveau.',
+  'coverage.selectGaps': 'Sélectionner les lacunes',
+  'coverage.plan_one': 'Planifier une séance sur {count} compétence',
+  'coverage.plan_other': 'Planifier une séance sur {count} compétences',
+  'coverage.reached': 'Atteint',
+  'coverage.courses': 'Cours alignés',
+  'coverage.cell': '{name} : niveau {level} sur {levels}',
   'home.syncNote':
     'Collez un lien d’invitation pour connecter cet appareil à l’organisation. Un code seul ne fonctionne qu’avec les profils déjà présents sur cet appareil.',
 

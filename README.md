@@ -26,8 +26,9 @@ programme to grow trainers: teaching skills, micro-badges, stars, grades and coa
 and **M14** (learning time for HR, with certificates of completion) and **M15** (ECSF
 knowledge, know-how and soft skills rated in live sessions) are done, and **M16** (a
 session focus and a keyboard grid to rate the whole group) **M17** (a live mode for
-teachers during a session), **M18** (a "Needs you" inbox on the home page) and **M19** (a
-setup checklist for new organisations) are done too. See
+teachers during a session), **M18** (a "Needs you" inbox on the home page) , **M19** (a
+setup checklist for new organisations) and **M20** (a coverage heatmap per group) are done
+too. See
 [docs/roadmap.md](docs/roadmap.md).
 
 ## Getting started
@@ -142,6 +143,13 @@ keys. An item disappears once the work is done.
 Owners and admins of a new organisation get a **setup checklist**: import the skill
 frameworks, enable the trainer programme, fill in the training provider, create a group
 and invite people. It also offers updates of the frameworks the organisation imported.
+
+### Group coverage
+
+**Skills → Group coverage** shows, for a group, which learners reached each item of a job
+profile, as a heatmap (or the stars of each trainer). Rows that fewer than half reached
+are gaps: select them and **Plan a session** opens a session for the group with those
+items as its focus.
 
 ## Documentation
 
