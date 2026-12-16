@@ -39,6 +39,23 @@ existing features faster to use and easier to find, with as few new events as po
 - A side list jumps to a card and shows each learner's status. Pinned learners come first;
   pins are a teacher's working aid, kept on the device (`localStorage`), not events.
 
+### "Needs you" inbox (M18)
+
+- The home page lists what waits for the person, each item linking to where it's done:
+  - registers not complete for sessions they run, from the last 14 days;
+  - sessions that ended with a focus and no rating at all;
+  - their sessions starting later today;
+  - feedback requests they were invited to and haven't answered;
+  - micro-badges whose star a trainer has reached and that they may confirm;
+  - grades a trainer now qualifies for (programme managers);
+  - credential requests waiting for the issuer key (`credentials.issue`);
+  - learners whose current key hasn't reached any of their devices (`records.keep`).
+- It is a pure query over the projections (`ui/inbox/inbox.ts`): nothing is stored, and
+  an item disappears when the work is done, on every device.
+- No "dismiss": an item that can't be done (a key that needs a staff device online) says
+  what will make it go away instead.
+- Timekeeping certificates aren't listed: HR signs them on demand, there is no request.
+
 ### Considered
 
 - A grid made of selects: the native typeahead matches option labels, not digits, and 200
