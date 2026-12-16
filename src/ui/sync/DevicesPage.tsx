@@ -106,7 +106,11 @@ function Request({ request, onDone }: { request: PairingRequest; onDone: () => v
   const [code, setCode] = useState('');
   const known = useRuntimeState((r) => !!identityOf(r.state).keyOwner[request.publicKey]);
   useEffect(() => {
-    void pairingCode(request.publicKey, request.nonce).then(setCode);
+    let live = true;
+    void pairingCode(request.publicKey, request.nonce).then((c) => live && setCode(c));
+    return () => {
+      live = false;
+    };
   }, [request]);
   const approve = useAction(async () => {
     await runtime.dispatch(addDeviceKey(user.id, request.publicKey));
