@@ -34,5 +34,10 @@ test('a manager imports ECSF and NICE, and a skill locks a course until earned',
   await settings.getByLabel('Add requirement').selectOption({ label: 'Networking fundamentals' });
   await settings.getByRole('button', { name: 'Save' }).click();
   await page.getByRole('link', { name: '← Preview' }).click();
-  await expect(page.getByText('Requires: level 1 in “Networking fundamentals”')).toBeVisible();
+  await expect(page.getByText('To unlock it:')).toBeVisible();
+  const lock = page.getByRole('link', { name: 'level 1 in “Networking fundamentals”' });
+  await expect(lock).toBeVisible();
+  await expect(page.getByText('· level 0 of 1')).toBeVisible();
+  await lock.click();
+  await expect(page.getByRole('heading', { name: 'Networking fundamentals' })).toBeVisible();
 });
