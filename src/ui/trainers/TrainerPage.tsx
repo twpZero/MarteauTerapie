@@ -19,6 +19,7 @@ import { PlanSection } from './PlanSection';
 import { RankRing } from './RankRing';
 import { downloadRing, initialsOf, readPhoto, ringSvg } from './ring';
 import { SkillsSection } from './SkillsSection';
+import { TeachingSection } from './TeachingSection';
 import { useTrainerFace } from './TrainerCard';
 import { useLockedCoaching, useProgramme, useRights, useText } from './useTrainers';
 
@@ -56,6 +57,7 @@ export function TrainerPage() {
           evaluates={rights.evaluates}
         />
       )}
+      <TeachingSection userId={trainer.id} />
       <SkillsSection programme={programme} trainer={trainer} {...(profile ? { profile } : {})} />
       <AchievementsSection programme={programme} trainer={trainer} evaluates={rights.evaluates} />
       {!profile ? (

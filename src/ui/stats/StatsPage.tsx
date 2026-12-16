@@ -4,6 +4,7 @@ import {
   hasStats,
   learnersInScope,
   overview,
+  teachersOf,
   type LearnerStats,
 } from '@/modules/stats';
 import { catalogOf } from '@/modules/catalog';
@@ -30,6 +31,9 @@ export function StatsPage() {
   const courses = useRuntimeState((r) => catalogOf(r.state).courses);
   const title = (id: string) => courses[id]?.title ?? id;
   const locked = useLockedRecords(learners);
+  const teachers = useRuntimeState((r) =>
+    scope.all ? teachersOf(r.state, tenantId, now.toISOString()) : [],
+  );
   if (!hasStats(scope)) return <NotFound />;
   const atRisk = data.learners.filter((l) => l.risks.length > 0);
 
@@ -145,6 +149,43 @@ export function StatsPage() {
                     </td>
                     <td className="num">{num(locale, c.medianDays)}</td>
                     <td className="num">{pct(locale, c.averageScore)}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </>
+      )}
+
+      {teachers.length > 0 && (
+        <>
+          <h2>{t('teaching.teachers')}</h2>
+          <div className="scroll">
+            <table className="table">
+              <caption className="visually-hidden">{t('teaching.teachers')}</caption>
+              <thead>
+                <tr>
+                  <th scope="col">{t('teaching.teacher')}</th>
+                  <th scope="col">{t('teaching.sessions')}</th>
+                  <th scope="col">{t('teaching.hoursColumn')}</th>
+                  <th scope="col">{t('teaching.courses')}</th>
+                  <th scope="col">{t('teaching.labs')}</th>
+                  <th scope="col">{t('teaching.updates')}</th>
+                  <th scope="col">{t('teaching.reviews')}</th>
+                  <th scope="col">{t('stats.lastActive')}</th>
+                </tr>
+              </thead>
+              <tbody>
+                {teachers.map((x) => (
+                  <tr key={x.user}>
+                    <th scope="row">{name(x.user)}</th>
+                    <td className="num">{x.sessions}</td>
+                    <td className="num">{num(locale, x.hours, 1)}</td>
+                    <td className="num">{x.courses.length}</td>
+                    <td className="num">{x.labs.length}</td>
+                    <td className="num">{x.updates}</td>
+                    <td className="num">{x.reviews}</td>
+                    <td>{shortDate(locale, x.last)}</td>
                   </tr>
                 ))}
               </tbody>
