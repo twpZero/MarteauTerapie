@@ -1,7 +1,7 @@
 # Roadmap
 
 Milestones are vertical slices: each ships working, tested features on GitHub Pages.
-M0 to M23 are done.
+M0 to M24 are done.
 
 | #   | Milestone          | Content                                                                                                                                                                |
 | --- | ------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -29,6 +29,7 @@ M0 to M23 are done.
 | M21 | Target job         | A learner aims for a job profile: coverage and next items on the home page, skill tree focused on it, courses that help tagged                                         |
 | M22 | Next step          | One suggested next step on the home page (session, lesson to resume, nearest skill, streak), locks as links with progress and a course to take                         |
 | M23 | Since last visit   | What happened since the previous visit: aptitude points by skill, session ratings, badges and levels, reviews, private records                                         |
+| M24 | Portfolio          | Badges with verifiable credentials, job profile coverage, trainer rank if wanted; print, PDF, signed link anyone can check                                             |
 
 ## Carried over
 

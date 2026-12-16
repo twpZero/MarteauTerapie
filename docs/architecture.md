@@ -530,6 +530,9 @@ See [ADR 13](adr/0013-guided-experience.md).
   each missing requirement into a link with progress (`state.progress`).
 - M23: `ui/digest/digest.ts` (`digestOf`, `visitSince`, kept in local storage under
   `mt.visit.<org>.<user>`) and `DigestCard` on the home page.
+- M24: `ui/portfolio/portfolio.ts` (sign, verify, encode and decode a portfolio),
+  `PortfolioPage` (`#/portfolio`) and the public `SharedPortfolioPage`
+  (`#/portfolio/shared?d=…`), which checks the holder's signature and each credential.
 
 ## Path to a backend (no domain refactor)
 
