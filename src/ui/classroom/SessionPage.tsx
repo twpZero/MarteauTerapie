@@ -27,6 +27,7 @@ import { Register, useSealedCount } from './Register';
 import { EvaluationForm, RubricView } from './Rubrics';
 import { SessionForm } from './SessionForm';
 import { formatSlot } from './time';
+import { TrainerNames } from '../trainers/TrainerName';
 
 export function SessionPage() {
   const { sessionId = '' } = useParams();
@@ -45,7 +46,6 @@ export function SessionPage() {
 function Session({ session, runs }: { session: LiveSession; runs: boolean }) {
   const { t, locale } = useI18n();
   const { tenantId, userId, dispatch } = useOrg();
-  const name = useDisplayNames();
   const [editing, setEditing] = useState(false);
   const [reason, setReason] = useState('');
   const groups = useRuntimeState((r) => groupsState(r.state).groups);
@@ -80,7 +80,9 @@ function Session({ session, runs }: { session: LiveSession; runs: boolean }) {
         <dt>{t('sessions.groups')}</dt>
         <dd>{session.groups.map((g) => groups[g]?.name ?? g).join(', ')}</dd>
         <dt>{t('sessions.teachers')}</dt>
-        <dd>{session.teachers.map(name).join(', ')}</dd>
+        <dd>
+          <TrainerNames people={session.teachers} />
+        </dd>
         {focus.length > 0 && (
           <>
             <dt>{t('sessions.focus')}</dt>

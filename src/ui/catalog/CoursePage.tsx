@@ -15,6 +15,7 @@ import { useOrg } from '../session/RequireOrg';
 import { NotFound } from '../common/NotFound';
 import { RequirementList } from '../requirements/RequirementList';
 import { CourseRatingPanel, CourseScore } from '../feedback/CourseRating';
+import { TrainerName } from '../trainers/TrainerName';
 
 export function CoursePage() {
   const { t } = useI18n();
@@ -46,6 +47,9 @@ export function CoursePage() {
         <Link to="/catalog">← {t('catalog.title')}</Link>
       </p>
       <h1>{course.title}</h1>
+      <p className="byline">
+        {t('catalog.by')} <TrainerName userId={course.owner} />
+      </p>
       {course.summary && <p className="lead">{course.summary}</p>}
       <CourseScore courseId={course.id} />
       {summary.completed && <p className="tag">{t('course.completedOn')}</p>}
