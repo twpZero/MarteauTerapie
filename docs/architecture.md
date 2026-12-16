@@ -542,6 +542,9 @@ See [ADR 14](adr/0014-skill-level-scale.md).
   carried by framework bundles; competencies name theirs (`scale`). `stepOf` and
   `localizedStep` give a level's name, stage, e-CF level, training and sentence for the
   item's type. The `industry-5` scale is in `seed/levels.ts`.
+- M26 ([ADR 15](adr/0015-trainers-across-the-platform.md)): trainer invites
+  (`trainer` on invites, `invite` on members, `invitedAsTrainer`) and the
+  `trainers.enrol-invited` rule; `ui/trainers/TrainerName` on courses and sessions.
 
 ## Path to a backend (no domain refactor)
 

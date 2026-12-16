@@ -1,36 +1,37 @@
 # Roadmap
 
 Milestones are vertical slices: each ships working, tested features on GitHub Pages.
-M0 to M25 are done.
+M0 to M26 are done.
 
-| #   | Milestone          | Content                                                                                                                                                                |
-| --- | ------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| M0  | Foundation         | Docs, tooling, CI/CD to Pages, core (events, projections, rules, unlock graph, crypto, store), app shell                                                               |
-| M1  | Identity & tenancy | Local profiles and keys, roles, tenants and invites, internal/external affiliation, groups, access grants, IndexedDB persistence, live sync between tabs               |
-| M2  | Catalog            | Paths → courses → lessons → exercises (quiz, flag), editors and player, sharing, prerequisites and sequential lessons, derived pass/completion events                  |
-| M3  | Competencies       | Dimensions, ECSF + NICE seed and mapping, skill tree view, sort/filter by dimension, levels, content alignments, skill prerequisites                                   |
-| M4  | Recognition        | Badges, level tracks, milestones, rules editor, requirement builder, unlock map, award explanations                                                                    |
-| M5  | Feedback           | Requests, peer/learner/teacher reviews, course ratings, aptitude points, review badges                                                                                 |
-| M6  | Gamification       | XP, coins, streaks and freezes, streak bonuses, avatar and shop, opt-in leaderboard, XP and streak badge criteria                                                      |
-| M7  | Cyber range        | Connector port, practice range with a simulated terminal, HTTP connector, lab exercises, objectives, hints, time limits                                                |
-| M8  | Live sync          | Encrypted rooms per organisation (Yjs over WebRTC, IndexedDB), invite links, presence, device pairing, configurable signaling                                          |
-| M9  | Interop            | Open Badges 3.0 credentials (eddsa-rdfc-2022, did:key) with a public verify page, xAPI forwarding to an LRS from one admin device                                      |
-| M10 | Games              | HTML games (made with Claude, for example) as lesson blocks and scored exercises, sandboxed, stored in the lesson, instructions to paste into Claude                   |
-| M11 | Classroom          | Live sessions for groups (built-in video room, Jitsi, any link), attendance register, rubrics and evaluations, CSV sheets, records encrypted for staff and the learner |
-| M12 | Statistics         | Stats viewer role (organisation-wide or per group), dashboards: attendance, absences, enrolment, completion, scores, drop-off, learners at risk, group completion      |
-| M13 | Trainer programme  | Framework of 16 teaching skills, 80 micro-badges (one per star), stars from observed sessions, grades, rank rings, logbook, plan race, seasons, coaching keys          |
-| M14 | Learning time      | Active time measured in lessons and labs, standard lesson durations, hours followed per learner and period, certificates of completion, evidence export                |
-| M15 | ECSF aptitudes     | ECSF key knowledge and skills as competencies (knowledge, know-how, soft skills), French translations, ratings in live sessions into aptitude points, profile coverage |
-| M16 | Rating grid        | Session focus (skills it works on, plus its course's alignments), keyboard rating grid for the whole group, rate everyone on an item                                   |
-| M17 | Live session mode  | One card per learner during a session: attendance in one tap with late minutes from the clock, notes, rubric evaluation, focus ratings, pinned learners                |
-| M18 | Needs-you inbox    | Home page list of pending work: registers, ratings, today's sessions, feedback to give, micro-badges and grades to confirm, credentials, keys                          |
-| M19 | Setup checklist    | First steps for owners and admins (frameworks, trainer programme, training provider, groups, invites) with one-click actions, framework updates                        |
-| M20 | Group coverage     | Heatmap of a profile's items against a group's learners (or trainer skills against trainers), gaps, aligned courses, a session planned on the gaps                     |
-| M21 | Target job         | A learner aims for a job profile: coverage and next items on the home page, skill tree focused on it, courses that help tagged                                         |
-| M22 | Next step          | One suggested next step on the home page (session, lesson to resume, nearest skill, streak), locks as links with progress and a course to take                         |
-| M23 | Since last visit   | What happened since the previous visit: aptitude points by skill, session ratings, badges and levels, reviews, private records                                         |
-| M24 | Portfolio          | Badges with verifiable credentials, job profile coverage, trainer rank if wanted; print, PDF, signed link anyone can check                                             |
-| M25 | Skill levels       | Five levels for skills on Dreyfus stages and e-CF e-1 to e-5, usual industry training, a sentence per item type, in en and fr                                          |
+| #   | Milestone           | Content                                                                                                                                                                |
+| --- | ------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| M0  | Foundation          | Docs, tooling, CI/CD to Pages, core (events, projections, rules, unlock graph, crypto, store), app shell                                                               |
+| M1  | Identity & tenancy  | Local profiles and keys, roles, tenants and invites, internal/external affiliation, groups, access grants, IndexedDB persistence, live sync between tabs               |
+| M2  | Catalog             | Paths → courses → lessons → exercises (quiz, flag), editors and player, sharing, prerequisites and sequential lessons, derived pass/completion events                  |
+| M3  | Competencies        | Dimensions, ECSF + NICE seed and mapping, skill tree view, sort/filter by dimension, levels, content alignments, skill prerequisites                                   |
+| M4  | Recognition         | Badges, level tracks, milestones, rules editor, requirement builder, unlock map, award explanations                                                                    |
+| M5  | Feedback            | Requests, peer/learner/teacher reviews, course ratings, aptitude points, review badges                                                                                 |
+| M6  | Gamification        | XP, coins, streaks and freezes, streak bonuses, avatar and shop, opt-in leaderboard, XP and streak badge criteria                                                      |
+| M7  | Cyber range         | Connector port, practice range with a simulated terminal, HTTP connector, lab exercises, objectives, hints, time limits                                                |
+| M8  | Live sync           | Encrypted rooms per organisation (Yjs over WebRTC, IndexedDB), invite links, presence, device pairing, configurable signaling                                          |
+| M9  | Interop             | Open Badges 3.0 credentials (eddsa-rdfc-2022, did:key) with a public verify page, xAPI forwarding to an LRS from one admin device                                      |
+| M10 | Games               | HTML games (made with Claude, for example) as lesson blocks and scored exercises, sandboxed, stored in the lesson, instructions to paste into Claude                   |
+| M11 | Classroom           | Live sessions for groups (built-in video room, Jitsi, any link), attendance register, rubrics and evaluations, CSV sheets, records encrypted for staff and the learner |
+| M12 | Statistics          | Stats viewer role (organisation-wide or per group), dashboards: attendance, absences, enrolment, completion, scores, drop-off, learners at risk, group completion      |
+| M13 | Trainer programme   | Framework of 16 teaching skills, 80 micro-badges (one per star), stars from observed sessions, grades, rank rings, logbook, plan race, seasons, coaching keys          |
+| M14 | Learning time       | Active time measured in lessons and labs, standard lesson durations, hours followed per learner and period, certificates of completion, evidence export                |
+| M15 | ECSF aptitudes      | ECSF key knowledge and skills as competencies (knowledge, know-how, soft skills), French translations, ratings in live sessions into aptitude points, profile coverage |
+| M16 | Rating grid         | Session focus (skills it works on, plus its course's alignments), keyboard rating grid for the whole group, rate everyone on an item                                   |
+| M17 | Live session mode   | One card per learner during a session: attendance in one tap with late minutes from the clock, notes, rubric evaluation, focus ratings, pinned learners                |
+| M18 | Needs-you inbox     | Home page list of pending work: registers, ratings, today's sessions, feedback to give, micro-badges and grades to confirm, credentials, keys                          |
+| M19 | Setup checklist     | First steps for owners and admins (frameworks, trainer programme, training provider, groups, invites) with one-click actions, framework updates                        |
+| M20 | Group coverage      | Heatmap of a profile's items against a group's learners (or trainer skills against trainers), gaps, aligned courses, a session planned on the gaps                     |
+| M21 | Target job          | A learner aims for a job profile: coverage and next items on the home page, skill tree focused on it, courses that help tagged                                         |
+| M22 | Next step           | One suggested next step on the home page (session, lesson to resume, nearest skill, streak), locks as links with progress and a course to take                         |
+| M23 | Since last visit    | What happened since the previous visit: aptitude points by skill, session ratings, badges and levels, reviews, private records                                         |
+| M24 | Portfolio           | Badges with verifiable credentials, job profile coverage, trainer rank if wanted; print, PDF, signed link anyone can check                                             |
+| M25 | Skill levels        | Five levels for skills on Dreyfus stages and e-CF e-1 to e-5, usual industry training, a sentence per item type, in en and fr                                          |
+| M26 | Trainers on content | Trainer invites (internal or external, enrolled on joining); author and teachers on courses and sessions, with their rank ring if shown                                |
 
 ## Carried over
 

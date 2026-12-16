@@ -29,8 +29,8 @@ session focus and a keyboard grid to rate the whole group) **M17** (a live mode 
 teachers during a session), **M18** (a "Needs you" inbox on the home page) , **M19** (a
 setup checklist for new organisations) , **M20** (a coverage heatmap per group) , **M21** (a
 target job for learners), **M22** (a next step and actionable locks), **M23** (what's new
-since the last visit) **M24** (a shareable portfolio) and **M25** (five skill levels aligned with the
-industry) are done too. See
+since the last visit) **M24** (a shareable portfolio) **M25** (five skill levels aligned with the
+industry) and **M26** (trainer invites and trainers on their content) are done too. See
 [docs/roadmap.md](docs/roadmap.md).
 
 ## Getting started
