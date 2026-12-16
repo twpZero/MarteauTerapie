@@ -33,8 +33,9 @@ since the last visit) **M24** (a shareable portfolio) **M25** (five skill levels
 industry), **M26** (trainer invites and trainers on their content), **M27** (a simpler
 trainer page), **M28** (XP and coins for teaching), **M29** (teaching statistics), **M30** (a
 shareable teacher brief), **M31** (named credentials, also for trainers), **M32** (a grid of
-who can access what), **M33** (training paths), **M34** (PDFs in lessons) and **M35**
-(account recovery) are done too. See [docs/roadmap.md](docs/roadmap.md).
+who can access what), **M33** (training paths), **M34** (PDFs in lessons), **M35**
+(account recovery) and **M36** (attendees without an account) are done too. See
+[docs/roadmap.md](docs/roadmap.md).
 
 ## Getting started
 
