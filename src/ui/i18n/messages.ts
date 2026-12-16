@@ -4,6 +4,14 @@ export const en = {
   'app.skip': 'Skip to content',
   'nav.main': 'Main',
   'nav.home': 'Home',
+  'crash.title': 'Something went wrong',
+  'crash.intro':
+    "This page couldn't be shown. Your data is safe on this device: reload to try again.",
+  'crash.updated': 'A new version is available',
+  'crash.updatedIntro':
+    'The app was updated while this tab was open. Reload to use the new version.',
+  'crash.reload': 'Reload',
+  'crash.details': 'Details for a bug report',
   'nav.organisation': 'Organisation',
   'nav.groups': 'Groups',
   'nav.activity': 'Activity log',
@@ -1660,6 +1668,14 @@ export const fr: Record<MessageKey, string> = {
   'app.skip': 'Aller au contenu',
   'nav.main': 'Principal',
   'nav.home': 'Accueil',
+  'crash.title': 'Un problème est survenu',
+  'crash.intro':
+    'Cette page n’a pas pu s’afficher. Vos données sont en sécurité sur cet appareil : rechargez pour réessayer.',
+  'crash.updated': 'Une nouvelle version est disponible',
+  'crash.updatedIntro':
+    'L’application a été mise à jour pendant que cet onglet était ouvert. Rechargez pour utiliser la nouvelle version.',
+  'crash.reload': 'Recharger',
+  'crash.details': 'Détails pour signaler le problème',
   'nav.organisation': 'Organisation',
   'nav.groups': 'Groupes',
   'nav.activity': 'Journal d’activité',

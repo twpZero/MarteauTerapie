@@ -1,6 +1,7 @@
 import { lazy, Suspense, useState, type ReactNode } from 'react';
 import { createHashRouter, RouterProvider } from 'react-router-dom';
 import type { Runtime } from '@/core';
+import { CrashBoundary, RouteError } from '@/ui/common/CrashScreen';
 import { NotFound } from '@/ui/common/NotFound';
 import { GroupsPage } from '@/ui/groups/GroupsPage';
 import { I18nProvider } from '@/ui/i18n/I18nProvider';
@@ -155,6 +156,7 @@ const routes = [
   {
     path: '/',
     element: <Shell />,
+    errorElement: <RouteError />,
     children: [
       { index: true, element: <Home /> },
       { path: 'organisation', element: <OrganisationPage /> },
@@ -217,18 +219,20 @@ interface AppProps {
 export function App({ runtime, device, locale }: AppProps) {
   const [router] = useState(() => createHashRouter(routes));
   return (
-    <I18nProvider {...(locale ? { initial: locale } : {})}>
-      <RuntimeProvider runtime={runtime}>
-        <SessionProvider device={device}>
-          <XapiForwarding />
-          <KeyKeeper />
-          <SyncProvider service={device.sync}>
-            <RangesProvider services={device.ranges}>
-              <RouterProvider router={router} />
-            </RangesProvider>
-          </SyncProvider>
-        </SessionProvider>
-      </RuntimeProvider>
-    </I18nProvider>
+    <CrashBoundary>
+      <I18nProvider {...(locale ? { initial: locale } : {})}>
+        <RuntimeProvider runtime={runtime}>
+          <SessionProvider device={device}>
+            <XapiForwarding />
+            <KeyKeeper />
+            <SyncProvider service={device.sync}>
+              <RangesProvider services={device.ranges}>
+                <RouterProvider router={router} />
+              </RangesProvider>
+            </SyncProvider>
+          </SessionProvider>
+        </RuntimeProvider>
+      </I18nProvider>
+    </CrashBoundary>
   );
 }
