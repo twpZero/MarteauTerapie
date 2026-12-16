@@ -162,3 +162,18 @@ export function teachersOf(state: StateView, tenant: string, now: string) {
     .filter(active)
     .sort((a, b) => b.hours - a.hours || b.updates - a.updates || a.user.localeCompare(b.user));
 }
+
+/** Rough orders of face-to-face teaching, for a brief that says "100+ hours". */
+export const HOUR_TIERS = [20, 100, 1000, 10000] as const;
+
+/** The highest tier reached, or 0 below the first one. */
+export const hourTier = (hours: number): number =>
+  HOUR_TIERS.filter((tier) => hours >= tier).at(-1) ?? 0;
+
+/** The next tier and how far along the way to it, or undefined past the last one. */
+export function nextTier(hours: number): { tier: number; share: number } | undefined {
+  const tier = HOUR_TIERS.find((x) => hours < x);
+  if (!tier) return undefined;
+  const from = hourTier(hours);
+  return { tier, share: (hours - from) / (tier - from) };
+}

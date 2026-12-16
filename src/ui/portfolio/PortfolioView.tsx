@@ -53,6 +53,8 @@ export function PortfolioView({ portfolio, holder }: { portfolio: Portfolio; hol
         </section>
       )}
 
+      {portfolio.teaching && <TeachingPart teaching={portfolio.teaching} date={date} />}
+
       {portfolio.profiles.length > 0 && (
         <section className="stack-tight" aria-labelledby="portfolio-profiles">
           <h3 id="portfolio-profiles">{t('portfolio.profiles')}</h3>
@@ -114,10 +116,55 @@ export function PortfolioView({ portfolio, holder }: { portfolio: Portfolio; hol
         </section>
       )}
 
-      {portfolio.badges.length + portfolio.profiles.length === 0 && !portfolio.trainer && (
-        <p className="muted">{t('portfolio.nothing')}</p>
-      )}
+      {portfolio.badges.length + portfolio.profiles.length === 0 &&
+        !portfolio.trainer &&
+        !portfolio.teaching && <p className="muted">{t('portfolio.nothing')}</p>}
       <p className="hint">{t('portfolio.trust')}</p>
     </article>
+  );
+}
+
+/** A teacher's brief: an order of hours, what they made, the micro-badges they earned. */
+function TeachingPart({
+  teaching,
+  date,
+}: {
+  teaching: NonNullable<Portfolio['teaching']>;
+  date: (iso: string) => string;
+}) {
+  const { t, tn, locale } = useI18n();
+  const counts = [
+    teaching.sessions !== undefined ? tn('brief.sessions', teaching.sessions) : '',
+    teaching.courses !== undefined ? tn('brief.courses', teaching.courses) : '',
+    teaching.labs !== undefined ? tn('brief.labs', teaching.labs) : '',
+  ].filter(Boolean);
+  return (
+    <section className="stack-tight" aria-labelledby="portfolio-teaching">
+      <h3 id="portfolio-teaching">{t('brief.teaching')}</h3>
+      <p className="brief-tier">
+        <strong>
+          {teaching.tier
+            ? t('brief.tier', { hours: teaching.tier.toLocaleString(locale) })
+            : t('brief.belowTier')}
+        </strong>
+      </p>
+      {counts.length > 0 && <p className="muted">{counts.join(' · ')}</p>}
+      {teaching.badges.length > 0 && (
+        <>
+          <h4>{t('brief.microBadges', { count: teaching.badges.length })}</h4>
+          <ul className="plain stack-tight">
+            {teaching.badges.map((b) => (
+              <li key={b.id}>
+                <span aria-hidden="true">✔ </span>
+                <strong>
+                  {b.id} · {b.title}
+                </strong>{' '}
+                <span className="muted">{date(b.at)}</span>
+              </li>
+            ))}
+          </ul>
+        </>
+      )}
+    </section>
   );
 }

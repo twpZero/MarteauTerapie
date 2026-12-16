@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import { profileProgress, profilesOf, targetOf, tenantOf } from '@/modules/competency';
 import { requestsOf } from '@/modules/credentials';
 import { badgesHeld, tenantRecognition } from '@/modules/recognition';
+import { can } from '@/modules/tenancy';
 import {
   activeTrainer,
   badgeTally,
@@ -12,17 +13,15 @@ import {
   rankOf,
   trainersOf,
 } from '@/modules/trainers';
-import { ErrorText } from '../common/ErrorText';
-import { useAction } from '../common/useAction';
 import { useLocalized } from '../competency/common';
-import { downloadJson } from '../credentials/proofs';
 import { useI18n } from '../i18n/I18nProvider';
 import { useRuntimeState } from '../runtime/RuntimeProvider';
 import { useOrg } from '../session/RequireOrg';
 import { useSession } from '../session/SessionProvider';
 import { useText } from '../trainers/useTrainers';
-import { encodePortfolio, portfolioPath, signPortfolio, type Portfolio } from './portfolio';
+import { type Portfolio } from './portfolio';
 import { PortfolioView } from './PortfolioView';
+import { ShareActions } from './ShareActions';
 
 /** Job profiles shown at most, the target job first. */
 const PROFILES = 5;
@@ -104,13 +103,11 @@ function usePortfolioParts() {
 /** The learner chooses what to show, then prints it or shares a signed link. */
 export function PortfolioPage() {
   const { t, tn } = useI18n();
-  const { userId } = useOrg();
-  const { device } = useSession();
   const parts = usePortfolioParts();
+  const { tenantId, userId } = useOrg();
+  const teaches = useRuntimeState((r) => can(r.state, tenantId, userId, 'sessions.manage'));
   const [now] = useState(() => new Date().toISOString());
   const [show, setShow] = useState({ badges: true, profiles: true, trainer: parts.showRank });
-  const [link, setLink] = useState<{ url: string; copied: boolean }>();
-  const key = device.keys.get(userId);
 
   const portfolio: Portfolio = {
     v: 1,
@@ -121,26 +118,7 @@ export function PortfolioPage() {
     profiles: show.profiles ? parts.profiles : [],
     ...(show.trainer && parts.trainer ? { trainer: parts.trainer } : {}),
   };
-  const sign = async () => {
-    if (!key) throw new Error(t('portfolio.noKey'));
-    return signPortfolio({ ...portfolio, at: new Date().toISOString() }, key);
-  };
-  const share = useAction(async () => {
-    const data = await encodePortfolio(await sign());
-    const url = `${location.origin}${location.pathname}#${portfolioPath(data)}`;
-    const copied = await navigator.clipboard?.writeText(url).then(
-      () => true,
-      () => false,
-    );
-    setLink({ url, copied: !!copied });
-  });
-  const download = useAction(async () => {
-    downloadJson(`portfolio-${parts.name.replace(/\W+/g, '-').toLowerCase()}.json`, await sign());
-  });
-  const toggle = (part: keyof typeof show) => {
-    setShow((s) => ({ ...s, [part]: !s[part] }));
-    setLink(undefined);
-  };
+  const toggle = (part: keyof typeof show) => setShow((s) => ({ ...s, [part]: !s[part] }));
   const credentials = parts.badges.filter((b) => b.credential).length;
 
   return (
@@ -173,44 +151,13 @@ export function PortfolioPage() {
               {t('portfolio.getCredentials')} <Link to="/badges">{t('rec.title')}</Link>
             </p>
           )}
-        </fieldset>
-        <p className="inline">
-          <button type="button" onClick={() => window.print()}>
-            {t('portfolio.print')}
-          </button>
-          <button
-            type="button"
-            className="secondary"
-            disabled={!key || share.pending}
-            onClick={() => void share.run()}
-          >
-            {t('portfolio.share')}
-          </button>
-          <button
-            type="button"
-            className="secondary"
-            disabled={!key || download.pending}
-            onClick={() => void download.run()}
-          >
-            {t('portfolio.download')}
-          </button>
-        </p>
-        {!key && <p className="hint">{t('portfolio.noKey')}</p>}
-        <ErrorText error={share.error ?? download.error} />
-        {link && (
-          <div className="card stack-tight">
-            <label>
-              {t('portfolio.link')}
-              <input type="text" readOnly value={link.url} onFocus={(e) => e.target.select()} />
-            </label>
-            <p role="status">
-              {link.copied ? t('portfolio.copied') : t('portfolio.copyIt')}{' '}
-              <a href={link.url} target="_blank" rel="noreferrer">
-                {t('portfolio.open')}
-              </a>
+          {(teaches || parts.trainer) && (
+            <p className="hint">
+              <Link to="/trainers/brief">{t('brief.link')}</Link>
             </p>
-          </div>
-        )}
+          )}
+        </fieldset>
+        <ShareActions portfolio={portfolio} file={`portfolio-${parts.name}`} />
         <h2>{t('portfolio.preview')}</h2>
       </div>
       <PortfolioView portfolio={portfolio} />

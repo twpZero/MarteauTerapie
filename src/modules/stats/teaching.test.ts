@@ -4,7 +4,15 @@ import { catalogDrafts as c, catalogModule } from '../catalog';
 import { classroomDrafts as cl, classroomModule } from '../classroom';
 import { groupDrafts, groupsModule } from '../groups';
 import { acme } from '../testing/org';
-import { monthsUpTo, statsModule, teachersOf, teachingOf, teachingProjection } from '.';
+import {
+  hourTier,
+  monthsUpTo,
+  nextTier,
+  statsModule,
+  teachersOf,
+  teachingOf,
+  teachingProjection,
+} from '.';
 
 const at = (time: string, type: string, id: string, payload: unknown = {}): DomainEvent =>
   ({
@@ -94,5 +102,16 @@ describe('stats: teaching', () => {
       ['tom', 5],
       ['tina', 2],
     ]);
+  });
+});
+
+describe('stats: hour tiers', () => {
+  it('rounds hours down to 20, 100, 1000 or 10000, and says how far the next one is', () => {
+    expect([0, 19.5, 20, 99, 100, 999, 1000, 12000].map(hourTier)).toEqual([
+      0, 0, 20, 20, 100, 100, 1000, 10000,
+    ]);
+    expect(nextTier(60)).toEqual({ tier: 100, share: 0.5 });
+    expect(nextTier(10)).toEqual({ tier: 20, share: 0.5 });
+    expect(nextTier(10000)).toBeUndefined();
   });
 });
