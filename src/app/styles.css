@@ -1591,3 +1591,11 @@ fieldset.segmented {
     padding: 0;
   }
 }
+/* Shown instead of a blank page when something breaks */
+.crash {
+  margin: 3rem auto;
+  padding: 0 1rem;
+}
+.crash pre {
+  white-space: pre-wrap;
+}
