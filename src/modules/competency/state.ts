@@ -388,13 +388,21 @@ export const competencyProjection = defineProjection<CompetencyState>({
       case 'competency.points.adjusted': {
         const delta = typeof p.delta === 'number' ? Math.trunc(p.delta) : 0;
         const note = typeof p.reason === 'string' ? p.reason : undefined;
+        // Points from a live session keep the session and the rating behind them.
+        const session =
+          typeof p.session === 'string'
+            ? {
+                object: { kind: 'session', id: p.session },
+                ...(typeof p.rating === 'number' ? { rating: p.rating } : {}),
+              }
+            : {};
         return inTenant(s, tenant, (t) =>
           updateStanding(t, String(p.user), id, (st) => ({
             ...st,
             points: Math.max(0, st.points + delta),
             evidence: [
               ...st.evidence,
-              evidenceOf(e, 'points', { points: delta, ...(note ? { note } : {}) }),
+              evidenceOf(e, 'points', { points: delta, ...(note ? { note } : {}), ...session }),
             ],
           })),
         );

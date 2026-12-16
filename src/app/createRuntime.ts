@@ -1,5 +1,6 @@
 import { InMemoryEventStore, Runtime, type EventStore, type SigningIdentity } from '@/core';
 import { accessModule } from '@/modules/access';
+import { assessmentModule } from '@/modules/assessment';
 import { createCatalogModule, defaultExerciseKinds } from '@/modules/catalog';
 import { classroomModule } from '@/modules/classroom';
 import { competencyModule } from '@/modules/competency';
@@ -32,6 +33,7 @@ export const modules = [
   credentialsModule,
   keyringModule,
   classroomModule,
+  assessmentModule,
   statsModule,
   trainersModule,
   timekeepingModule,

@@ -93,8 +93,10 @@ export interface Evidence {
   level?: number;
   points?: number;
   note?: string;
-  /** Content that produced it */
+  /** Content or live session that produced it */
   object?: ObjectRef;
+  /** Rating given in a live session (1 to 4, 0 when withdrawn) */
+  rating?: number;
 }
 
 export interface Standing {
