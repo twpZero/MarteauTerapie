@@ -2,7 +2,7 @@ import { cleanup, screen, waitFor, within } from '@testing-library/react';
 import { groupsOf } from '@/modules/groups';
 import { identityOf } from '@/modules/identity';
 import { tenancyOf } from '@/modules/tenancy';
-import { acmeWith, createGroup, startApp } from './testing/journey';
+import { acmeWith, createGroup, scheduleSession, startApp } from './testing/journey';
 
 const hashOf = (link: string) => link.slice(link.indexOf('#'));
 
@@ -33,6 +33,16 @@ describe('attendees without an account', () => {
 
     // Staff work with the attendee like any learner.
     await createGroup(user, 'Blue team', ['Paul']);
+    await scheduleSession(user, 'Network scanning', 'Blue team');
+    await user.click(screen.getByRole('button', { name: 'Mark the rest present' }));
+    expect(screen.getByLabelText('Attendance of Paul')).toHaveValue('present');
+    await user.click(screen.getByRole('button', { name: 'Save register' }));
+    expect(await screen.findByText('Register saved')).toBeInTheDocument();
+    const marked = runtime.log().filter((x) => x.event.type === 'classroom.attendance.marked');
+    expect(marked.map((x) => [x.status, x.event.payload])).toContainEqual([
+      'applied',
+      expect.objectContaining({ learner: paul.userId }),
+    ]);
 
     await user.click(screen.getByRole('link', { name: 'Organisation' }));
     const again = await screen.findByRole('region', { name: 'Attendees without an account' });
