@@ -1,7 +1,7 @@
 # Roadmap
 
 Milestones are vertical slices: each ships working, tested features on GitHub Pages.
-M0 to M37 are done.
+M0 to M38 are done.
 
 | #   | Milestone           | Content                                                                                                                                                                    |
 | --- | ------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -43,6 +43,7 @@ M0 to M37 are done.
 | M35 | Account recovery    | A recovery kit under a passphrase that can only add a device; a recovery link approved by an administrator; every recovery logged for the person and the admins            |
 | M36 | Guest attendees     | Staff add attendees without an account to groups, registers and evaluations; a claim link lets the attendee take it over, records included                                 |
 | M37 | ECSF skill tree     | The 149 ECSF items in a tree from 13 roots, with what each builds on: a recommended order that never locks; shown on each skill, editable                                  |
+| M38 | Skill dependencies  | Every built-in dependency reviewed: the starter skills keep their five locks and gain what they build on; a new bundle version offered as an update                        |
 
 ## Carried over
 

@@ -37,6 +37,8 @@ interface Skill {
   nice?: string[];
   parent?: string;
   requires?: RequirementExpr;
+  /** Recommended first, never locking (M38) */
+  buildsOn?: string[];
 }
 
 const SKILLS: Skill[] = [
@@ -63,6 +65,7 @@ const SKILLS: Skill[] = [
     domain: 'systems',
     category: 'foundations',
     nice: ['Systems Administration'],
+    buildsOn: ['networking'],
   },
   {
     id: 'cryptography',
@@ -92,6 +95,7 @@ const SKILLS: Skill[] = [
     ecsf: ['Penetration Tester'],
     nice: ['Vulnerability Analysis', 'Software Security Assessment'],
     parent: 'recon',
+    buildsOn: ['secure-coding'],
   },
   {
     id: 'exploitation',
@@ -103,6 +107,7 @@ const SKILLS: Skill[] = [
     nice: ['Vulnerability Analysis'],
     parent: 'recon',
     requires: { all: [at('recon'), at('linux')] },
+    buildsOn: ['windows'],
   },
   {
     id: 'osint',
@@ -121,6 +126,7 @@ const SKILLS: Skill[] = [
     category: 'intelligence',
     ecsf: ['Cyber Threat Intelligence Specialist'],
     nice: ['Threat Analysis'],
+    buildsOn: ['osint', 'log-analysis'],
   },
   {
     id: 'log-analysis',
@@ -130,6 +136,7 @@ const SKILLS: Skill[] = [
     category: 'defensive',
     ecsf: ['Cyber Incident Responder'],
     nice: ['Defensive Cybersecurity'],
+    buildsOn: ['networking', 'linux'],
   },
   {
     id: 'incident-handling',
@@ -141,6 +148,7 @@ const SKILLS: Skill[] = [
     nice: ['Incident Response'],
     parent: 'log-analysis',
     requires: at('log-analysis'),
+    buildsOn: ['windows'],
   },
   {
     id: 'forensics',
@@ -151,6 +159,7 @@ const SKILLS: Skill[] = [
     ecsf: ['Digital Forensics Investigator'],
     nice: ['Digital Forensics', 'Digital Evidence Analysis'],
     parent: 'incident-handling',
+    buildsOn: ['linux', 'windows'],
   },
   {
     id: 'cloud-security',
@@ -160,6 +169,7 @@ const SKILLS: Skill[] = [
     category: 'defensive',
     ecsf: ['Cybersecurity Implementer', 'Cybersecurity Architect'],
     nice: ['Systems Security Analysis'],
+    buildsOn: ['networking', 'linux'],
   },
   {
     id: 'secure-coding',
@@ -169,6 +179,7 @@ const SKILLS: Skill[] = [
     category: 'defensive',
     ecsf: ['Cybersecurity Implementer'],
     nice: ['Secure Software Development'],
+    buildsOn: ['cryptography'],
   },
   {
     id: 'threat-modelling',
@@ -189,6 +200,7 @@ const SKILLS: Skill[] = [
     nice: ['Cybersecurity Architecture', 'Enterprise Architecture'],
     parent: 'threat-modelling',
     requires: at('threat-modelling'),
+    buildsOn: ['cloud-security', 'cryptography'],
   },
   {
     id: 'risk-management',
@@ -208,6 +220,7 @@ const SKILLS: Skill[] = [
     ecsf: ['Cybersecurity Auditor'],
     nice: ['Security Control Assessment', 'Technology Program Auditing'],
     parent: 'risk-management',
+    buildsOn: ['compliance'],
   },
   {
     id: 'compliance',
@@ -228,6 +241,7 @@ const SKILLS: Skill[] = [
     nice: ['Executive Cybersecurity Leadership'],
     parent: 'risk-management',
     requires: at('risk-management', 2),
+    buildsOn: ['compliance'],
   },
   {
     id: 'teaching',
@@ -246,6 +260,7 @@ const SKILLS: Skill[] = [
     category: 'education',
     ecsf: ['Cybersecurity Researcher'],
     nice: ['Technology Research and Development'],
+    buildsOn: ['exploitation', 'secure-coding'],
   },
 ];
 
@@ -263,12 +278,13 @@ const competencies: CompetencyInput[] = SKILLS.map((s) => ({
   ],
   ...(s.parent ? { parent: s.parent } : {}),
   ...(s.requires ? { requires: s.requires } : {}),
+  buildsOn: s.buildsOn ?? null,
 }));
 
 export const starterSkills: FrameworkBundle = {
   id: 'starter',
   name: 'MarteauTerapie starter skills',
-  version: '2026.2',
+  version: '2026.3',
   note: 'A starting skill tree written for MarteauTerapie, tagged with ECSF profiles and NICE work roles. Not an official ENISA or NIST statement: adapt it freely.',
   requires: ['ecsf', 'nice'],
   dimensions: [
