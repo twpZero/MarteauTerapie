@@ -7,6 +7,7 @@ import {
 } from '@/core';
 import { canAccess } from '../access';
 import type {
+  Attachment,
   Block,
   CatalogState,
   Course,
@@ -83,6 +84,13 @@ export function pathDone(path: LearningPath, progress: Progress): boolean {
 
 // ---- payloads ---------------------------------------------------------------
 
+export interface AttachmentPayload {
+  lesson: string;
+  name: string;
+  size: number;
+  data: string;
+}
+
 export interface CourseInfo {
   title: string;
   summary: string;
@@ -146,6 +154,7 @@ export function createCatalogProjection(kinds: Record<string, ExerciseKind>) {
       lessons: {},
       exercises: {},
       paths: {},
+      attachments: {},
       progress: {},
       grades: {},
     }),
@@ -222,6 +231,20 @@ export function createCatalogProjection(kinds: Record<string, ExerciseKind>) {
               p.requires,
             ),
           );
+        }
+        case 'catalog.attachment.added': {
+          const p = e.payload as AttachmentPayload;
+          const attachment: Attachment = {
+            id,
+            tenant,
+            lesson: p.lesson,
+            name: p.name.trim(),
+            size: p.size,
+            data: p.data,
+            by: e.actor,
+            at: e.time,
+          };
+          return { ...s, attachments: { ...s.attachments, [id]: attachment } };
         }
         case 'catalog.lesson.removed': {
           const lesson = s.lessons[id];
@@ -355,6 +378,10 @@ export function lessonOf(state: StateView, tenant: string, id: string): Lesson |
 export function exerciseOf(state: StateView, tenant: string, id: string): Exercise | undefined {
   const x = catalogOf(state).exercises[id];
   return x && x.tenant === tenant ? x : undefined;
+}
+export function attachmentOf(state: StateView, tenant: string, id: string): Attachment | undefined {
+  const a = catalogOf(state).attachments?.[id];
+  return a && a.tenant === tenant ? a : undefined;
 }
 export function pathOf(state: StateView, tenant: string, id: string): LearningPath | undefined {
   const p = catalogOf(state).paths[id];

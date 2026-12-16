@@ -15,12 +15,15 @@ import {
   pathOf,
   pathsCompletedBy,
   progressOf,
+  attachmentOf,
+  type AttachmentPayload,
   type CourseSettings,
   type ExerciseContent,
   type LessonContent,
 } from './state';
 import { gameErrors, jsonBytes, MAX_CONTENT_BYTES } from './games';
 import {
+  MAX_PDF_BYTES,
   MAX_SECTIONS,
   MAX_STEPS,
   PATH_ORDERS,
@@ -98,6 +101,25 @@ function pathErrors(p: unknown): string[] {
   return errors;
 }
 
+/** Bytes of a base64 string, or -1 when it isn't base64. */
+export function base64Bytes(data: string): number {
+  if (data.length % 4 !== 0 || !/^[A-Za-z0-9+/]*={0,2}$/.test(data)) return -1;
+  return (data.length / 4) * 3 - (data.endsWith('==') ? 2 : data.endsWith('=') ? 1 : 0);
+}
+
+function attachmentErrors(p: unknown): string[] {
+  const v = p as Partial<AttachmentPayload>;
+  const errors = [...text(v.lesson, 'lesson', 200), ...text(v.name, 'name', 200)];
+  if (typeof v.data !== 'string') return [...errors, 'data is required'];
+  const bytes = base64Bytes(v.data);
+  if (bytes < 0) return [...errors, 'data must be base64'];
+  if (bytes > MAX_PDF_BYTES) errors.push(`a document is at most ${MAX_PDF_BYTES / 1_000_000} MB`);
+  // "%PDF-" in base64
+  if (!v.data.startsWith('JVBERi0')) errors.push('only PDF documents can be added');
+  if (v.size !== bytes) errors.push('size must match the data');
+  return errors;
+}
+
 function blocksErrors(blocks: unknown): string[] {
   if (!Array.isArray(blocks)) return ['blocks must be a list'];
   if (blocks.length > 100) return ['a lesson has at most 100 blocks'];
@@ -111,6 +133,12 @@ function blocksErrors(blocks: unknown): string[] {
       return typeof b.url === 'string' && /^https:\/\/\S{1,500}$/.test(b.url)
         ? []
         : [`block ${i + 1} video must be an https URL`];
+    }
+    if (b.type === 'pdf') {
+      return [
+        ...text(b.title, `block ${i + 1} document title`, 120),
+        ...(typeof b.attachment === 'string' ? [] : [`block ${i + 1} needs a document`]),
+      ];
     }
     if (b.type === 'game') {
       return [
@@ -151,8 +179,16 @@ const stepsExist = (e: DomainEvent, state: StateView) =>
 const unused = (e: DomainEvent, state: StateView) => {
   const s = catalogOf(state);
   const id = e.object.id;
-  return !s.courses[id] && !s.lessons[id] && !s.exercises[id] && !s.paths[id];
+  return (
+    !s.courses[id] && !s.lessons[id] && !s.exercises[id] && !s.paths[id] && !s.attachments?.[id]
+  );
 };
+/** PDF blocks point at documents added to this very lesson. */
+const documentsOfLesson = (e: DomainEvent, state: StateView) =>
+  ((e.payload as { blocks?: Block[] }).blocks ?? []).every(
+    (b) =>
+      b.type !== 'pdf' || attachmentOf(state, tenantOf(e), b.attachment)?.lesson === e.object.id,
+  );
 const onlyRules = () => false;
 
 const ctx = '{{event.context.tenant}}';
@@ -229,7 +265,15 @@ export function createCatalogModule(kinds: Record<string, ExerciseKind>) {
             ...(v.minutes === undefined || isMinutes(v.minutes) ? [] : ['minutes']),
           ];
         },
-        authorize: editsLesson,
+        authorize: (e, state) => editsLesson(e, state) && documentsOfLesson(e, state),
+      },
+      'catalog.attachment.added': {
+        verb: Verbs.created,
+        validate: attachmentErrors,
+        authorize: (e, state) => {
+          const l = lessonOf(state, tenantOf(e), (e.payload as AttachmentPayload).lesson);
+          return unused(e, state) && !!l && editsCourse(e, state, l.course);
+        },
       },
       'catalog.lesson.removed': { verb: Verbs.deleted, authorize: editsLesson },
       'catalog.exercise.created': {
