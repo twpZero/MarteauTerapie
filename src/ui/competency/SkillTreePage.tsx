@@ -20,6 +20,7 @@ export function SkillTreePage() {
   const { tenantId, userId } = useOrg();
   const framework = useFramework();
   const manager = useRuntimeState((r) => can(r.state, tenantId, userId, 'competencies.manage'));
+  const staff = useRuntimeState((r) => can(r.state, tenantId, userId, 'sessions.manage'));
   const levels = useRuntimeState((r) => {
     const map = new Map<string, LevelInfo>();
     for (const id of Object.keys(framework.competencies)) {
@@ -56,6 +57,7 @@ export function SkillTreePage() {
         <h1>{t('skills.title')}</h1>
         <span className="inline">
           <Link to="/competencies/profiles">{t('profiles.title')}</Link>
+          {staff && <Link to="/competencies/coverage">{t('coverage.title')}</Link>}
           {manager && <Link to="/competencies/manage">{t('skills.manage')}</Link>}
         </span>
       </div>
