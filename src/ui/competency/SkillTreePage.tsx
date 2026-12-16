@@ -61,6 +61,7 @@ export function SkillTreePage() {
       <div className="row">
         <h1>{t('skills.title')}</h1>
         <span className="inline">
+          <Link to="/competencies/forge">{t('forge.title')}</Link>
           <Link to="/competencies/profiles">{t('profiles.title')}</Link>
           {staff && <Link to="/competencies/coverage">{t('coverage.title')}</Link>}
           {manager && <Link to="/competencies/manage">{t('skills.manage')}</Link>}

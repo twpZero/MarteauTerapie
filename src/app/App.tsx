@@ -75,6 +75,9 @@ const ManageGamePage = lazy(() =>
 );
 const LabsPage = lazy(() => import('@/ui/range/LabsPage').then((m) => ({ default: m.LabsPage })));
 const JoinPage = lazy(() => import('@/ui/sync/JoinPage').then((m) => ({ default: m.JoinPage })));
+const ForgePage = lazy(() =>
+  import('@/ui/competency/forge/ForgePage').then((m) => ({ default: m.ForgePage })),
+);
 const ClaimPage = lazy(() => import('@/ui/sync/ClaimPage').then((m) => ({ default: m.ClaimPage })));
 const PairPage = lazy(() => import('@/ui/sync/PairPage').then((m) => ({ default: m.PairPage })));
 const RecoverPage = lazy(() =>
@@ -192,6 +195,7 @@ const routes = [
       { path: 'competencies/manage', element: org(<ManagePage />) },
       { path: 'competencies/profiles', element: org(<ProfilesPage />) },
       { path: 'competencies/coverage', element: org(<CoveragePage />) },
+      { path: 'competencies/forge', element: org(<ForgePage />) },
       { path: 'competencies/:competencyId', element: org(<CompetencyPage />) },
       { path: 'badges', element: org(<BadgesPage />) },
       { path: 'badges/manage', element: org(<ManageRecognitionPage />) },

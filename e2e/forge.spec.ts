@@ -1,0 +1,78 @@
+import { expect, test, type Page } from '@playwright/test';
+
+test.use({ locale: 'en-GB' });
+
+async function createProfile(page: Page, name: string) {
+  await page.getByLabel('Display name').fill(name);
+  await page.getByRole('button', { name: 'Create my profile' }).click();
+  await expect(page.getByText(`Hello ${name}`)).toBeVisible();
+}
+
+async function grant(page: Page, skill: string) {
+  await page.goto('/#/competencies');
+  await page.getByLabel('Search').fill(skill);
+  await page.getByRole('link', { name: skill, exact: true }).click();
+  const review = page.getByRole('form', { name: 'Recognise a learner' });
+  await review.getByLabel('Level').fill('2');
+  await review.getByRole('button', { name: 'Grant' }).click();
+  await expect(review.getByRole('status')).toHaveText('Done.');
+}
+
+test('the skill forge lights the tiles a learner earned, by role or by aptitude', async ({
+  page,
+}) => {
+  test.setTimeout(90_000);
+  await page.goto('/');
+  await createProfile(page, 'Tom');
+  await page.getByLabel('Organisation name').fill('ACME');
+  await page.getByRole('button', { name: 'Create', exact: true }).click();
+  await page.getByRole('link', { name: 'Skills', exact: true }).click();
+  await page.getByRole('link', { name: 'Manage the framework' }).first().click();
+  await page.getByRole('button', { name: 'Import all' }).click();
+  await expect(page.getByText('Imported', { exact: true })).toHaveCount(5);
+  await page.getByRole('link', { name: 'Organisation', exact: true }).click();
+  await page.getByRole('button', { name: 'Create invite' }).click();
+  const token = (await page.getByTestId('invite-token').textContent())!;
+
+  await page.getByLabel('Profile').selectOption({ label: 'New profile…' });
+  await createProfile(page, 'Sara');
+  await page.getByLabel('Invite code or link').fill(token);
+  await page.getByRole('button', { name: 'Join' }).click();
+  await page
+    .getByRole('combobox', { name: 'Target job' })
+    .selectOption({ label: 'Penetration Tester' });
+
+  await page.getByLabel('Profile').selectOption({ label: 'Tom' });
+  for (const skill of ['Computer networks security', 'Operating systems security']) {
+    await grant(page, skill);
+  }
+
+  await page.getByLabel('Profile').selectOption({ label: 'Sara' });
+  await page.getByRole('link', { name: 'Skills', exact: true }).click();
+  await page.getByRole('link', { name: 'Skill forge' }).click();
+  await expect(page.getByRole('heading', { level: 2, name: /^Penetration Tester/ })).toContainText(
+    'your target job',
+  );
+  const board = page.getByRole('group', { name: 'Skills of Penetration Tester' });
+  await expect(
+    board.getByRole('link', { name: 'Computer networks security, level 2 of 5, forged' }),
+  ).toBeVisible();
+  await expect(
+    board.getByRole('link', {
+      name: 'Computer systems vulnerabilities, level 0 of 5, ready to start',
+    }),
+  ).toBeVisible();
+  await board.getByRole('link', { name: /^Computer systems vulnerabilities/ }).focus();
+  await expect(page.locator('.forge-inspector')).toContainText(
+    'Builds on: Operating systems security, Computer networks security',
+  );
+  if (process.env.FORGE_SHOT)
+    await page.screenshot({ path: process.env.FORGE_SHOT, fullPage: true });
+
+  await page.getByRole('button', { name: 'Aptitudes' }).click();
+  await page.getByRole('button', { name: /^Soft skills: 0 of 16 started/ }).click();
+  await expect(page.getByRole('heading', { level: 2, name: /^Soft skills/ })).toBeVisible();
+  await expect(
+    page.getByRole('link', { name: /^Work under pressure, level 0 of 5, ready to start/ }),
+  ).toBeVisible();
+});

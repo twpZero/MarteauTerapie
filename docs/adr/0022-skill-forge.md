@@ -1,0 +1,48 @@
+# 22. Skill forge
+
+Status: accepted. Builds on [ADR 21](0021-skill-tree-and-recommended-order.md) (skill tree
+and recommended order).
+
+## Context
+
+The skill tree page lists competencies as nested text. It answers "where is this skill",
+not "how far along am I, and what's next". Games solved that long ago with talent trees:
+a few branches to choose from, tiles that light up, a clear next step. Learners asked for
+that feel, on the platform's theme: a hammer that mends, _marteau thérapie_.
+
+## Decisions
+
+### Branches and tiers (M39)
+
+- The forge (`/competencies/forge`) shows a wheel of branches around a hammer-and-anvil
+  hub. Branches are the values of a dimension: the 12 ECSF role profiles, or the three
+  aptitude types, switched by one toggle. The learner's target job opens first.
+- Each keystone shows how much of its branch is started, as a ring.
+- A branch lays its competencies out in tiers: an item sits one tier below its deepest
+  foundation in the same branch (parent or what it builds on), near those foundations, so
+  links stay short. Foundations outside the branch don't count.
+
+### Tiles (M39)
+
+- Tiles are octagons drawn in SVG, generated from the competency id: a glyph from a set of
+  workshop tools and marks (hammer, anvil, nail, spark, chisel, cog, cracked shield,
+  mended heart, bolt, lock, wall, tongs), a rim coloured by aptitude type, and one rivet
+  per level, lit up to the level reached. The art is ours; no game's assets or layout are
+  reused.
+- Four states: forged (earned), ready to start (every foundation started), not started,
+  and locked (its requirements aren't met). Links from forged tiles glow.
+- The board keeps a dark workshop look in both themes. The ready glow stops for people
+  who prefer reduced motion.
+
+### Accessible as a page, not only a picture (M39)
+
+- Keystones are buttons with their progress in their name; tiles are links to the skill,
+  named with their level and state, reachable with Tab. Pointing at or focusing a tile
+  shows it in a side panel: name, level, state, what it builds on.
+
+## Consequences
+
+- The forge reads the same competencies and standings as the skill tree: nothing new is
+  stored.
+- Branches with many roots are wide; the board scrolls sideways on small screens.
+- Any dimension could become a set of branches later, such as NICE work roles.

@@ -1703,3 +1703,229 @@ label.file-button:focus-within {
   color: var(--muted);
   margin-top: 0.25rem;
 }
+
+/* ---- skill forge (M39): a dark workshop board in both themes ---- */
+.forge {
+  --forge-bg: #17120f;
+  --forge-steel: #3a3f45;
+  --forge-steel-hi: #5b636c;
+  --forge-iron: #24282c;
+  --forge-ember: #ff8a3d;
+  --forge-molten: #ffcf6b;
+  --forge-copper: #b8643a;
+  --forge-ink: #f3e9df;
+  --forge-knowledge: #6cb4ff;
+  --forge-know-how: #ffb347;
+  --forge-soft: #7ad99a;
+}
+.forge-wheel {
+  position: relative;
+  width: min(100%, 34rem);
+  aspect-ratio: 1;
+  margin: 0 auto;
+  border-radius: 50%;
+  background: radial-gradient(circle, #2a1d14 0%, var(--forge-bg) 70%);
+  list-style: none;
+  padding: 0;
+}
+.forge-wheel__hub {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+}
+.forge-wheel__spoke {
+  position: absolute;
+  width: 5rem;
+}
+.forge-keystone {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.15rem;
+  width: 5rem;
+  padding: 0.2rem;
+  background: none;
+  border: 0;
+  color: var(--forge-ink);
+  cursor: pointer;
+  font-size: 0.7rem;
+  line-height: 1.15;
+  text-align: center;
+}
+.forge-keystone:focus-visible {
+  outline: 2px solid var(--forge-molten);
+  border-radius: 0.5rem;
+}
+.forge-keystone.is-chosen .forge-tile__outer {
+  stroke: var(--forge-molten);
+  stroke-width: 3;
+}
+.forge-keystone.is-target .forge-keystone__name {
+  color: var(--forge-molten);
+  font-weight: 600;
+}
+.forge-progress__track {
+  fill: none;
+  stroke: #ffffff1a;
+  stroke-width: 3;
+}
+.forge-progress {
+  fill: none;
+  stroke: var(--forge-ember);
+  stroke-width: 3;
+  stroke-linecap: round;
+}
+.forge-emblem {
+  fill: var(--forge-iron);
+  stroke: var(--forge-copper);
+  stroke-width: 3;
+}
+.forge-emblem + .forge-glyph,
+.forge-emblem ~ .forge-glyph {
+  stroke: var(--forge-molten);
+}
+.forge-board {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 16rem;
+  gap: 1rem;
+  background: var(--forge-bg);
+  color: var(--forge-ink);
+  border-radius: 0.75rem;
+  padding: 1rem;
+}
+.forge-board__scroll {
+  overflow-x: auto;
+}
+.forge-inspector a {
+  color: var(--forge-molten);
+}
+.forge-inspector .hint {
+  color: #cdbfb2;
+}
+@media (max-width: 720px) {
+  .forge-board {
+    grid-template-columns: 1fr;
+  }
+  .forge-wheel {
+    aspect-ratio: auto;
+    border-radius: 0.75rem;
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 0.25rem;
+    padding: 0.5rem;
+  }
+  .forge-wheel__hub {
+    display: none;
+  }
+  .forge-wheel__spoke {
+    position: static;
+  }
+}
+.forge-link {
+  stroke: #ffffff26;
+  stroke-width: 2;
+}
+.forge-link--lit {
+  stroke: var(--forge-ember);
+}
+.forge-glyph {
+  fill: none;
+  stroke: var(--forge-ink);
+  stroke-width: 1.9;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.forge-tile__outer {
+  fill: var(--forge-iron);
+  stroke: var(--forge-steel-hi);
+  stroke-width: 1.5;
+}
+.forge-tile__rim {
+  fill: none;
+  stroke: var(--forge-steel);
+  stroke-width: 3;
+}
+.forge-kind--knowledge .forge-tile__rim {
+  stroke: var(--forge-knowledge);
+}
+.forge-kind--know-how .forge-tile__rim {
+  stroke: var(--forge-know-how);
+}
+.forge-kind--soft .forge-tile__rim {
+  stroke: var(--forge-soft);
+}
+.forge-tile__face {
+  fill: var(--forge-steel);
+}
+.forge-tile--idle {
+  opacity: 0.55;
+}
+.forge-tile--locked {
+  opacity: 0.35;
+}
+.forge-lock {
+  fill: var(--forge-ink);
+}
+.forge-tile--earned .forge-tile__face {
+  fill: var(--forge-copper);
+}
+.forge-tile--earned .forge-tile__outer {
+  stroke: var(--forge-molten);
+  filter: drop-shadow(0 0 4px #ff8a3d99);
+}
+.forge-tile--earned .forge-glyph {
+  stroke: #fff6e5;
+}
+.forge-tile--next .forge-tile__outer {
+  stroke: var(--forge-ember);
+  stroke-width: 2.5;
+  animation: forge-glow 2.4s ease-in-out infinite;
+}
+.forge-tile--keystone .forge-tile__face {
+  fill: var(--forge-steel);
+}
+.forge-rivet {
+  fill: #00000066;
+  stroke: var(--forge-steel-hi);
+  stroke-width: 0.5;
+}
+.forge-rivet--on {
+  fill: var(--forge-molten);
+}
+.forge-tile-link:focus {
+  outline: none;
+}
+.forge-tile-link:focus-visible .forge-tile__outer,
+.forge-tile-link:hover .forge-tile__outer {
+  stroke: #ffffff;
+  stroke-width: 3;
+}
+@keyframes forge-glow {
+  50% {
+    filter: drop-shadow(0 0 6px #ff8a3dcc);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .forge-tile--next .forge-tile__outer {
+    animation: none;
+    filter: drop-shadow(0 0 4px #ff8a3dcc);
+  }
+}
+.forge-legend li {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+}
+.forge .forge-legend {
+  display: flex;
+  flex-direction: row;
+  flex-wrap: wrap;
+  gap: 0.5rem 1.25rem;
+  margin: 0;
+  background: var(--forge-bg);
+  color: var(--forge-ink);
+  border-radius: 0.5rem;
+  padding: 0.5rem 0.75rem;
+}
