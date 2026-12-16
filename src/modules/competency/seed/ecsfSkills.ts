@@ -1,5 +1,6 @@
 import type { CompetencyInput, FrameworkBundle } from '../types';
 import { ECSF_LICENSE, ECSF_URL, ecsfProfileId, type EcsfProfile } from './ecsf';
+import { INDUSTRY_SCALE } from './levels';
 import { slug } from './slug';
 
 /** Knowledge (savoirs), know-how (savoir-faire) and soft skills (savoir-être). */
@@ -838,14 +839,15 @@ const competencies: CompetencyInput[] = ITEMS.map(([aptitude, name, fr, profiles
   id: ecsfItemId(aptitude, name),
   name,
   tags: [aptitudeId(aptitude), ...profiles.map(ecsfProfileId)],
-  levels: 3,
+  levels: INDUSTRY_SCALE.steps.length,
+  scale: INDUSTRY_SCALE.id,
   translations: { fr: { name: fr } },
 }));
 
 export const ecsfSkills: FrameworkBundle = {
   id: 'ecsf-skills',
   name: 'ECSF key skills and knowledge',
-  version: '1.0 (2022)',
+  version: '1.0 (2022), 5 levels',
   url: ECSF_URL,
   license: ECSF_LICENSE,
   note: 'Key knowledge and key skills of the 12 ECSF role profiles, as aptitudes teachers rate in live sessions. Soft skills are the key skills about people and conduct, as we classed them. French text is our own translation, not ENISA text.',
@@ -898,5 +900,6 @@ export const ecsfSkills: FrameworkBundle = {
       },
     },
   ],
+  scales: [INDUSTRY_SCALE],
   competencies,
 };

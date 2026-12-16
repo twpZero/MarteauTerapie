@@ -18,3 +18,4 @@ export const SEED_FRAMEWORKS = [
   ecsfNiceMapping,
   starterSkills,
 ];
+export { INDUSTRY_SCALE } from './levels';
