@@ -534,6 +534,15 @@ See [ADR 13](adr/0013-guided-experience.md).
   `PortfolioPage` (`#/portfolio`) and the public `SharedPortfolioPage`
   (`#/portfolio/shared?d=…`), which checks the holder's signature and each credential.
 
+## Skill levels and trainers (M25 to M36)
+
+See [ADR 14](adr/0014-skill-level-scale.md).
+
+- M25: level scales in the competency projection (`scales`, `LevelScale`, `ScaleStep`),
+  carried by framework bundles; competencies name theirs (`scale`). `stepOf` and
+  `localizedStep` give a level's name, stage, e-CF level, training and sentence for the
+  item's type. The `industry-5` scale is in `seed/levels.ts`.
+
 ## Path to a backend (no domain refactor)
 
 Swap adapters only: `EventStore` → server API, `SyncRoom` → relay/WebSocket,
