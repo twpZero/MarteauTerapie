@@ -142,23 +142,18 @@ export function FrameworkPage() {
                         {t('trainers.starsOf', { level: i + 1, total: STARS })}:{' '}
                       </span>
                       {text(l)}
+                      {framework.badges
+                        .filter((b) => b.skill === s.id && b.target === i + 1)
+                        .map((b) => (
+                          <span key={b.id} className="hint star-badge">
+                            {t('trainers.microBadge')} {b.id} · <strong>{text(b.title)}</strong>
+                            {' : '}
+                            {text(b.step)} ({t(`trainers.validation.${b.validation}`)})
+                          </span>
+                        ))}
                     </li>
                   ))}
                 </ol>
-                <h4>{t('trainers.microBadges')}</h4>
-                <ul>
-                  {framework.badges
-                    .filter((b) => b.skill === s.id)
-                    .map((b) => (
-                      <li key={b.id}>
-                        <strong>
-                          {b.id} · {text(b.title)}
-                        </strong>{' '}
-                        {text(b.step)}{' '}
-                        <span className="muted">({t(`trainers.validation.${b.validation}`)})</span>
-                      </li>
-                    ))}
-                </ul>
               </details>
             ))}
         </section>

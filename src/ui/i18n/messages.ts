@@ -1132,6 +1132,10 @@ export const en = {
   'trainers.notSetUp':
     'The trainer programme is not set up in this organisation yet. An owner or admin can start it.',
   'trainers.useFramework': 'Use this framework',
+  'trainers.updateAvailable':
+    'A new version of the framework is available ({version}; yours is {current}): one micro-badge for each star of every skill. Badges already earned are kept.',
+  'trainers.updateFramework': 'Update the framework',
+  'trainers.microBadge': 'Micro-badge',
   'trainers.framework': 'The framework: stars, grades, skills and micro-badges',
   'trainers.team': 'Team',
   'trainers.noTrainers': 'No trainers yet.',
@@ -2602,6 +2606,10 @@ export const fr: Record<MessageKey, string> = {
   'trainers.notSetUp':
     'Le programme des formateurs n’est pas encore en place dans cette organisation. Un propriétaire ou un administrateur peut le lancer.',
   'trainers.useFramework': 'Utiliser ce référentiel',
+  'trainers.updateAvailable':
+    'Une nouvelle version du référentiel est disponible ({version} ; la vôtre est {current}) : un micro-badge pour chaque étoile de chaque compétence. Les badges déjà obtenus sont conservés.',
+  'trainers.updateFramework': 'Mettre à jour le référentiel',
+  'trainers.microBadge': 'Micro-badge',
   'trainers.framework': 'Le référentiel : étoiles, grades, compétences et micro-badges',
   'trainers.team': 'Équipe',
   'trainers.noTrainers': 'Aucun formateur pour l’instant.',

@@ -3,7 +3,7 @@ import userEvent from '@testing-library/user-event';
 import { InMemoryEventStore } from '@/core';
 import { identityOf } from '@/modules/identity';
 import { tenancyOf } from '@/modules/tenancy';
-import { trainerOf } from '@/modules/trainers';
+import { cyberTrainers, trainerOf, trainersDrafts } from '@/modules/trainers';
 import { App } from './App';
 import { createRuntime } from './createRuntime';
 import { memoryDevice } from './memoryDevice';
@@ -64,7 +64,7 @@ describe('trainer programme journey', () => {
     await user.click(screen.getByRole('button', { name: 'Enrol' }));
     await user.selectOptions(screen.getByLabelText('Rank theme'), 'belts');
     expect(await screen.findByRole('link', { name: 'Tom' })).toBeInTheDocument();
-    expect(screen.getAllByText('0 of 48 micro-badges')).toHaveLength(2);
+    expect(screen.getAllByText('0 of 80 micro-badges')).toHaveLength(2);
 
     // Tom claims a badge checked on his work, logs a week, and shows his rank
     await user.selectOptions(screen.getByLabelText('Profile'), 'Tom');
@@ -111,7 +111,7 @@ describe('trainer programme journey', () => {
     await user.click(within(exam).getByRole('button', { name: 'Award the grade' }));
     expect(await screen.findByText('Grade 1, awarded by Tina')).toBeInTheDocument();
     expect(
-      screen.getByRole('img', { name: /Tom, Yellow belt \(grade 1\), 2 of 48/ }),
+      screen.getByRole('img', { name: /Tom, Yellow belt \(grade 1\), 2 of 80/ }),
     ).toBeInTheDocument();
 
     // Theo, another teacher, sees the team and the rank Tom shows, not his records
@@ -127,5 +127,46 @@ describe('trainer programme journey', () => {
     const tom = Object.keys(users).find((u) => users[u]!.displayName === 'Tom')!;
     const tenant = Object.keys(tenancyOf(runtime.state).tenants)[0]!;
     expect(trainerOf(runtime.state, tenant, tom)!.grades).toHaveLength(1);
+  });
+
+  it('offers the framework with one micro-badge per star to an organisation on the older one', async () => {
+    const device = memoryDevice();
+    const runtime = createRuntime({
+      store: new InMemoryEventStore(),
+      signerFor: (id) => device.keys.get(id),
+    });
+    await runtime.start();
+    window.location.hash = '#/';
+    render(<App runtime={runtime} device={device} locale="fr" />);
+    const user = userEvent.setup();
+    await user.type(await screen.findByLabelText('Nom affiché'), 'Olga');
+    await user.click(screen.getByRole('button', { name: 'Créer mon profil' }));
+    await user.type(await screen.findByLabelText('Nom de l’organisation'), 'ACME');
+    await user.click(screen.getByRole('button', { name: 'Créer' }));
+    await screen.findByRole('link', { name: 'Organisation' });
+
+    const olga = Object.keys(identityOf(runtime.state).users)[0]!;
+    const tenant = Object.keys(tenancyOf(runtime.state).tenants)[0]!;
+    const older = {
+      ...cyberTrainers,
+      version: '2027.1',
+      badges: cyberTrainers.badges.filter((b) => Number(b.id.split('.')[1]) <= 3),
+    };
+    await runtime.dispatch(trainersDrafts.importFramework(olga, tenant, older));
+
+    await user.click(await screen.findByRole('link', { name: 'Formateurs' }));
+    const note = await screen.findByRole('note');
+    expect(note).toHaveTextContent('2027.2 ; la vôtre est 2027.1');
+    await user.click(within(note).getByRole('button', { name: 'Mettre à jour le référentiel' }));
+    await waitFor(() => expect(screen.queryByRole('note')).not.toBeInTheDocument());
+
+    await user.click(screen.getByRole('link', { name: /^Le référentiel/ }));
+    const h1 = (await screen.findByText(/H1 · Analyser le besoin/)).closest('details')!;
+    const stars = within(h1)
+      .getAllByRole('listitem')
+      .filter((li) => li.closest('ol'));
+    expect(stars).toHaveLength(5);
+    expect(within(stars[0]!).getByText(/H1.4/)).toBeInTheDocument();
+    expect(within(stars[4]!).getByText(/H1.5/)).toBeInTheDocument();
   });
 });

@@ -462,7 +462,8 @@ See [ADR 9](adr/0009-statistics-and-stats-viewers.md).
 See [ADR 10](adr/0010-trainer-programme.md).
 
 - `modules/trainers`: the framework is one signed bundle (stars, sixteen skills with a
-  sentence per star, 48 micro-badges, grades and the star profile each asks for, rank
+  sentence per star, 80 micro-badges (one per star of each skill), grades and the star
+  profile each asks for, rank
   themes, achievements), imported with `trainers.framework.imported`. The cyber trainer
   framework ships in French and English (`seed/`).
 - Public in the organisation: enrolment and coaches, the profile (rank shown by choice),

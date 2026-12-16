@@ -49,6 +49,11 @@ export function TrainersPage() {
           <p>
             <Link to="/trainers/framework">{t('trainers.framework')}</Link>
           </p>
+          {manages &&
+            programme.framework.id === cyberTrainers.id &&
+            programme.framework.version !== cyberTrainers.version && (
+              <Update current={programme.framework.version} />
+            )}
           <h2>{t('trainers.team')}</h2>
           {active.length === 0 ? (
             <p className="muted">{t('trainers.noTrainers')}</p>
@@ -85,6 +90,24 @@ function Setup() {
       <button type="button" disabled={action.pending} onClick={() => void action.run()}>
         {t('trainers.useFramework')}
       </button>
+      <ErrorText error={action.error} />
+    </div>
+  );
+}
+
+/** A newer built-in framework: badges keep their ids, so earned ones stay earned. */
+function Update({ current }: { current: string }) {
+  const { t } = useI18n();
+  const { tenantId, userId, dispatch } = useOrg();
+  const action = useAction(() => dispatch(d.importFramework(userId, tenantId, cyberTrainers)));
+  return (
+    <div className="card stack" role="note">
+      <p>{t('trainers.updateAvailable', { current, version: cyberTrainers.version })}</p>
+      <p>
+        <button type="button" disabled={action.pending} onClick={() => void action.run()}>
+          {t('trainers.updateFramework')}
+        </button>
+      </p>
       <ErrorText error={action.error} />
     </div>
   );

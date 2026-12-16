@@ -1380,3 +1380,7 @@ input.narrow {
     grid-column: 1 / -1;
   }
 }
+.sentences .star-badge {
+  display: block;
+  margin-top: 0.25rem;
+}
