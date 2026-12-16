@@ -1,0 +1,36 @@
+# 13. Guided experience for staff and learners
+
+Status: accepted. Builds on [ADR 8](0008-private-records-and-live-sessions.md) (live
+sessions) and [ADR 12](0012-ecsf-aptitudes.md) (ratings in sessions).
+
+## Context
+
+By M15 the platform covered the domain, but the tools were spread across pages. A
+teacher who rates a group of twelve on twenty items opened one form per learner. Learners
+saw what was locked but not what to do next. M16 to M24 are short milestones that make the
+existing features faster to use and easier to find, with as few new events as possible.
+
+## Decisions
+
+### Session focus and rating grid (M16)
+
+- A session can name its **focus**, the competencies it works on (`focus`, at most 60, on
+  `classroom.session.scheduled` and `.updated`). The focus used by the interface also
+  includes the competencies aligned with the session's course (`focusOf` in
+  `modules/assessment`), so a course's alignments don't have to be copied into each
+  session. Archived competencies drop out.
+- The focus is public like the rest of the session: learners see what they will work on.
+- Rating is a **grid** by default: items as rows, learners as columns, one button per
+  cell with a roving tab index. Keys 1 to 4 rate, 0 or Delete clears, arrows, Home and End
+  move, a click goes to the next rating. One select per row rates everyone on that item.
+  Changes stay a draft until saved; the save sends one `assessment.skills.rated` per
+  learner, so the event and its rules are unchanged.
+- When a session has a focus, the grid opens on it. Job profiles stay available, and the
+  per-learner form stays as the **One learner** view, which shows levels reached.
+
+### Considered
+
+- A grid made of selects: the native typeahead matches option labels, not digits, and 200
+  selects are slow to tab through.
+- Storing the focus as alignments on the session: alignments grant points on completion,
+  which a session doesn't have.

@@ -2,13 +2,20 @@ import { useState, type FormEvent } from 'react';
 import { Link } from 'react-router-dom';
 import {
   assessmentDrafts as a,
+  focusOf,
   RATING_POINTS,
   RATINGS,
   ratingsIn,
   type RatingValue,
 } from '@/modules/assessment';
 import { learnersOf, type LiveSession } from '@/modules/classroom';
-import { aptitudeGroups, levelInfo, profilesOf, type LevelInfo } from '@/modules/competency';
+import {
+  aptitudeGroups,
+  groupByAptitude,
+  levelInfo,
+  profilesOf,
+  type LevelInfo,
+} from '@/modules/competency';
 import { ErrorText } from '../common/ErrorText';
 import { useDisplayNames } from '../common/names';
 import { useAction } from '../common/useAction';
@@ -16,30 +23,43 @@ import { LevelPips, useFramework, useLocalized } from '../competency/common';
 import { useI18n } from '../i18n/I18nProvider';
 import { useRuntimeState } from '../runtime/RuntimeProvider';
 import { useOrg } from '../session/RequireOrg';
+import { useRatingLabel } from './ratingLabel';
+import { RatingGrid } from './RatingGrid';
 
-/** "Proficient", "Expert"... for ratings 1 to 4. */
-export function useRatingLabel() {
-  const { t } = useI18n();
-  return (rating: number) =>
-    rating > 0 ? t(`rating.${rating as 1 | 2 | 3 | 4}`) : t('aptitudes.notRated');
-}
+export { useRatingLabel };
 
-/** Teachers rate each learner on a job profile's knowledge, know-how and soft skills. */
+type View = 'grid' | 'learner';
+/** Option value of a session's own focus in the profile select. */
+const FOCUS = '@focus';
+
+/** Teachers rate learners on a job profile's knowledge, know-how and soft skills. */
 export function AptitudeRatings({ session }: { session: LiveSession }) {
-  const { t } = useI18n();
+  const { t, tn } = useI18n();
+  const { tenantId } = useOrg();
   const framework = useFramework();
   const name = useDisplayNames();
   const loc = useLocalized();
   const learners = useRuntimeState((r) => learnersOf(r.state, session));
+  const focus = useRuntimeState((r) => focusOf(r.state, tenantId, session));
   const profiles = profilesOf(framework);
+  const [view, setView] = useState<View>('grid');
   const [learner, setLearner] = useState(learners[0] ?? '');
-  const [profile, setProfile] = useState('');
+  const [profile, setProfile] = useState(focus.length ? FOCUS : '');
   const [opened] = useState(() => Date.now());
   const started = opened >= Date.parse(session.start);
+  const groups =
+    profile === FOCUS
+      ? groupByAptitude(
+          framework,
+          focus.map((id) => framework.competencies[id]!),
+        )
+      : profile
+        ? aptitudeGroups(framework, profile)
+        : [];
 
   let body;
   if (!started) body = <p className="hint">{t('aptitudes.notStarted')}</p>;
-  else if (profiles.length === 0) {
+  else if (profiles.length === 0 && focus.length === 0) {
     body = (
       <p className="hint">
         {t('aptitudes.noFramework')} <Link to="/competencies/manage">{t('skills.manage')}</Link>
@@ -50,20 +70,39 @@ export function AptitudeRatings({ session }: { session: LiveSession }) {
     body = (
       <>
         <div className="inline">
-          <label>
-            {t('aptitudes.learner')}
-            <select value={learner} onChange={(e) => setLearner(e.target.value)}>
-              {learners.map((u) => (
-                <option key={u} value={u}>
-                  {name(u)}
-                </option>
-              ))}
-            </select>
-          </label>
+          <fieldset className="inline segmented">
+            <legend className="sr-only">{t('grid.view')}</legend>
+            {(['grid', 'learner'] as const).map((v) => (
+              <label key={v} className="check">
+                <input
+                  type="radio"
+                  name={`view-${session.id}`}
+                  checked={view === v}
+                  onChange={() => setView(v)}
+                />
+                {t(`grid.view.${v}`)}
+              </label>
+            ))}
+          </fieldset>
+          {view === 'learner' && (
+            <label>
+              {t('aptitudes.learner')}
+              <select value={learner} onChange={(e) => setLearner(e.target.value)}>
+                {learners.map((u) => (
+                  <option key={u} value={u}>
+                    {name(u)}
+                  </option>
+                ))}
+              </select>
+            </label>
+          )}
           <label>
             {t('aptitudes.profile')}
             <select value={profile} onChange={(e) => setProfile(e.target.value)}>
               <option value="">{t('aptitudes.chooseProfile')}</option>
+              {focus.length > 0 && (
+                <option value={FOCUS}>{tn('grid.sessionFocus', focus.length)}</option>
+              )}
               {profiles.map((g) => (
                 <optgroup key={g.dimension.id} label={loc.name(g.dimension)}>
                   {g.values.map((v) => (
@@ -75,20 +114,25 @@ export function AptitudeRatings({ session }: { session: LiveSession }) {
               ))}
             </select>
           </label>
-          {learner && (
+          {view === 'learner' && learner && (
             <Link to={`/competencies/profiles?learner=${encodeURIComponent(learner)}`}>
               {t('aptitudes.coverageOf', { name: name(learner) })}
             </Link>
           )}
         </div>
-        {learner && profile && (
-          <RatingForm
-            key={`${learner}|${profile}`}
-            session={session}
-            learner={learner}
-            profile={profile}
-          />
-        )}
+        {groups.length > 0 &&
+          (view === 'grid' ? (
+            <RatingGrid key={profile} session={session} learners={learners} groups={groups} />
+          ) : (
+            learner && (
+              <RatingForm
+                key={`${learner}|${profile}`}
+                session={session}
+                learner={learner}
+                groups={groups}
+              />
+            )
+          ))}
       </>
     );
   }
@@ -104,20 +148,18 @@ export function AptitudeRatings({ session }: { session: LiveSession }) {
 function RatingForm({
   session,
   learner,
-  profile,
+  groups,
 }: {
   session: LiveSession;
   learner: string;
-  profile: string;
+  groups: ReturnType<typeof aptitudeGroups>;
 }) {
   const { t, tn, locale } = useI18n();
   const { tenantId, userId, dispatch } = useOrg();
-  const framework = useFramework();
   const name = useDisplayNames();
   const loc = useLocalized();
   const label = useRatingLabel();
   const current = useRuntimeState((r) => ratingsIn(r.state, tenantId, session.id, learner));
-  const groups = aptitudeGroups(framework, profile);
   const levels = useRuntimeState((r) => {
     const map = new Map<string, LevelInfo>();
     for (const g of groups) {

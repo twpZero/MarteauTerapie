@@ -17,7 +17,7 @@ import { ErrorText } from '../common/ErrorText';
 import { useDisplayNames } from '../common/names';
 import { NotFound } from '../common/NotFound';
 import { useAction } from '../common/useAction';
-import { useRatingLabel } from '../assessment/AptitudeRatings';
+import { useRatingLabel } from '../assessment/ratingLabel';
 import { useI18n } from '../i18n/I18nProvider';
 import { useRuntimeState } from '../runtime/RuntimeProvider';
 import { useOrg } from '../session/RequireOrg';

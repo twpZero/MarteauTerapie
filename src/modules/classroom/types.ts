@@ -11,6 +11,9 @@ export type Meeting =
 /** Peer-to-peer video sends one stream per participant: beyond this, use a server. */
 export const ROOM_LIMIT = 6;
 
+/** Competencies a session can focus on at most. */
+export const MAX_FOCUS = 60;
+
 export interface SessionInput {
   title: string;
   description?: string;
@@ -24,6 +27,8 @@ export interface SessionInput {
   meeting: Meeting;
   /** Evaluation criteria used in this session. */
   rubric?: string;
+  /** Competencies the session works on: rated first, shown to learners beforehand. */
+  focus?: string[];
 }
 
 export interface LiveSession extends Omit<SessionInput, 'teachers'> {

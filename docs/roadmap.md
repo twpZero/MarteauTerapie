@@ -1,7 +1,7 @@
 # Roadmap
 
 Milestones are vertical slices: each ships working, tested features on GitHub Pages.
-M0 to M15 are done.
+M0 to M16 are done.
 
 | #   | Milestone          | Content                                                                                                                                                                |
 | --- | ------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -21,6 +21,7 @@ M0 to M15 are done.
 | M13 | Trainer programme  | Framework of 16 teaching skills, 80 micro-badges (one per star), stars from observed sessions, grades, rank rings, logbook, plan race, seasons, coaching keys          |
 | M14 | Learning time      | Active time measured in lessons and labs, standard lesson durations, hours followed per learner and period, certificates of completion, evidence export                |
 | M15 | ECSF aptitudes     | ECSF key knowledge and skills as competencies (knowledge, know-how, soft skills), French translations, ratings in live sessions into aptitude points, profile coverage |
+| M16 | Rating grid        | Session focus (skills it works on, plus its course's alignments), keyboard rating grid for the whole group, rate everyone on an item                                   |
 
 ## Carried over
 

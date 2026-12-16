@@ -1,5 +1,7 @@
 import type { EventDraft } from '@/core';
-import { classroomDrafts as c, classroomModule, type SessionInput } from '../classroom';
+import { accessModule } from '../access';
+import { catalogDrafts, catalogModule } from '../catalog';
+import { classroomDrafts as c, classroomModule, sessionOf, type SessionInput } from '../classroom';
 import {
   aptitudeId,
   competencyDrafts as d,
@@ -15,6 +17,7 @@ import { acme } from '../testing/org';
 import {
   assessmentDrafts as a,
   assessmentModule,
+  focusOf,
   pointsDue,
   ratingErrors,
   ratingsIn,
@@ -186,6 +189,61 @@ describe('assessment: ratings in live sessions', () => {
     expect(ratingErrors(undefined)).toEqual(['learner', 'ratings']);
     expect(ratingErrors({ learner: 'sara', ratings: { ['x'.repeat(201)]: 1 } })).toEqual([
       'competency id',
+    ]);
+  });
+
+  it('focuses a session on the skills it names and those of its course', async () => {
+    const h = await setup();
+    await expect(
+      h.run(c.schedule('tom', 'acme', 'bad', { ...lecture, focus: [pressure, pressure] })),
+    ).rejects.toThrow(/focus/);
+    await expect(
+      h.run(
+        c.schedule('tom', 'acme', 'big', {
+          ...lecture,
+          focus: Array.from({ length: 61 }, (_, i) => `c${i}`),
+        }),
+      ),
+    ).rejects.toThrow(/focus/);
+    await h.run(c.update('tom', 'acme', 's1', { ...lecture, focus: [pressure, logs, 'gone'] }));
+    const session = () => sessionOf(h.s(), 'acme', 's1')!;
+    expect(focusOf(h.s(), 'acme', session())).toEqual([pressure, logs]);
+    await h.run(d.archive('olga', 'acme', logs));
+    expect(focusOf(h.s(), 'acme', session())).toEqual([pressure]);
+  });
+
+  it('adds the skills aligned with the session’s course', async () => {
+    const h = await acme([
+      accessModule,
+      groupsModule,
+      competencyModule,
+      catalogModule,
+      classroomModule,
+      assessmentModule,
+    ]);
+    const run = (draft: EventDraft) => h.runtime.dispatch(draft);
+    await run(d.importFramework('olga', 'acme', ecsfFramework));
+    await run(d.importFramework('olga', 'acme', ecsfSkills));
+    await run(
+      catalogDrafts.createCourse('tom', 'acme', 'ir-101', {
+        title: 'Incident response',
+        classification: 'internal',
+      }),
+    );
+    await run(
+      d.align('tom', 'acme', { kind: 'course', id: 'ir-101' }, threats, { level: 1, points: 10 }),
+    );
+    await run(
+      c.schedule('tom', 'acme', 's2', {
+        ...lecture,
+        groups: [],
+        course: 'ir-101',
+        focus: [pressure],
+      }),
+    );
+    expect(focusOf(h.runtime.state, 'acme', sessionOf(h.runtime.state, 'acme', 's2')!)).toEqual([
+      pressure,
+      threats,
     ]);
   });
 });

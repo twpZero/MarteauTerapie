@@ -1,4 +1,6 @@
 import { defineProjection, type StateView } from '@/core';
+import type { LiveSession } from '../classroom';
+import { alignmentsFor, tenantOf } from '../competency';
 import {
   RATING_POINTS,
   type AssessmentState,
@@ -86,4 +88,18 @@ export function pointsDue(
       rating: r.rating,
     }))
     .filter((p) => p.delta !== 0);
+}
+
+/**
+ * Competencies a session works on: those it names and those aligned with its course, if
+ * still active in the organisation's framework.
+ */
+export function focusOf(state: StateView, tenant: string, session: LiveSession): string[] {
+  const t = tenantOf(state, tenant);
+  const aligned = session.course
+    ? alignmentsFor(state, tenant, { kind: 'course', id: session.course }).map((a) => a.competency)
+    : [];
+  return [...new Set([...(session.focus ?? []), ...aligned])].filter(
+    (id) => t.competencies[id] && !t.competencies[id].archived,
+  );
 }

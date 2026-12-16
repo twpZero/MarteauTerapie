@@ -538,14 +538,11 @@ export function profilesOf(
     .filter((g) => g.values.length > 0);
 }
 
-/** A profile's active competencies by aptitude type, in the framework's order; untyped last. */
-export function aptitudeGroups(
+/** Competencies by aptitude type, in the framework's order; untyped last. */
+export function groupByAptitude(
   t: TenantCompetencies,
-  profile: string,
+  items: Competency[],
 ): { aptitude?: DimensionValue; competencies: Competency[] }[] {
-  const items = Object.values(t.competencies).filter(
-    (c) => !c.archived && c.tags.includes(profile),
-  );
   const types = Object.values(t.values).filter((v) => v.dimension === APTITUDE_DIMENSION);
   const typed = new Set(types.map((v) => v.id));
   const groups = types
@@ -556,4 +553,15 @@ export function aptitudeGroups(
     .filter((g) => g.competencies.length > 0);
   const rest = items.filter((c) => !c.tags.some((tag) => typed.has(tag)));
   return rest.length ? [...groups, { competencies: rest }] : groups;
+}
+
+/** A profile's active competencies by aptitude type, in the framework's order; untyped last. */
+export function aptitudeGroups(
+  t: TenantCompetencies,
+  profile: string,
+): { aptitude?: DimensionValue; competencies: Competency[] }[] {
+  return groupByAptitude(
+    t,
+    Object.values(t.competencies).filter((c) => !c.archived && c.tags.includes(profile)),
+  );
 }
