@@ -522,6 +522,8 @@ See [ADR 13](adr/0013-guided-experience.md).
   credentials and keyring projections; `ui/inbox/Inbox` renders it on the home page.
 - M19: `ui/setup/setup.ts` (`setupOf`: steps done and framework updates) and
   `ui/setup/SetupChecklist` on the home page.
+- M20: `ui/competency/CoveragePage` (`competencies/coverage`); the sessions page reads
+  `plan` and `focus` from its query to open a prefilled session form.
 
 ## Path to a backend (no domain refactor)
 
