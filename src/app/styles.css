@@ -1517,3 +1517,11 @@ fieldset.segmented {
   background: transparent;
   color: var(--muted);
 }
+.inbox li {
+  gap: 1rem;
+  padding: 0.4rem 0;
+  border-bottom: 1px solid var(--border);
+}
+.inbox li:last-child {
+  border-bottom: 0;
+}

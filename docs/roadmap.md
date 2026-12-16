@@ -1,7 +1,7 @@
 # Roadmap
 
 Milestones are vertical slices: each ships working, tested features on GitHub Pages.
-M0 to M17 are done.
+M0 to M18 are done.
 
 | #   | Milestone          | Content                                                                                                                                                                |
 | --- | ------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -23,6 +23,7 @@ M0 to M17 are done.
 | M15 | ECSF aptitudes     | ECSF key knowledge and skills as competencies (knowledge, know-how, soft skills), French translations, ratings in live sessions into aptitude points, profile coverage |
 | M16 | Rating grid        | Session focus (skills it works on, plus its course's alignments), keyboard rating grid for the whole group, rate everyone on an item                                   |
 | M17 | Live session mode  | One card per learner during a session: attendance in one tap with late minutes from the clock, notes, rubric evaluation, focus ratings, pinned learners                |
+| M18 | Needs-you inbox    | Home page list of pending work: registers, ratings, today's sessions, feedback to give, micro-badges and grades to confirm, credentials, keys                          |
 
 ## Carried over
 

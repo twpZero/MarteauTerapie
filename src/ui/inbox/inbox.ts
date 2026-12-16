@@ -1,0 +1,126 @@
+import type { StateView } from '@/core';
+import { assessmentOf, focusOf } from '@/modules/assessment';
+import { canRunSession, classroomOf, learnersOf, type LiveSession } from '@/modules/classroom';
+import { pendingRequests } from '@/modules/credentials';
+import { requestsToAnswer, type FeedbackRequest } from '@/modules/feedback';
+import { currentMemberKey, keepsRecords, keyringOf } from '@/modules/keyring';
+import { can, tenancyOf } from '@/modules/tenancy';
+import {
+  currentGrade,
+  eligibleGrade,
+  levelsOf,
+  mayValidate,
+  starProfile,
+  trainersOf,
+} from '@/modules/trainers';
+
+/** Sessions this far back still ask for their register and ratings. */
+export const LOOKBACK_DAYS = 14;
+const DAY = 86_400_000;
+
+/** Something that waits for this person, with what is needed to act on it. */
+export type InboxItem =
+  | { kind: 'register'; session: LiveSession; marked: number; expected: number }
+  | { kind: 'ratings'; session: LiveSession; focus: number }
+  | { kind: 'startsToday'; session: LiveSession }
+  | { kind: 'feedback'; request: FeedbackRequest }
+  | { kind: 'credentials'; count: number }
+  | { kind: 'badges'; trainer: string; badges: string[] }
+  | { kind: 'grade'; trainer: string; grade: number }
+  | { kind: 'keys'; learners: string[] };
+
+const sameDay = (a: Date, b: Date) =>
+  a.getFullYear() === b.getFullYear() &&
+  a.getMonth() === b.getMonth() &&
+  a.getDate() === b.getDate();
+
+function sessionItems(state: StateView, tenant: string, user: string, now: number): InboxItem[] {
+  const items: InboxItem[] = [];
+  const ratings = assessmentOf(state, tenant).ratings;
+  const sessions = Object.values(classroomOf(state, tenant).sessions)
+    .filter((s) => !s.cancelled && canRunSession(state, tenant, user, s))
+    .sort((a, b) => a.start.localeCompare(b.start));
+  for (const s of sessions) {
+    const start = Date.parse(s.start);
+    if (start > now) {
+      if (sameDay(new Date(start), new Date(now))) items.push({ kind: 'startsToday', session: s });
+      continue;
+    }
+    if (start < now - LOOKBACK_DAYS * DAY) continue;
+    const learners = learnersOf(state, s);
+    if (learners.length === 0) continue;
+    const attendance = classroomOf(state, tenant).attendance[s.id] ?? {};
+    const marked = learners.filter((u) => attendance[u]).length;
+    if (marked < learners.length) {
+      items.push({ kind: 'register', session: s, marked, expected: learners.length });
+    }
+    const focus = focusOf(state, tenant, s);
+    const rated = Object.values(ratings[s.id] ?? {}).some((byItem) =>
+      Object.values(byItem).some((r) => r.rating > 0),
+    );
+    if (Date.parse(s.end) <= now && focus.length > 0 && !rated) {
+      items.push({ kind: 'ratings', session: s, focus: focus.length });
+    }
+  }
+  return items;
+}
+
+function trainerItems(state: StateView, tenant: string, user: string): InboxItem[] {
+  const { framework, trainers } = trainersOf(state, tenant);
+  if (!framework) return [];
+  const items: InboxItem[] = [];
+  for (const trainer of Object.values(trainers)) {
+    if (trainer.withdrawn || trainer.id === user) continue;
+    const profile = starProfile(framework, trainer);
+    const levels = levelsOf(profile);
+    const ready = framework.badges
+      .filter(
+        (b) =>
+          !trainer.badges[b.id] &&
+          (levels[b.skill] ?? 0) >= b.target &&
+          mayValidate(state, tenant, user, trainer.id, b.validation),
+      )
+      .map((b) => b.id);
+    if (ready.length) items.push({ kind: 'badges', trainer: trainer.id, badges: ready });
+    const eligible = eligibleGrade(framework, levels);
+    if (eligible > currentGrade(trainer) && can(state, tenant, user, 'trainers.manage')) {
+      items.push({ kind: 'grade', trainer: trainer.id, grade: eligible });
+    }
+  }
+  return items;
+}
+
+/** Learners with a device whose current key hasn't reached any of their devices yet. */
+function waitingForKeys(state: StateView, tenant: string): string[] {
+  const ring = keyringOf(state, tenant);
+  const members = Object.keys(tenancyOf(state).tenants[tenant]?.members ?? {});
+  return members
+    .filter((u) => !keepsRecords(state, tenant, u))
+    .filter((u) => {
+      const boxes = Object.entries(ring.boxes)
+        .filter(([, owner]) => owner === u)
+        .map(([box]) => box);
+      if (boxes.length === 0) return false;
+      const key = currentMemberKey(state, tenant, u);
+      return !key || !boxes.some((b) => key.shares[b]);
+    })
+    .sort();
+}
+
+/** Everything waiting for `user` in `tenant`, most urgent first. */
+export function inboxOf(state: StateView, tenant: string, user: string, now: number): InboxItem[] {
+  const items: InboxItem[] = [...sessionItems(state, tenant, user, now)];
+  for (const { request, answered } of requestsToAnswer(state, tenant, user)) {
+    if (!answered && request.requester !== user) items.push({ kind: 'feedback', request });
+  }
+  items.push(...trainerItems(state, tenant, user));
+  if (can(state, tenant, user, 'credentials.issue')) {
+    const count = pendingRequests(state, tenant).length;
+    if (count > 0) items.push({ kind: 'credentials', count });
+  }
+  if (keepsRecords(state, tenant, user)) {
+    const learners = waitingForKeys(state, tenant);
+    if (learners.length > 0) items.push({ kind: 'keys', learners });
+  }
+  return items;
+}

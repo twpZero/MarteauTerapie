@@ -25,8 +25,9 @@ for the organisation, groups, courses and learners, with stats viewers) and **M1
 programme to grow trainers: teaching skills, micro-badges, stars, grades and coaching)
 and **M14** (learning time for HR, with certificates of completion) and **M15** (ECSF
 knowledge, know-how and soft skills rated in live sessions) are done, and **M16** (a
-session focus and a keyboard grid to rate the whole group) and **M17** (a live mode for
-teachers during a session) are done too. See
+session focus and a keyboard grid to rate the whole group) **M17** (a live mode for
+teachers during a session) and **M18** (a "Needs you" inbox on the home page) are done
+too. See
 [docs/roadmap.md](docs/roadmap.md).
 
 ## Getting started
@@ -130,6 +131,13 @@ form with the levels reached.
 During the session, **Live mode** shows one card per learner: attendance in one tap (late
 minutes come from the clock), a note, the rubric evaluation and one-tap ratings on the
 focus. Pin the learners you are watching to keep them first.
+
+### Needs you
+
+The home page lists what waits for you, each with a link to where it's done: registers to
+complete, sessions to rate, sessions starting today, feedback you were asked for,
+micro-badges and grades to confirm, credentials to sign and learners waiting for their
+keys. An item disappears once the work is done.
 
 ## Documentation
 

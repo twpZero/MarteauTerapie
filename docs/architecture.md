@@ -518,6 +518,8 @@ See [ADR 13](adr/0013-guided-experience.md).
 - M17: `ui/classroom/LiveSessionPage` (`sessions/:id/live`) composes the existing events
   (`classroom.attendance.marked`, `classroom.evaluation.recorded`,
   `assessment.skills.rated`); `classroom.latestEvaluation` is shared with the session page.
+- M18: `ui/inbox/inbox.ts` (`inboxOf`) reads the classroom, assessment, feedback, trainers,
+  credentials and keyring projections; `ui/inbox/Inbox` renders it on the home page.
 
 ## Path to a backend (no domain refactor)
 

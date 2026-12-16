@@ -301,6 +301,29 @@ export const en = {
   'home.inviteToken': 'Invite code or link',
   'home.join': 'Join',
   'home.badInvite': 'This invite code is not valid.',
+  'inbox.title': 'Needs you',
+  'inbox.empty': 'Nothing waits for you. Well done.',
+  'inbox.register': 'Register of {session}: {marked} of {expected} marked',
+  'inbox.ratings_one': '{session} ended without ratings on its focus skill',
+  'inbox.ratings_other': '{session} ended without ratings on its {count} focus skills',
+  'inbox.rate': 'Rate',
+  'inbox.startsToday': '{session} starts today at {time}',
+  'inbox.feedback': '{name} asks for your feedback: {title}',
+  'inbox.answer': 'Answer',
+  'inbox.credentials_one': '{count} credential request waits for the issuer key',
+  'inbox.credentials_other': '{count} credential requests wait for the issuer key',
+  'inbox.openIssuer': 'Open the issuer',
+  'inbox.badges_one': '{name} reached the star of a micro-badge you can confirm: {badges}',
+  'inbox.badges_other':
+    '{name} reached the stars of {count} micro-badges you can confirm: {badges}',
+  'inbox.confirm': 'Confirm',
+  'inbox.grade': '{name} meets the conditions of grade {grade}',
+  'inbox.award': 'Award',
+  'inbox.keys_one':
+    '{names} waits for their keys: a staff device that holds them hands them out while online',
+  'inbox.keys_other':
+    '{count} learners wait for their keys ({names}): a staff device that holds them hands them out while online',
+  'inbox.devices': 'Devices',
   'home.syncNote':
     'Paste an invite link to connect this device to the organisation. A code alone only works with profiles already on this device.',
 
@@ -1802,6 +1825,30 @@ export const fr: Record<MessageKey, string> = {
   'home.inviteToken': 'Code ou lien d’invitation',
   'home.join': 'Rejoindre',
   'home.badInvite': 'Ce code d’invitation n’est pas valide.',
+  'inbox.title': 'À faire',
+  'inbox.empty': 'Rien ne vous attend. Bravo.',
+  'inbox.register': "Feuille d'appel de {session} : {marked} sur {expected} pointés",
+  'inbox.ratings_one': "{session} s'est terminée sans évaluation de son objectif",
+  'inbox.ratings_other': "{session} s'est terminée sans évaluation de ses {count} objectifs",
+  'inbox.rate': 'Évaluer',
+  'inbox.startsToday': "{session} commence aujourd'hui à {time}",
+  'inbox.feedback': '{name} vous demande un retour : {title}',
+  'inbox.answer': 'Répondre',
+  'inbox.credentials_one': "{count} demande de certificat attend la clé d'émission",
+  'inbox.credentials_other': "{count} demandes de certificat attendent la clé d'émission",
+  'inbox.openIssuer': "Ouvrir l'émetteur",
+  'inbox.badges_one':
+    "{name} a atteint l'étoile d'un micro-badge que vous pouvez confirmer : {badges}",
+  'inbox.badges_other':
+    '{name} a atteint les étoiles de {count} micro-badges que vous pouvez confirmer : {badges}',
+  'inbox.confirm': 'Confirmer',
+  'inbox.grade': '{name} remplit les conditions du grade {grade}',
+  'inbox.award': 'Attribuer',
+  'inbox.keys_one':
+    "{names} attend ses clés : un appareil de l'équipe qui les détient les transmet quand il est en ligne",
+  'inbox.keys_other':
+    "{count} apprenants attendent leurs clés ({names}) : un appareil de l'équipe qui les détient les transmet quand il est en ligne",
+  'inbox.devices': 'Appareils',
   'home.syncNote':
     'Collez un lien d’invitation pour connecter cet appareil à l’organisation. Un code seul ne fonctionne qu’avec les profils déjà présents sur cet appareil.',
 

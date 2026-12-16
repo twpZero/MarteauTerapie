@@ -1,0 +1,145 @@
+import { generateSymmetricKey, open, seal, type EventDraft, type PayloadVault } from '@/core';
+import { assessmentDrafts as a, assessmentModule } from '@/modules/assessment';
+import { classroomDrafts as c, classroomModule, type SessionInput } from '@/modules/classroom';
+import {
+  competencyDrafts,
+  competencyModule,
+  ecsfFramework,
+  ecsfItemId,
+  ecsfSkills,
+} from '@/modules/competency';
+import { credentialsModule } from '@/modules/credentials';
+import { feedbackDrafts as f, feedbackModule } from '@/modules/feedback';
+import { groupDrafts, groupsModule } from '@/modules/groups';
+import { keyringModule } from '@/modules/keyring';
+import { acme } from '@/modules/testing/org';
+import { cyberTrainers, trainersDrafts as t, trainersModule } from '@/modules/trainers';
+import { inboxOf, type InboxItem } from './inbox';
+
+async function allKeys(): Promise<PayloadVault> {
+  const key = await generateSymmetricKey('k');
+  return {
+    seal: async (event) => seal(event.payload, key),
+    open: async (_tenant, sealed) => open(sealed, key),
+  };
+}
+
+const pressure = ecsfItemId('soft', 'Work under pressure');
+const hour = 3_600_000;
+
+async function setup() {
+  const h = await acme([
+    groupsModule,
+    competencyModule,
+    classroomModule,
+    assessmentModule,
+    feedbackModule,
+    trainersModule,
+    credentialsModule,
+    keyringModule,
+  ]);
+  h.runtime.useVault(await allKeys());
+  const run = (draft: EventDraft) => h.runtime.dispatch(draft);
+  await run(competencyDrafts.importFramework('olga', 'acme', ecsfFramework));
+  await run(competencyDrafts.importFramework('olga', 'acme', ecsfSkills));
+  await run(groupDrafts.create('tom', 'acme', 'blue', 'Blue team'));
+  await run(groupDrafts.addMember('tom', 'acme', 'blue', 'sara'));
+  await run(groupDrafts.addMember('tom', 'acme', 'blue', 'sam'));
+  const kinds = (user: string, now: number) =>
+    inboxOf(h.runtime.state, 'acme', user, now).map((i: InboxItem) => i.kind);
+  return { ...h, run, kinds };
+}
+
+const at = (iso: string, hours: number): SessionInput => ({
+  title: `Drill at ${iso}`,
+  groups: ['blue'],
+  start: iso,
+  end: new Date(Date.parse(iso) + hours * hour).toISOString(),
+  meeting: { kind: 'none' },
+});
+
+describe('inbox', () => {
+  it('asks for the register, the ratings of the focus, and today’s sessions', async () => {
+    const h = await setup();
+    // The harness clock is at 2026-01-01; sessions start then.
+    await h.run(
+      c.schedule('tom', 'acme', 'past', {
+        ...at('2026-01-01T00:00:00.000Z', 1),
+        focus: [pressure],
+      }),
+    );
+    const now = Date.parse('2026-01-01T03:00:00.000Z');
+    await h.run(c.schedule('tom', 'acme', 'later', at('2026-01-01T15:00:00.000Z', 1)));
+    await h.run(c.schedule('tom', 'acme', 'old', at('2026-01-01T00:00:00.000Z', 1)));
+
+    const items = inboxOf(h.runtime.state, 'acme', 'tom', now);
+    const register = items.find((i) => i.kind === 'register' && i.session.id === 'past');
+    expect(register).toMatchObject({ marked: 0, expected: 2 });
+    expect(items.some((i) => i.kind === 'ratings' && i.session.id === 'past')).toBe(true);
+    expect(items.some((i) => i.kind === 'ratings' && i.session.id === 'old')).toBe(false);
+    // "Later" starts today, unless the day has changed where the test runs.
+    const sameDay =
+      new Date(now).getDate() === new Date(Date.parse('2026-01-01T15:00:00.000Z')).getDate();
+    expect(items.some((i) => i.kind === 'startsToday' && i.session.id === 'later')).toBe(sameDay);
+
+    // Done: the register is complete and someone is rated.
+    for (const id of ['past', 'old']) {
+      await h.run(c.mark('tom', 'acme', id, { learner: 'sara', status: 'present' }));
+      await h.run(c.mark('tom', 'acme', id, { learner: 'sam', status: 'absent' }));
+    }
+    await h.run(a.rate('tom', 'acme', 'past', { learner: 'sara', ratings: { [pressure]: 2 } }));
+    expect(h.kinds('tom', now).filter((k) => k === 'register' || k === 'ratings')).toEqual([]);
+
+    // Learners and other teachers see none of it; old sessions drop out after two weeks.
+    expect(h.kinds('sara', now)).toEqual([]);
+    expect(h.kinds('tina', now)).toEqual([]);
+    await h.run(c.schedule('tom', 'acme', 'stale', at('2026-01-01T00:00:00.000Z', 1)));
+    expect(
+      inboxOf(h.runtime.state, 'acme', 'tom', now + 15 * 24 * hour).some(
+        (i) => i.kind === 'register',
+      ),
+    ).toBe(false);
+  });
+
+  it('lists feedback to give until it is given', async () => {
+    const h = await setup();
+    await h.run(
+      f.open('sara', 'acme', 'r1', {
+        kind: 'work',
+        title: 'My incident report',
+        reviewers: ['sam'],
+        criteria: ['Clarity'],
+      }),
+    );
+    expect(h.kinds('sam', Date.now())).toEqual(['feedback']);
+    expect(h.kinds('sara', Date.now())).toEqual([]);
+    await h.run(f.review('sam', 'acme', 'r1', { user: 'sara', relation: 'peer', ratings: [4] }));
+    expect(h.kinds('sam', Date.now())).toEqual([]);
+  });
+
+  it('tells coaches which micro-badges to confirm and managers which grade to award', async () => {
+    const h = await setup();
+    await h.run(t.importFramework('olga', 'acme', cyberTrainers));
+    await h.run(t.enrol('olga', 'acme', 'tom', ['adam']));
+    // Grade 1: one star everywhere, two on H2, H3 and S1.
+    const stars = Object.fromEntries(
+      cyberTrainers.skills.map((s) => [s.id, ['H2', 'H3', 'S1'].includes(s.id) ? 2 : 1]),
+    );
+    await h.run(t.assess('olga', 'acme', 'tom', { stars }));
+
+    const adam = inboxOf(h.runtime.state, 'acme', 'adam', Date.now());
+    const badges = adam.find((i) => i.kind === 'badges');
+    expect(badges && badges.kind === 'badges' && badges.badges.length).toBe(19);
+    expect(h.kinds('olga', Date.now())).toContain('grade');
+    expect(h.kinds('tom', Date.now())).not.toContain('grade');
+
+    const first = cyberTrainers.badges.find((b) => b.target === 1)!;
+    await h.run(t.awardBadge('adam', 'acme', 'tom', first.id));
+    const after = inboxOf(h.runtime.state, 'acme', 'adam', Date.now()).find(
+      (i) => i.kind === 'badges',
+    );
+    expect(after && after.kind === 'badges' && after.badges).not.toContain(first.id);
+    await h.run(t.awardGrade('olga', 'acme', 'tom', 1));
+    expect(h.kinds('olga', Date.now())).not.toContain('grade');
+  });
+});
