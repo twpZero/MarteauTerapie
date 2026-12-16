@@ -20,7 +20,7 @@ export interface Portfolio {
     sessions?: number;
     courses?: number;
     labs?: number;
-    badges: { id: string; title: string; at: string }[];
+    badges: { id: string; title: string; at: string; credential?: SignedCredential }[];
   };
 }
 

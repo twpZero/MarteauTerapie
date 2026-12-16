@@ -53,7 +53,9 @@ export function PortfolioView({ portfolio, holder }: { portfolio: Portfolio; hol
         </section>
       )}
 
-      {portfolio.teaching && <TeachingPart teaching={portfolio.teaching} date={date} />}
+      {portfolio.teaching && (
+        <TeachingPart teaching={portfolio.teaching} date={date} holder={holder} />
+      )}
 
       {portfolio.profiles.length > 0 && (
         <section className="stack-tight" aria-labelledby="portfolio-profiles">
@@ -128,9 +130,11 @@ export function PortfolioView({ portfolio, holder }: { portfolio: Portfolio; hol
 function TeachingPart({
   teaching,
   date,
+  holder,
 }: {
   teaching: NonNullable<Portfolio['teaching']>;
   date: (iso: string) => string;
+  holder: string | undefined;
 }) {
   const { t, tn, locale } = useI18n();
   const counts = [
@@ -160,11 +164,45 @@ function TeachingPart({
                   {b.id} · {b.title}
                 </strong>{' '}
                 <span className="muted">{date(b.at)}</span>
+                {b.credential && <CredentialCheck credential={b.credential} holder={holder} />}
               </li>
             ))}
           </ul>
         </>
       )}
     </section>
+  );
+}
+
+/** A credential in a shared document: checked when opened from a link or a file. */
+function CredentialCheck({ credential, holder }: { credential: Credential; holder?: string }) {
+  const { t } = useI18n();
+  const [check, setCheck] = useState<{ for: Credential; result: Check }>();
+  useEffect(() => {
+    if (!holder) return;
+    let live = true;
+    void verifyCredential(credential).then(
+      (result) => live && setCheck({ for: credential, result }),
+    );
+    return () => {
+      live = false;
+    };
+  }, [credential, holder]);
+  const result = check?.for === credential ? check.result : undefined;
+  if (!holder) return <span className="tag">{t('portfolio.credential')}</span>;
+  if (!result) return <span className="tag">{t('portfolio.checking')}</span>;
+  return result.ok ? (
+    <p className="ok">
+      {t('portfolio.verified', { issuer: credential.issuer.name })}{' '}
+      {credential.credentialSubject.id === holder ? (
+        t('portfolio.toHolder')
+      ) : (
+        <>
+          {t('portfolio.toOther')} <code className="wrap">{credential.credentialSubject.id}</code>
+        </>
+      )}
+    </p>
+  ) : (
+    <p className="error">{t(`verify.reason.${result.reason}`)}</p>
   );
 }

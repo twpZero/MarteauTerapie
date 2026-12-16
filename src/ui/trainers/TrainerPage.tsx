@@ -12,6 +12,7 @@ import { useAction } from '../common/useAction';
 import { useI18n } from '../i18n/I18nProvider';
 import { useOrg } from '../session/RequireOrg';
 import { AchievementsSection } from './AchievementsSection';
+import { CredentialsSection } from './CredentialsSection';
 import { GradeSection } from './GradeSection';
 import { LogbookSection } from './LogbookSection';
 import { ObservationsSection } from './ObservationsSection';
@@ -60,6 +61,7 @@ export function TrainerPage() {
       <TeachingSection userId={trainer.id} />
       <SkillsSection programme={programme} trainer={trainer} {...(profile ? { profile } : {})} />
       <AchievementsSection programme={programme} trainer={trainer} evaluates={rights.evaluates} />
+      {rights.self && <CredentialsSection framework={programme.framework} trainer={trainer} />}
       {!profile ? (
         <p role="note" className="muted">
           {t('trainers.private')}

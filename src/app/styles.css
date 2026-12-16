@@ -1649,3 +1649,13 @@ fieldset.segmented {
 .brief-tier {
   font-size: 1.15rem;
 }
+/* A trainer's credentials, one per line */
+.credential-row {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 0.25rem 1rem;
+  align-items: center;
+  padding: 0.4rem 0;
+  border-bottom: 1px solid var(--border);
+}

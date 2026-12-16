@@ -561,6 +561,10 @@ See [ADR 14](adr/0014-skill-level-scale.md).
 - M30: `Portfolio.teaching` (hour tier, counts, micro-badges), signed and shared like
   the rest of the portfolio (`ui/portfolio/ShareActions`); `hourTier` and `nextTier` in
   `stats/teaching.ts`; `ui/trainers/BriefPage` at `/trainers/brief`.
+- M31 ([ADR 16](adr/0016-named-credentials-for-trainers.md)): credential requests have a
+  `kind` and a `recipient`; `achievementFor` turns a request into what it certifies;
+  `identifiersOf` writes the OB 3.0 identifiers. Trainer awards keep their `event`.
+  `ui/credentials/Recipient` hashes the email on the device.
 
 ## Path to a backend (no domain refactor)
 

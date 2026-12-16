@@ -1,7 +1,7 @@
 # Roadmap
 
 Milestones are vertical slices: each ships working, tested features on GitHub Pages.
-M0 to M30 are done.
+M0 to M31 are done.
 
 | #   | Milestone           | Content                                                                                                                                                                    |
 | --- | ------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -36,6 +36,7 @@ M0 to M30 are done.
 | M28 | Teacher rewards     | XP and coins for publishing a course or a path, rating a session's learners, trainer micro-badges, achievements and grades; set apart in the settings                      |
 | M29 | Trainer statistics  | Sessions taught and their hours, courses, paths and labs written, updates over 12 months, reviews given, sessions rated; on the trainer page and per teacher in Statistics |
 | M30 | Teacher brief       | Hours of live teaching as an order (20, 100, 1,000, 10,000), sessions, courses and labs, micro-badges earned; printed or shared as a signed link like the portfolio        |
+| M31 | Named credentials   | Recipient named in every credential (name in clear, email hashed with a salt); Open Badges for trainer micro-badges, achievements and grades, in the teacher brief         |
 
 ## Carried over
 
