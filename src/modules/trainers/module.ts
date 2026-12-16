@@ -1,5 +1,5 @@
 import { defineModule, Verbs, type DomainEvent, type StateView } from '@/core';
-import { memberOf } from '../tenancy';
+import { invitedAsTrainer, memberOf } from '../tenancy';
 import {
   activeTrainer,
   coachesOf,
@@ -56,6 +56,15 @@ const reviewed = (e: DomainEvent, state: StateView) =>
 
 const sealForTrainer = (_: unknown, e: DomainEvent) => `coaching:${e.object.id}`;
 
+/**
+ * Joining with a trainer invite enrols the new member, by rule only: the invite, made by
+ * someone who runs the programme, is the decision.
+ */
+const selfEnrolledByInvite = (e: DomainEvent, state: StateView) =>
+  e.context.source === 'rule' &&
+  e.actor === e.object.id &&
+  invitedAsTrainer(state, e.context.tenant, e.actor);
+
 export const trainersModule = defineModule({
   id: TRAINERS,
   eventTypes: {
@@ -80,7 +89,7 @@ export const trainersModule = defineModule({
       verb: Verbs.joined,
       validate: coachesErrors,
       authorize: (e, state) =>
-        manages(e, state) &&
+        (manages(e, state) || selfEnrolledByInvite(e, state)) &&
         !!memberOf(state, e.context.tenant, e.object.id) &&
         !activeTrainer(state, e.context.tenant, e.object.id) &&
         coachesFit(e, state),
@@ -231,4 +240,28 @@ export const trainersModule = defineModule({
     },
   },
   projections: [trainersProjection],
+  queries: {
+    'trainers.invitedTrainer': (state, args) =>
+      invitedAsTrainer(state, String(args.tenant), String(args.user)) &&
+      !activeTrainer(state, String(args.tenant), String(args.user)),
+  },
+  rules: [
+    {
+      id: 'trainers.enrol-invited',
+      description: 'Joining with a trainer invite enrols the new member in the programme.',
+      when: { type: 'tenancy.member.joined' },
+      if: {
+        query: 'trainers.invitedTrainer',
+        args: { tenant: '{{event.context.tenant}}', user: '{{event.actor}}' },
+        eq: true,
+      },
+      then: [
+        {
+          type: 'trainers.trainer.enrolled',
+          object: { kind: 'trainer', id: '{{event.actor}}' },
+          payload: { coaches: [] },
+        },
+      ],
+    },
+  ],
 });

@@ -23,6 +23,8 @@ export interface Member {
   roles: Role[];
   affiliation: Affiliation;
   joinedAt: string;
+  /** Invite code they joined with (absent for the creator) */
+  invite?: string;
 }
 
 export interface Invite {
@@ -34,6 +36,8 @@ export interface Invite {
   maxUses: number;
   uses: number;
   revoked: boolean;
+  /** Joining also enrols them in the trainer programme */
+  trainer?: boolean;
 }
 
 export interface Tenant {
@@ -100,6 +104,13 @@ export function tenantsOf(state: StateView, userId: string): Tenant[] {
   return Object.values(tenancyOf(state).tenants).filter((t) => t.members[userId]);
 }
 
+/** Joined with an invite that makes them a trainer, internal or external. */
+export function invitedAsTrainer(state: StateView, tenant: string, userId: string): boolean {
+  const t = tenancyOf(state).tenants[tenant];
+  const code = t?.members[userId]?.invite;
+  return !!code && !!t?.invites[code]?.trainer;
+}
+
 export function inviteUsable(invite: Invite | undefined, at: string): boolean {
   return (
     !!invite &&
@@ -120,6 +131,7 @@ interface InvitePayload {
   affiliation: Affiliation;
   expiresAt?: string;
   maxUses: number;
+  trainer?: boolean;
 }
 interface JoinPayload {
   code: string;
@@ -186,6 +198,7 @@ export const tenancyProjection = defineProjection<TenancyState>({
               maxUses: p.maxUses,
               uses: 0,
               revoked: false,
+              ...(p.trainer ? { trainer: true } : {}),
             },
           },
         }));
@@ -212,6 +225,7 @@ export const tenancyProjection = defineProjection<TenancyState>({
                 roles: invite.roles,
                 affiliation: invite.affiliation,
                 joinedAt: e.time,
+                invite: code,
               },
             },
           };
@@ -300,6 +314,12 @@ export const tenancyModule = defineModule({
           ...(Number.isInteger(v.maxUses) && v.maxUses! > 0
             ? []
             : ['maxUses must be a positive integer']),
+          ...(v.trainer === undefined || typeof v.trainer === 'boolean'
+            ? []
+            : ['trainer must be true or false']),
+          ...(v.trainer && !v.roles?.includes('teacher')
+            ? ['a trainer invite makes a teacher']
+            : []),
         ];
       },
       authorize: (e, state) => {
@@ -405,6 +425,7 @@ export const tenancyDrafts = {
       affiliation: Affiliation;
       maxUses?: number;
       expiresAt?: string;
+      trainer?: boolean;
     },
   ): EventDraft => ({
     type: 'tenancy.invite.created',
