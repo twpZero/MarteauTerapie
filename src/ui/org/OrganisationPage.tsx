@@ -11,6 +11,7 @@ import {
   type Tenant,
 } from '@/modules/tenancy';
 import { ErrorText } from '../common/ErrorText';
+import { AccountRecovery } from '../recovery/AccountRecovery';
 import { inviteToken, newId } from '../common/ids';
 import { useDisplayNames } from '../common/names';
 import { useAction } from '../common/useAction';
@@ -31,6 +32,7 @@ function Organisation({ tenant, userId }: { tenant: Tenant; userId: string }) {
   const { t } = useI18n();
   const manage = useRuntimeState((r) => can(r.state, tenant.id, userId, 'tenant.manage'));
   const invite = useRuntimeState((r) => can(r.state, tenant.id, userId, 'members.invite'));
+  const recover = useRuntimeState((r) => can(r.state, tenant.id, userId, 'accounts.recover'));
 
   return (
     <section className="stack">
@@ -39,6 +41,7 @@ function Organisation({ tenant, userId }: { tenant: Tenant; userId: string }) {
       <SyncPanel tenantId={tenant.id} manage={manage} />
       <Members tenant={tenant} userId={userId} manage={manage} />
       {invite && <Invites tenant={tenant} userId={userId} manage={manage} />}
+      {recover && <AccountRecovery tenant={tenant} userId={userId} />}
       <p className="hint">{t('org.affiliationHelp')}</p>
     </section>
   );

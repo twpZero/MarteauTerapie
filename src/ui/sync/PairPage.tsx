@@ -20,6 +20,7 @@ export function PairPage() {
   const nonce = params.get('nonce') ?? '';
   const orgsParam = params.getAll('org').join('|');
   const orgs = useMemo(() => parseOrgs(orgsParam ? orgsParam.split('|') : []), [orgsParam]);
+  const recovery = params.get('recovery') === '1';
   const { localProfiles } = useSession();
 
   if (!user || !nonce || Object.keys(orgs).length === 0) {
@@ -40,17 +41,20 @@ export function PairPage() {
       </section>
     );
   }
-  return <Pair user={user} nonce={nonce} orgs={orgs} />;
+  return <Pair user={user} nonce={nonce} orgs={orgs} recovery={recovery} />;
 }
 
 function Pair({
   user,
   nonce,
   orgs,
+  recovery,
 }: {
   user: string;
   nonce: string;
   orgs: Record<string, string>;
+  /** Approved by an administrator rather than by another device of the person. */
+  recovery: boolean;
 }) {
   const { t } = useI18n();
   const sync = useSync();
@@ -93,7 +97,7 @@ function Pair({
   return (
     <section className="card narrow stack">
       <h1>{name ? t('pair.titleNamed', { name }) : t('pair.title')}</h1>
-      <p>{t('pair.help')}</p>
+      <p>{recovery ? t('pair.recoveryHelp') : t('pair.help')}</p>
       <p className="pair-code" aria-live="polite">
         {t('pair.code')} <strong data-testid="pair-code">{code || '…'}</strong>
       </p>
