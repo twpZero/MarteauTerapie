@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import {
   attendanceSummary,
   classroomDrafts as c,
@@ -13,6 +13,7 @@ import { newId } from '../common/ids';
 import { useI18n } from '../i18n/I18nProvider';
 import { useRuntimeState } from '../runtime/RuntimeProvider';
 import { useOrg } from '../session/RequireOrg';
+import { useFramework } from '../competency/common';
 import { SessionForm } from './SessionForm';
 import { formatSlot } from './time';
 
@@ -20,7 +21,16 @@ export function SessionsPage() {
   const { t, tn, locale } = useI18n();
   const { tenantId, userId, dispatch } = useOrg();
   const navigate = useNavigate();
-  const [scheduling, setScheduling] = useState(false);
+  const [params] = useSearchParams();
+  const framework = useFramework();
+  // From the coverage page: a session for a group, on its gaps.
+  const planned = {
+    groups: params.get('plan') ? [params.get('plan')!] : [],
+    focus: (params.get('focus') ?? '')
+      .split(',')
+      .filter((id) => framework.competencies[id] && !framework.competencies[id].archived),
+  };
+  const [scheduling, setScheduling] = useState(planned.groups.length > 0);
   const manages = useRuntimeState((r) => can(r.state, tenantId, userId, 'sessions.manage'));
   const sessions = useRuntimeState((r) => sessionsFor(r.state, tenantId, userId));
   const mine = useRuntimeState((r) => attendanceSummary(r.state, tenantId, userId));
@@ -49,6 +59,8 @@ export function SessionsPage() {
       {scheduling && (
         <SessionForm
           label={t('sessions.schedule')}
+          initialGroups={planned.groups}
+          initialFocus={planned.focus}
           onCancel={() => setScheduling(false)}
           onSave={async (input) => {
             const id = newId('session');
