@@ -1,6 +1,15 @@
 import { groupDrafts as g, groupsModule } from '../groups';
 import { acme } from '../testing/org';
-import { accessDrafts as a, accessModule, canAccess, resourceOf, type Permission } from '.';
+import {
+  accessDrafts as a,
+  accessModule,
+  canAccess,
+  permissionOf,
+  resourceOf,
+  setPermissionDrafts,
+  type Grant,
+  type Permission,
+} from '.';
 
 const course = { kind: 'course', id: 'web-101' };
 
@@ -148,5 +157,41 @@ describe('access module', () => {
       a.grant('tom', 'acme', course, { to: { kind: 'tenant' }, permission: 'view' }),
     );
     expect(resourceOf(h.runtime.state, 'acme', course)?.classification).toBe('external');
+  });
+});
+
+describe('access: one permission per grantee', () => {
+  const resource = {
+    ref: { kind: 'course', id: 'web' },
+    tenant: 'acme',
+    owner: 'tom',
+    classification: 'internal' as const,
+    grants: [
+      { to: { kind: 'group' as const, id: 'blue' }, permission: 'view' as const },
+      { to: { kind: 'group' as const, id: 'blue' }, permission: 'edit' as const },
+      { to: { kind: 'tenant' as const }, permission: 'view' as const },
+    ],
+  };
+  const blue = { kind: 'group' as const, id: 'blue' };
+
+  it('reads the strongest permission', () => {
+    expect(permissionOf(resource, blue)).toBe('edit');
+    expect(permissionOf(resource, { kind: 'tenant' })).toBe('view');
+    expect(permissionOf(resource, { kind: 'group', id: 'red' })).toBeUndefined();
+  });
+
+  it('sets exactly one permission, or none', () => {
+    const kinds = (permission?: Permission) =>
+      setPermissionDrafts('tom', resource, blue, permission).map(
+        (d) => `${d.type}:${(d.payload as Grant).permission}`,
+      );
+    expect(kinds('review')).toEqual([
+      'access.grant.revoked:view',
+      'access.grant.revoked:edit',
+      'access.grant.given:review',
+    ]);
+    expect(kinds('edit')).toEqual(['access.grant.revoked:view']);
+    expect(kinds(undefined)).toEqual(['access.grant.revoked:view', 'access.grant.revoked:edit']);
+    expect(setPermissionDrafts('tom', resource, { kind: 'tenant' }, 'view')).toEqual([]);
   });
 });

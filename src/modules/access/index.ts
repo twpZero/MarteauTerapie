@@ -235,3 +235,45 @@ export const accessDrafts = {
     payload: grant,
   }),
 };
+
+// ---- one grantee's permission, for grids ---------------------------------------------
+
+const RANK: Record<Permission, number> = { view: 1, review: 2, edit: 3 };
+
+const sameGrantee = (a: Grantee, b: Grantee) =>
+  a.kind === b.kind && (a.kind === 'tenant' || a.id === (b as { id: string }).id);
+
+/** The strongest permission a grantee holds on a resource (edit, then review, then view). */
+export function permissionOf(resource: Resource, to: Grantee): Permission | undefined {
+  return resource.grants
+    .filter((g) => sameGrantee(g.to, to))
+    .map((g) => g.permission)
+    .sort((a, b) => RANK[b] - RANK[a])[0];
+}
+
+/**
+ * The events that leave a grantee with exactly `permission` on a resource (none when
+ * undefined): grants of other permissions are revoked, the wanted one added if missing.
+ */
+export function setPermissionDrafts(
+  actor: string,
+  resource: Resource,
+  to: Grantee,
+  permission: Permission | undefined,
+): EventDraft[] {
+  const held = resource.grants.filter((g) => sameGrantee(g.to, to));
+  return [
+    ...held
+      .filter((g) => g.permission !== permission)
+      .map((g) => accessDrafts.revoke(actor, resource.tenant, resource.ref, g)),
+    ...(permission && !held.some((g) => g.permission === permission)
+      ? [accessDrafts.grant(actor, resource.tenant, resource.ref, { to, permission })]
+      : []),
+  ];
+}
+
+/** May this user change who can access the resource? Its owner and access managers may. */
+export function mayShare(state: StateView, tenant: string, user: string, ref: ObjectRef): boolean {
+  const r = resourceOf(state, tenant, ref);
+  return !!r && (r.owner === user || can(state, tenant, user, 'access.manage'));
+}
