@@ -1,7 +1,7 @@
 # Roadmap
 
 Milestones are vertical slices: each ships working, tested features on GitHub Pages.
-M0 to M36 are done.
+M0 to M37 are done.
 
 | #   | Milestone           | Content                                                                                                                                                                    |
 | --- | ------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -42,6 +42,7 @@ M0 to M36 are done.
 | M34 | PDFs in lessons     | A PDF of up to 5 MB in a lesson, kept in the shared log and synced; shown in the page and downloadable; sync messages of any size over WebRTC                              |
 | M35 | Account recovery    | A recovery kit under a passphrase that can only add a device; a recovery link approved by an administrator; every recovery logged for the person and the admins            |
 | M36 | Guest attendees     | Staff add attendees without an account to groups, registers and evaluations; a claim link lets the attendee take it over, records included                                 |
+| M37 | ECSF skill tree     | The 149 ECSF items in a tree from 13 roots, with what each builds on: a recommended order that never locks; shown on each skill, editable                                  |
 
 ## Carried over
 

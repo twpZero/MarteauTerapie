@@ -5,6 +5,7 @@ import { catalogOf, courseOf, exerciseOf, lessonOf } from '@/modules/catalog';
 import { sessionOf } from '@/modules/classroom';
 import {
   competencyDrafts as d,
+  foundationsOf,
   levelInfo,
   localizedStep,
   standingOf,
@@ -120,6 +121,16 @@ function Details({ competency: c }: { competency: Competency }) {
   const children = Object.values(framework.competencies).filter(
     (x) => x.parent === c.id && !x.archived,
   );
+  const buildsOn = (c.buildsOn ?? []).flatMap((id) => framework.competencies[id] ?? []);
+  const leadsTo = Object.values(framework.competencies).filter(
+    (x) => x.buildsOn?.includes(c.id) && !x.archived,
+  );
+  // Foundations not started yet, while this one isn't either: what to learn first.
+  const first = useRuntimeState((r) =>
+    foundationsOf(c).filter(
+      (id) => framework.competencies[id] && levelInfo(r.state, tenantId, userId, id).level === 0,
+    ),
+  );
   const aligned = Object.values(framework.alignments).filter((a) => a.competency === c.id);
   const refName = (ref: MappingRef) =>
     ref.kind === 'value'
@@ -154,6 +165,17 @@ function Details({ competency: c }: { competency: Competency }) {
           </span>
         </p>
         {info.locked && <RequirementList missing={info.missing} />}
+        {!info.locked && info.level === 0 && first.length > 0 && (
+          <p className="hint">
+            {t('skills.first')}{' '}
+            {first.map((id, i) => (
+              <span key={id}>
+                {i > 0 && ', '}
+                <Link to={`/competencies/${id}`}>{name(framework.competencies[id])}</Link>
+              </span>
+            ))}
+          </p>
+        )}
       </div>
       <LevelScale competency={c} level={info.level} />
 
@@ -179,6 +201,8 @@ function Details({ competency: c }: { competency: Competency }) {
             </dd>
           </>
         )}
+        <LinkList title={t('skills.buildsOn')} items={buildsOn} />
+        <LinkList title={t('skills.leadsTo')} items={leadsTo} />
         {c.tags.length > 0 && (
           <>
             <dt>{t('skills.tags')}</dt>
@@ -255,6 +279,24 @@ function Details({ competency: c }: { competency: Competency }) {
       </section>
       {reviewer && !c.archived && <ReviewPanel competency={c} />}
     </section>
+  );
+}
+
+function LinkList({ title, items }: { title: string; items: Competency[] }) {
+  const { name } = useLocalized();
+  if (items.length === 0) return null;
+  return (
+    <>
+      <dt>{title}</dt>
+      <dd>
+        {items.map((x, i) => (
+          <span key={x.id}>
+            {i > 0 && ', '}
+            <Link to={`/competencies/${x.id}`}>{name(x)}</Link>
+          </span>
+        ))}
+      </dd>
+    </>
   );
 }
 

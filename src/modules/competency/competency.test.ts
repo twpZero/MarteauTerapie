@@ -15,6 +15,8 @@ import {
   ecsfNiceMapping,
   emptyTenant,
   importBundle,
+  foundationsOf,
+  saveCompetency,
   integrityErrors,
   levelInfo,
   levelOf,
@@ -113,6 +115,46 @@ describe('competency: seed frameworks', () => {
     expect(report?.tags).toContain(ecsfProfileId('pentester'));
     expect(items.some((c) => c.name.includes('risk- informed'))).toBe(false);
     expect(ecsfSkills.license).toContain('CC BY 4.0');
+  });
+
+  it('arranges the ECSF items in a tree whose links only recommend an order', () => {
+    let t = emptyTenant();
+    for (const f of SEED_FRAMEWORKS) t = importBundle(t, f, { actor: 'x', time: 't' });
+    const items = Object.values(t.competencies).filter((c) => c.source === 'ecsf-skills');
+    expect(items.filter((c) => !c.parent)).toHaveLength(13);
+    expect(items.every((c) => !c.requires)).toBe(true);
+    const byName = (name: string) => items.find((c) => c.name.startsWith(name))!;
+    const hacking = byName('Conduct ethical hacking');
+    expect(t.competencies[hacking.parent!]?.name).toBe('Identify and exploit vulnerabilities');
+    expect(hacking.buildsOn?.map((id) => t.competencies[id]?.name)).toEqual([
+      'Understand, practice and adhere to ethical requirements and standards',
+    ]);
+    // Every item reaches a root through its foundations, without loops.
+    const depth = (id: string, seen = new Set<string>()): number => {
+      const c = t.competencies[id]!;
+      expect(seen.has(id)).toBe(false);
+      const next = foundationsOf(c);
+      return next.length ? 1 + Math.max(...next.map((n) => depth(n, new Set([...seen, id])))) : 0;
+    };
+    expect(Math.max(...items.map((c) => depth(c.id)))).toBeGreaterThanOrEqual(6);
+  });
+
+  it('refuses unknown or circular recommended orders', () => {
+    let t = emptyTenant();
+    t = saveCompetency(t, { id: 'a', name: 'A' });
+    t = saveCompetency(t, { id: 'b', name: 'B', buildsOn: ['a', 'a'] });
+    expect(t.competencies.b?.buildsOn).toEqual(['a']);
+    expect(integrityErrors(t)).toEqual([]);
+    expect(integrityErrors(saveCompetency(t, { id: 'a', name: 'A', parent: 'b' }))).toContain(
+      'b: recommended order cycle',
+    );
+    expect(integrityErrors(saveCompetency(t, { id: 'c', name: 'C', buildsOn: ['x'] }))).toEqual([
+      'c: builds on unknown x',
+    ]);
+    // null clears the links
+    expect(
+      saveCompetency(t, { id: 'b', name: 'B', buildsOn: null }).competencies.b,
+    ).not.toHaveProperty('buildsOn');
   });
 
   it('lists job profiles and splits their competencies by aptitude type', async () => {

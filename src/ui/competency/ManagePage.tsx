@@ -19,7 +19,7 @@ import { useAction } from '../common/useAction';
 import { useI18n } from '../i18n/I18nProvider';
 import { useRuntimeState } from '../runtime/RuntimeProvider';
 import { useOrg } from '../session/RequireOrg';
-import { activeCompetencies, useFramework } from './common';
+import { activeCompetencies, useFramework, useLocalized } from './common';
 import { RequirementBuilder } from '../requirements/RequirementBuilder';
 
 export function ManagePage() {
@@ -60,6 +60,12 @@ function Frameworks() {
         {SEED_FRAMEWORKS.map((f) => {
           const imported = framework.frameworks[f.id];
           const needs = (f.requires ?? []).filter((r) => !framework.frameworks[r]);
+          const outdated = !!imported && imported.version !== f.version;
+          const verb = outdated
+            ? t('manage.update')
+            : imported
+              ? t('manage.reimport')
+              : t('manage.import');
           return (
             <li key={f.id} className="row framework">
               <div>
@@ -67,18 +73,25 @@ function Frameworks() {
                 {f.note && <p className="hint">{f.note}</p>}
               </div>
               <span className="inline">
-                {imported && <span className="tag">{t('manage.imported')}</span>}
+                {imported &&
+                  (outdated ? (
+                    <span className="hint">
+                      {t('manage.newVersion', { version: imported.version })}
+                    </span>
+                  ) : (
+                    <span className="tag">{t('manage.imported')}</span>
+                  ))}
                 {needs.length > 0 ? (
                   <span className="muted">{t('manage.needs', { names: needs.join(', ') })}</span>
                 ) : (
                   <button
                     type="button"
-                    className={imported ? 'secondary' : undefined}
+                    className={imported && !outdated ? 'secondary' : undefined}
                     disabled={action.pending}
                     onClick={() => void action.run(d.importFramework(userId, tenantId, f))}
-                    aria-label={`${imported ? t('manage.reimport') : t('manage.import')}: ${f.name}`}
+                    aria-label={`${verb}: ${f.name}`}
                   >
-                    {imported ? t('manage.reimport') : t('manage.import')}
+                    {verb}
                   </button>
                 )}
               </span>
@@ -166,6 +179,60 @@ export const parseThresholds = (text: string) =>
     .filter(Boolean)
     .map(Number);
 
+/** What a competency is best learnt after, besides its parent: recommended, never locking. */
+function BuildsOnPicker({
+  value,
+  onChange,
+  candidates,
+}: {
+  value: string[];
+  onChange: (ids: string[]) => void;
+  candidates: Competency[];
+}) {
+  const { t } = useI18n();
+  const framework = useFramework();
+  const { name } = useLocalized();
+  const left = candidates.filter((c) => !value.includes(c.id));
+  return (
+    <fieldset className="stack">
+      <legend>{t('skills.buildsOn')}</legend>
+      <p className="hint">{t('manage.buildsOnHelp')}</p>
+      {value.length > 0 && (
+        <ul className="plain badges">
+          {value.map((id) => (
+            <li key={id} className="tag">
+              {name(framework.competencies[id], id)}{' '}
+              <button
+                type="button"
+                className="link"
+                aria-label={t('manage.buildsOnRemove', {
+                  name: name(framework.competencies[id], id),
+                })}
+                onClick={() => onChange(value.filter((x) => x !== id))}
+              >
+                ×
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
+      {value.length < 10 && left.length > 0 && (
+        <label>
+          {t('manage.buildsOnAdd')}
+          <select value="" onChange={(e) => e.target.value && onChange([...value, e.target.value])}>
+            <option value="">{t('manage.none')}</option>
+            {left.map((c) => (
+              <option key={c.id} value={c.id}>
+                {name(c)}
+              </option>
+            ))}
+          </select>
+        </label>
+      )}
+    </fieldset>
+  );
+}
+
 function CompetencyForm({ competency, onDone }: { competency?: Competency; onDone: () => void }) {
   const { t } = useI18n();
   const { tenantId, userId, dispatch } = useOrg();
@@ -179,6 +246,7 @@ function CompetencyForm({ competency, onDone }: { competency?: Competency; onDon
   );
   const [tags, setTags] = useState(competency?.tags ?? []);
   const [requires, setRequires] = useState(competency?.requires ?? null);
+  const [buildsOn, setBuildsOn] = useState(competency?.buildsOn ?? []);
   const save = useAction(async () => {
     const id = competency?.id ?? newId('skill');
     await dispatch(
@@ -191,6 +259,7 @@ function CompetencyForm({ competency, onDone }: { competency?: Competency; onDon
         thresholds: parseThresholds(thresholds),
         tags,
         requires,
+        buildsOn: buildsOn.length ? buildsOn : null,
       }),
     );
     onDone();
@@ -260,6 +329,11 @@ function CompetencyForm({ competency, onDone }: { competency?: Competency; onDon
           onChange={setTags}
         />
       ))}
+      <BuildsOnPicker
+        value={buildsOn}
+        onChange={setBuildsOn}
+        candidates={candidates.filter((c) => c.id !== parent)}
+      />
       <RequirementBuilder
         legend={t('editor.requires')}
         value={requires}
