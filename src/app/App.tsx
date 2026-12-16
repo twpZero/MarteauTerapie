@@ -19,6 +19,9 @@ import { XapiForwarding } from '@/ui/integrations/xapi';
 import { KeyKeeper } from '@/ui/classroom/keys';
 
 // Course pages pull in the Markdown renderer: load them on demand.
+const AccessGridPage = lazy(() =>
+  import('@/ui/access/AccessGridPage').then((m) => ({ default: m.AccessGridPage })),
+);
 const CatalogPage = lazy(() =>
   import('@/ui/catalog/CatalogPage').then((m) => ({ default: m.CatalogPage })),
 );
@@ -173,6 +176,7 @@ const routes = [
       { path: 'portfolio', element: org(<PortfolioPage />) },
       { path: 'integrations', element: org(<IntegrationsPage />) },
       { path: 'catalog', element: org(<CatalogPage />) },
+      { path: 'catalog/access', element: org(<AccessGridPage />) },
       { path: 'courses/:courseId', element: org(<CoursePage />) },
       { path: 'courses/:courseId/edit', element: org(<CourseEditor />) },
       { path: 'courses/:courseId/lessons/:lessonId', element: org(<LessonPage />) },

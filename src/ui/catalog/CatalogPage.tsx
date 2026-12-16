@@ -42,6 +42,11 @@ export function CatalogPage() {
     <section className="stack">
       <h1>{t('catalog.title')}</h1>
       <p className="lead">{t('catalog.intro')}</p>
+      {author && (
+        <p>
+          <Link to="/catalog/access">{t('accessGrid.link')}</Link>
+        </p>
+      )}
       {author && <NewContent />}
       {paths.length > 0 && (
         <>
