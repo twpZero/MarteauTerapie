@@ -43,15 +43,53 @@ export interface Exercise {
   spec: unknown;
 }
 
+/** What a path step points at: a course, a lab exercise, or live sessions of a course. */
+export const STEP_KINDS = ['course', 'lab', 'session'] as const;
+export type StepKind = (typeof STEP_KINDS)[number];
+
+export interface PathStep {
+  kind: StepKind;
+  /** A course id for `course` and `session` steps, an exercise id for `lab` steps. */
+  ref: string;
+  /**
+   * Not needed to complete the path. Session steps are always optional: attendance is
+   * private, so it can't complete anything on other devices.
+   */
+  optional?: boolean;
+}
+
+export interface PathSection {
+  id: string;
+  title: string;
+  steps: PathStep[];
+}
+
+/** `free`: any step, any time. `sequential`: a step opens once the required ones before it are done. */
+export const PATH_ORDERS = ['free', 'sequential'] as const;
+export type PathOrder = (typeof PATH_ORDERS)[number];
+
+export const MAX_SECTIONS = 20;
+export const MAX_STEPS = 100;
+
 export interface LearningPath {
   id: string;
   tenant: string;
   title: string;
   summary: string;
   owner: string;
+  /** Every course the path points at, required or not, in order. */
   courses: string[];
+  sections: PathSection[];
+  order: PathOrder;
   published: boolean;
   archived: boolean;
+}
+
+/** What a path is made of, as authored. Older paths only list their courses. */
+export interface PathContent {
+  courses?: string[];
+  sections?: PathSection[];
+  order?: PathOrder;
 }
 
 export interface Grade {

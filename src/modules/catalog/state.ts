@@ -15,6 +15,10 @@ import type {
   Grade,
   LearningPath,
   Lesson,
+  PathContent,
+  PathOrder,
+  PathSection,
+  PathStep,
   Progress,
 } from './types';
 
@@ -25,6 +29,56 @@ const EMPTY: Progress = { lessons: {}, courses: {}, paths: {}, exercises: {} };
 
 export function progressOf(state: StateView, tenant: string, user: string): Progress {
   return catalogOf(state).progress[progressKey(tenant, user)] ?? EMPTY;
+}
+
+// ---- paths ------------------------------------------------------------------
+
+/**
+ * Sections, order and courses of a path from what was authored. A path that only lists
+ * courses becomes one untitled section of required course steps, open in any order.
+ */
+export function pathContent(p: PathContent): {
+  sections: PathSection[];
+  order: PathOrder;
+  courses: string[];
+} {
+  const sections: PathSection[] = p.sections
+    ? p.sections.map((x) => ({
+        id: x.id,
+        title: x.title.trim(),
+        steps: x.steps.map((st): PathStep => ({
+          kind: st.kind,
+          ref: st.ref,
+          ...(st.optional || st.kind === 'session' ? { optional: true } : {}),
+        })),
+      }))
+    : [{ id: 'main', title: '', steps: (p.courses ?? []).map((ref) => ({ kind: 'course', ref })) }];
+  const courses = [
+    ...new Set(
+      sections.flatMap((x) => x.steps.filter((st) => st.kind === 'course').map((st) => st.ref)),
+    ),
+  ];
+  return { sections, order: p.order ?? 'free', courses };
+}
+
+/** Every step of a path, in order. */
+export const stepsOf = (path: LearningPath): PathStep[] => path.sections.flatMap((x) => x.steps);
+
+/** Steps that complete the path: required courses and labs. */
+export const requiredSteps = (path: LearningPath): PathStep[] =>
+  stepsOf(path).filter((st) => !st.optional && st.kind !== 'session');
+
+/** Done from shared progress alone: courses completed, labs passed. Not sessions. */
+export function stepDone(progress: Progress, step: PathStep): boolean {
+  if (step.kind === 'course') return !!progress.courses[step.ref];
+  if (step.kind === 'lab') return !!progress.exercises[step.ref]?.passed;
+  return false;
+}
+
+/** Every required step done (a path with none is never done). */
+export function pathDone(path: LearningPath, progress: Progress): boolean {
+  const required = requiredSteps(path);
+  return required.length > 0 && required.every((st) => stepDone(progress, st));
 }
 
 // ---- payloads ---------------------------------------------------------------
@@ -210,26 +264,26 @@ export function createCatalogProjection(kinds: Record<string, ExerciseKind>) {
         }
 
         case 'catalog.path.created': {
-          const p = e.payload as CourseInfo & { courses: string[] };
+          const p = e.payload as CourseInfo & PathContent;
           const path: LearningPath = {
             id,
             tenant,
             title: p.title.trim(),
             summary: p.summary?.trim() ?? '',
             owner: e.actor,
-            courses: p.courses,
+            ...pathContent(p),
             published: false,
             archived: false,
           };
           return { ...s, paths: { ...s.paths, [id]: path } };
         }
         case 'catalog.path.updated': {
-          const p = e.payload as CourseInfo & { courses: string[] };
+          const p = e.payload as CourseInfo & PathContent;
           return patch(s, 'paths', id, (x) => ({
             ...x,
             title: p.title.trim(),
             summary: p.summary?.trim() ?? x.summary,
-            courses: p.courses,
+            ...pathContent(p),
           }));
         }
         case 'catalog.path.published':
@@ -432,18 +486,21 @@ export function completedProgress(
   if (s.lessons[ref]) return !!p.lessons[ref];
   if (s.exercises[ref]) return !!p.exercises[ref]?.passed;
   if (p.paths?.[ref]) return true;
-  // A path assembled after its courses were done counts as done for unlocking,
-  // even before a course completion records the path.completed event.
+  // A path assembled after its steps were done counts as done for unlocking,
+  // even before a step completion records the path.completed event.
   const path = s.paths[ref];
-  return !!path && path.courses.length > 0 && path.courses.every((c) => p.courses[c]);
+  return !!path && pathDone(path, p);
 }
 
-/** Paths that contain this course and are now fully completed by the user. */
+/**
+ * Paths that have this course or lab as a required step and that the user has now done,
+ * without having completed them before.
+ */
 export function pathsCompletedBy(
   state: StateView,
   tenant: string,
   user: string,
-  course: string,
+  ref: string,
 ): string[] {
   const p = progressOf(state, tenant, user);
   return Object.values(catalogOf(state).paths)
@@ -451,8 +508,9 @@ export function pathsCompletedBy(
       (x) =>
         x.tenant === tenant &&
         !x.archived &&
-        x.courses.includes(course) &&
-        x.courses.every((c) => p.courses[c]),
+        !p.paths?.[x.id] &&
+        requiredSteps(x).some((st) => st.ref === ref) &&
+        pathDone(x, p),
     )
     .map((x) => x.id)
     .sort();

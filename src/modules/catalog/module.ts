@@ -11,6 +11,7 @@ import {
   exerciseOf,
   lessonExercisesPassed,
   lessonOf,
+  pathContent,
   pathOf,
   pathsCompletedBy,
   progressOf,
@@ -19,7 +20,16 @@ import {
   type LessonContent,
 } from './state';
 import { gameErrors, jsonBytes, MAX_CONTENT_BYTES } from './games';
-import type { Block, ExerciseKind } from './types';
+import {
+  MAX_SECTIONS,
+  MAX_STEPS,
+  PATH_ORDERS,
+  STEP_KINDS,
+  type Block,
+  type ExerciseKind,
+  type PathContent,
+  type PathSection,
+} from './types';
 
 // ---- validation -----------------------------------------------------------------
 
@@ -44,6 +54,49 @@ const classificationErrors = (p: unknown) => {
     ? []
     : ['classification must be internal or external'];
 };
+
+const isId = (v: unknown) => typeof v === 'string' && /^[\w-]{1,64}$/.test(v);
+
+/** Either a list of courses (older paths) or sections of steps, with an order. */
+function pathErrors(p: unknown): string[] {
+  const v = p as { courses?: unknown; sections?: unknown; order?: unknown };
+  const errors: string[] = [];
+  if (v.order !== undefined && !PATH_ORDERS.includes(v.order as never)) {
+    errors.push('order must be free or sequential');
+  }
+  if (v.sections === undefined) {
+    return Array.isArray(v.courses) && v.courses.every((c) => typeof c === 'string')
+      ? errors
+      : [...errors, 'courses must be a list'];
+  }
+  if (!Array.isArray(v.sections)) return [...errors, 'sections must be a list'];
+  if (v.sections.length > MAX_SECTIONS) errors.push(`a path has at most ${MAX_SECTIONS} sections`);
+  const sections = v.sections as Partial<PathSection>[];
+  if (
+    sections.reduce((n, x) => n + (Array.isArray(x?.steps) ? x.steps.length : 0), 0) > MAX_STEPS
+  ) {
+    errors.push(`a path has at most ${MAX_STEPS} steps`);
+  }
+  const ids = new Set<string>();
+  sections.forEach((x, i) => {
+    if (!isId(x?.id) || ids.has(x.id!)) errors.push(`section ${i + 1} needs its own id`);
+    else ids.add(x.id!);
+    errors.push(...text(x?.title, `section ${i + 1} title`, 120, false));
+    if (typeof x?.title !== 'string') errors.push(`section ${i + 1} title is required`);
+    if (!Array.isArray(x?.steps)) return errors.push(`section ${i + 1} steps must be a list`);
+    x.steps.forEach((st, j) => {
+      const at = `step ${j + 1} of section ${i + 1}`;
+      if (!STEP_KINDS.includes(st?.kind)) errors.push(`${at} must be a course, a lab or a session`);
+      if (typeof st?.ref !== 'string' || !st.ref || st.ref.length > 200) {
+        errors.push(`${at} needs a ref`);
+      }
+      if (st?.optional !== undefined && typeof st.optional !== 'boolean') {
+        errors.push(`${at}: optional must be true or false`);
+      }
+    });
+  });
+  return errors;
+}
 
 function blocksErrors(blocks: unknown): string[] {
   if (!Array.isArray(blocks)) return ['blocks must be a list'];
@@ -86,8 +139,15 @@ const editsExercise = (e: DomainEvent, state: StateView) => {
 const editsPath = (e: DomainEvent, state: StateView) =>
   !!pathOf(state, tenantOf(e), e.object.id) &&
   canAccess(state, tenantOf(e), e.actor, { kind: 'path', id: e.object.id }, 'edit');
-const coursesExist = (e: DomainEvent, state: StateView) =>
-  (e.payload as { courses: string[] }).courses.every((c) => courseOf(state, tenantOf(e), c));
+/** Every step points at a course, or a lab, of the same organisation. */
+const stepsExist = (e: DomainEvent, state: StateView) =>
+  pathContent(e.payload as PathContent)
+    .sections.flatMap((x) => x.steps)
+    .every((st) =>
+      st.kind === 'lab'
+        ? exerciseOf(state, tenantOf(e), st.ref)?.kind === 'lab'
+        : !!courseOf(state, tenantOf(e), st.ref),
+    );
 const unused = (e: DomainEvent, state: StateView) => {
   const s = catalogOf(state);
   const id = e.object.id;
@@ -195,27 +255,16 @@ export function createCatalogModule(kinds: Record<string, ExerciseKind>) {
       // ---- authoring: learning paths ----
       'catalog.path.created': {
         verb: Verbs.created,
-        validate: (p) => [
-          ...infoErrors(p),
-          ...classificationErrors(p),
-          ...(Array.isArray((p as { courses?: unknown }).courses)
-            ? []
-            : ['courses must be a list']),
-        ],
+        validate: (p) => [...infoErrors(p), ...classificationErrors(p), ...pathErrors(p)],
         authorize: (e, state) =>
           unused(e, state) &&
           can(state, tenantOf(e), e.actor, 'content.author') &&
-          coursesExist(e, state),
+          stepsExist(e, state),
       },
       'catalog.path.updated': {
         verb: Verbs.updated,
-        validate: (p) => [
-          ...infoErrors(p),
-          ...(Array.isArray((p as { courses?: unknown }).courses)
-            ? []
-            : ['courses must be a list']),
-        ],
-        authorize: (e, state) => editsPath(e, state) && coursesExist(e, state),
+        validate: (p) => [...infoErrors(p), ...pathErrors(p)],
+        authorize: (e, state) => editsPath(e, state) && stepsExist(e, state),
       },
       'catalog.path.published': { verb: Verbs.updated, authorize: editsPath },
       'catalog.path.unpublished': { verb: Verbs.updated, authorize: editsPath },
@@ -263,7 +312,7 @@ export function createCatalogModule(kinds: Record<string, ExerciseKind>) {
       'catalog.coursesCompleted': (state, args) =>
         Object.keys(progressOf(state, String(args.tenant), String(args.user)).courses).length,
       'catalog.pathsCompletedBy': (state, args) =>
-        pathsCompletedBy(state, String(args.tenant), String(args.user), String(args.course)),
+        pathsCompletedBy(state, String(args.tenant), String(args.user), String(args.ref)),
     },
     progress: {
       completed: (state, subject, req) =>
@@ -333,11 +382,22 @@ export function createCatalogModule(kinds: Record<string, ExerciseKind>) {
       },
       {
         id: 'catalog.path-completed',
-        description: 'Completing the last course of a learning path completes the path.',
+        description: 'Completing the last required course of a learning path completes the path.',
         when: { type: 'catalog.course.completed' },
         forEach: {
           query: 'catalog.pathsCompletedBy',
-          args: { tenant: ctx, user: '{{event.actor}}', course: '{{event.object.id}}' },
+          args: { tenant: ctx, user: '{{event.actor}}', ref: '{{event.object.id}}' },
+        },
+        onceKey: `{{event.actor}}|${ctx}|{{item}}`,
+        then: [{ type: 'catalog.path.completed', object: { kind: 'path', id: '{{item}}' } }],
+      },
+      {
+        id: 'catalog.path-completed-by-lab',
+        description: 'Passing the last required lab of a learning path completes the path.',
+        when: { type: 'catalog.exercise.passed' },
+        forEach: {
+          query: 'catalog.pathsCompletedBy',
+          args: { tenant: ctx, user: '{{event.actor}}', ref: '{{event.object.id}}' },
         },
         onceKey: `{{event.actor}}|${ctx}|{{item}}`,
         then: [{ type: 'catalog.path.completed', object: { kind: 'path', id: '{{item}}' } }],
