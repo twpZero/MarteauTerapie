@@ -128,6 +128,7 @@ const clean = (p: SessionInput) => ({
   ...(p.location?.trim() ? { location: p.location.trim() } : {}),
   meeting: p.meeting,
   ...(p.rubric ? { rubric: p.rubric } : {}),
+  ...(p.focus?.length ? { focus: p.focus } : {}),
 });
 
 export const classroomProjection = defineProjection<ClassroomState>({

@@ -4,6 +4,7 @@ import { can, memberOf } from '../tenancy';
 import { canRunSession, CLASSROOM, classroomOf, classroomProjection, sessionOf } from './state';
 import {
   ATTENDANCE,
+  MAX_FOCUS,
   type AttendancePayload,
   type EvaluationPayload,
   type Meeting,
@@ -49,6 +50,15 @@ function sessionErrors(p: unknown): string[] {
   if (!isText(s.location, 200)) errors.push('location is at most 200 characters');
   if (s.course !== undefined && !isId(s.course)) errors.push('course');
   if (s.rubric !== undefined && !isId(s.rubric)) errors.push('rubric');
+  if (
+    s.focus !== undefined &&
+    (!Array.isArray(s.focus) ||
+      s.focus.length > MAX_FOCUS ||
+      new Set(s.focus).size !== s.focus.length ||
+      !s.focus.every((c) => typeof c === 'string' && c.length > 0 && c.length <= 200))
+  ) {
+    errors.push(`focus is at most ${MAX_FOCUS} distinct competencies`);
+  }
   if (!Array.isArray(s.groups) || !s.groups.every(isId)) errors.push('groups');
   if (s.teachers !== undefined && (!Array.isArray(s.teachers) || !s.teachers.every(isId))) {
     errors.push('teachers');
