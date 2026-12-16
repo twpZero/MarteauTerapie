@@ -1666,3 +1666,13 @@ fieldset.segmented {
 .access-grid select {
   min-width: 6rem;
 }
+/* Training paths */
+.path-progress progress {
+  width: min(16rem, 100%);
+  vertical-align: middle;
+}
+.path-edit {
+  display: grid;
+  gap: 0.25rem;
+  padding-left: 1.25rem;
+}

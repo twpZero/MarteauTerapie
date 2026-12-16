@@ -32,8 +32,8 @@ target job for learners), **M22** (a next step and actionable locks), **M23** (w
 since the last visit) **M24** (a shareable portfolio) **M25** (five skill levels aligned with the
 industry), **M26** (trainer invites and trainers on their content), **M27** (a simpler
 trainer page), **M28** (XP and coins for teaching), **M29** (teaching statistics), **M30** (a
-shareable teacher brief), **M31** (named credentials, also for trainers) and **M32** (a grid of
-who can access what) are done too. See
+shareable teacher brief), **M31** (named credentials, also for trainers), **M32** (a grid of
+who can access what) and **M33** (training paths) are done too. See
 [docs/roadmap.md](docs/roadmap.md).
 
 ## Getting started

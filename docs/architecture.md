@@ -568,6 +568,11 @@ See [ADR 14](adr/0014-skill-level-scale.md).
 - M32: `permissionOf`, `setPermissionDrafts` and `mayShare` in the access module;
   `ui/access/AccessGridPage` at `/catalog/access` writes the same grant, revoke and
   classify events as the share panel, so the grid is only a faster way to make them.
+- M33 ([ADR 17](adr/0017-training-paths.md)): paths have `sections` of `PathStep`s
+  (course, lab, session; optional or not) and an `order`; `pathContent` reads older paths
+  as one section. `requiredSteps`, `stepDone` and `pathDone` decide completion, from a
+  course or a lab. `ui/catalog/pathProgress` adds sessions, locks, time left and the step
+  to continue with, for the path page and the home page.
 
 ## Path to a backend (no domain refactor)
 

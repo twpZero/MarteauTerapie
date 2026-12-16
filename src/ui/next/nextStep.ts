@@ -6,6 +6,7 @@ import {
   lessonStatus,
   progressOf,
   type Course,
+  type LearningPath,
   type Lesson,
 } from '@/modules/catalog';
 import { classroomOf, learnersOf, type LiveSession } from '@/modules/classroom';
@@ -17,10 +18,12 @@ import {
   type Competency,
 } from '@/modules/competency';
 import { dayOf, playerOf, streakFor, tenantGame } from '@/modules/gamification';
+import { pathToContinue, type StepView } from '../catalog/pathProgress';
 
 /** The one thing worth doing now, by a simple rule anyone can predict. */
 export type NextStep =
   | { kind: 'session'; session: LiveSession; now: boolean }
+  | { kind: 'path'; path: LearningPath; step: StepView; done: number; total: number }
   | { kind: 'resume'; course: Course; lesson: Lesson }
   | {
       kind: 'skill';
@@ -100,13 +103,19 @@ function closestSkill(state: StateView, tenant: string, user: string) {
 }
 
 /**
- * What to do next: a session going on now, else the lesson to resume, else a session later
- * today, else the skill closest to its next level, else keeping the streak, else exploring.
+ * What to do next: a session going on now, else the next step of the path worked on last,
+ * else the lesson to resume, else a session later today, else the skill closest to its next
+ * level, else keeping the streak, else exploring.
  */
 export function nextStepOf(state: StateView, tenant: string, user: string, now: number): NextStep {
   const today = sessions(state, tenant, user, now);
   const live = today.find((s) => Date.parse(s.start) <= now);
   if (live) return { kind: 'session', session: live, now: true };
+  const path = pathToContinue(state, tenant, user, now);
+  if (path) {
+    const { done, total, next } = path.progress;
+    return { kind: 'path', path: path.path, step: next!, done, total };
+  }
   const lesson = resume(state, tenant, user);
   if (lesson) return { kind: 'resume', ...lesson };
   if (today[0]) return { kind: 'session', session: today[0], now: false };

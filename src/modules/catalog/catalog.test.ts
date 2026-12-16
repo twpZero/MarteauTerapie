@@ -9,9 +9,16 @@ import {
   catalogOf,
   courseProgress,
   courseStatus,
+  createCatalogModule,
+  defaultExerciseKinds,
   flagSpec,
   lessonStatus,
+  pathDone,
+  pathOf,
   progressOf,
+  requiredSteps,
+  stepsOf,
+  type PathSection,
   type QuizSpec,
 } from '.';
 
@@ -537,5 +544,151 @@ describe('catalog: learning paths', () => {
     expect(canSeePath(h.s(), 'acme', 'tom', 'p1')).toBe(true);
     await h.run(c.archivePath('tom', 'acme', 'p1'));
     expect(canSeePath(h.s(), 'acme', 'tom', 'p1')).toBe(false);
+  });
+});
+
+describe('catalog: training paths', () => {
+  /** A path made of sections: a course, a lab of another course, a session, an optional course. */
+  async function trackSetup(order: 'free' | 'sequential' = 'free') {
+    const h = await acme([
+      groupsModule,
+      accessModule,
+      createCatalogModule({ ...defaultExerciseKinds, lab: defaultExerciseKinds.flag! }),
+    ]);
+    const run = (d: Parameters<typeof h.runtime.dispatch>[0]) => h.runtime.dispatch(d);
+    for (const id of ['web', 'net', 'extra']) {
+      await run(c.createCourse('tom', 'acme', id, { title: id, classification: 'internal' }));
+      await run(c.createLesson('tom', 'acme', id, `${id}-l1`, 'Only lesson'));
+      await run(c.publishCourse('tom', 'acme', id));
+      await run(
+        accessDrafts.grant(
+          'tom',
+          'acme',
+          { kind: 'course', id },
+          { to: { kind: 'tenant' }, permission: 'view' },
+        ),
+      );
+    }
+    await run(
+      c.createExercise('tom', 'acme', 'net-l1', 'net-lab', {
+        title: 'Pivot',
+        kind: 'lab',
+        spec: flagSpec('Pivot to the DMZ', 'FLAG{pivot}', 'salt-salt'),
+      }),
+    );
+    const sections: PathSection[] = [
+      {
+        id: 's1',
+        title: ' Basics ',
+        steps: [
+          { kind: 'course', ref: 'web' },
+          { kind: 'session', ref: 'web', optional: false },
+        ],
+      },
+      {
+        id: 's2',
+        title: 'Practice',
+        steps: [
+          { kind: 'lab', ref: 'net-lab' },
+          { kind: 'course', ref: 'extra', optional: true },
+        ],
+      },
+    ];
+    await run(
+      c.createPath('tom', 'acme', 'track', {
+        title: 'Track',
+        classification: 'internal',
+        sections,
+        order,
+      }),
+    );
+    return { ...h, run, s: () => h.runtime.state };
+  }
+
+  it('keeps sections and steps; sessions are always optional', async () => {
+    const h = await trackSetup('sequential');
+    const path = pathOf(h.s(), 'acme', 'track')!;
+    expect(path.order).toBe('sequential');
+    expect(path.courses).toEqual(['web', 'extra']);
+    expect(path.sections.map((x) => x.title)).toEqual(['Basics', 'Practice']);
+    expect(stepsOf(path).map((st) => [st.kind, st.ref, !!st.optional])).toEqual([
+      ['course', 'web', false],
+      ['session', 'web', true],
+      ['lab', 'net-lab', false],
+      ['course', 'extra', true],
+    ]);
+    expect(requiredSteps(path).map((st) => st.ref)).toEqual(['web', 'net-lab']);
+  });
+
+  it('completes once the required course and lab are done, whatever finishes last', async () => {
+    const h = await trackSetup();
+    const sara = { tenant: 'acme', user: 'sara' };
+    await h.run(c.completeLesson('sara', 'acme', 'web', 'web-l1'));
+    expect(h.s().progress({ kind: 'completed', ref: 'track' }, sara)).toBe(false);
+    expect(derived(h as never, 'catalog.path.completed')).toEqual([]);
+    await h.run(c.attempt('sara', 'acme', 'net-lab', { flag: 'FLAG{pivot}' }));
+    expect(h.s().progress({ kind: 'completed', ref: 'track' }, sara)).toBe(true);
+    expect(
+      derived(h as never, 'catalog.path.completed').map(({ event: e }) => e.context.rule),
+    ).toEqual(['catalog.path-completed-by-lab']);
+    // The optional course, done afterwards, does not complete the path again
+    await h.run(c.completeLesson('sara', 'acme', 'extra', 'extra-l1'));
+    await h.run(c.completeLesson('sara', 'acme', 'net', 'net-l1'));
+    expect(derived(h as never, 'catalog.path.completed')).toHaveLength(1);
+  });
+
+  it('refuses steps that do not exist and malformed sections', async () => {
+    const h = await trackSetup();
+    const update = (payload: unknown) =>
+      h.run({ ...c.updatePath('tom', 'acme', 'track', { title: 'x', courses: [] }), payload });
+    const step = (kind: string, ref: string) => [{ id: 's', title: '', steps: [{ kind, ref }] }];
+    await expect(update({ title: 'x', sections: step('lab', 'web-l1') })).rejects.toThrow(
+      'Not allowed',
+    );
+    await expect(update({ title: 'x', sections: step('course', 'ghost') })).rejects.toThrow(
+      'Not allowed',
+    );
+    await expect(update({ title: 'x', sections: step('video', 'web') })).rejects.toThrow(
+      'must be a course, a lab or a session',
+    );
+    await expect(update({ title: 'x', sections: 'all' })).rejects.toThrow(
+      'sections must be a list',
+    );
+    await expect(
+      update({ title: 'x', sections: [...step('course', 'web'), ...step('course', 'net')] }),
+    ).rejects.toThrow('section 2 needs its own id');
+    await expect(update({ title: 'x', sections: [{ id: 's', steps: [] }] })).rejects.toThrow(
+      'section 1 title is required',
+    );
+    await expect(
+      update({ title: 'x', sections: [{ id: 's', title: '', steps: [{ kind: 'course' }] }] }),
+    ).rejects.toThrow('needs a ref');
+    await expect(
+      update({
+        title: 'x',
+        sections: [{ id: 's', title: '', steps: [{ kind: 'course', ref: 'web', optional: 1 }] }],
+      }),
+    ).rejects.toThrow('optional must be true or false');
+    await expect(update({ title: 'x', courses: [], order: 'random' })).rejects.toThrow(
+      'order must be free or sequential',
+    );
+    const many = Array.from({ length: 21 }, (_, i) => ({ id: `s${i}`, title: '', steps: [] }));
+    await expect(update({ title: 'x', sections: many })).rejects.toThrow('at most 20 sections');
+    const long = [
+      {
+        id: 's',
+        title: '',
+        steps: Array.from({ length: 101 }, () => ({ kind: 'course', ref: 'web' })),
+      },
+    ];
+    await expect(update({ title: 'x', sections: long })).rejects.toThrow('at most 100 steps');
+    await expect(update({ title: 'x', sections: [{ id: 's', title: '' }] })).rejects.toThrow(
+      'steps must be a list',
+    );
+    // An empty path is never done
+    await update({ title: 'x', sections: [] });
+    expect(pathDone(pathOf(h.s(), 'acme', 'track')!, progressOf(h.s(), 'acme', 'sara'))).toBe(
+      false,
+    );
   });
 });
