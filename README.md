@@ -27,8 +27,8 @@ and **M14** (learning time for HR, with certificates of completion) and **M15** 
 knowledge, know-how and soft skills rated in live sessions) are done, and **M16** (a
 session focus and a keyboard grid to rate the whole group) **M17** (a live mode for
 teachers during a session), **M18** (a "Needs you" inbox on the home page) , **M19** (a
-setup checklist for new organisations) and **M20** (a coverage heatmap per group) are done
-too. See
+setup checklist for new organisations) , **M20** (a coverage heatmap per group) and **M21** (a
+target job for learners) are done too. See
 [docs/roadmap.md](docs/roadmap.md).
 
 ## Getting started
@@ -150,6 +150,12 @@ and invite people. It also offers updates of the frameworks the organisation imp
 profile, as a heatmap (or the stars of each trainer). Rows that fewer than half reached
 are gaps: select them and **Plan a session** opens a session for the group with those
 items as its focus.
+
+### Target job
+
+Learners choose the job they aim for, from the home page or **Profile coverage**. The home
+page then shows how much of it they reached and the next items, with courses that teach
+them; the skill tree shows that job's items first, and courses that help are tagged.
 
 ## Documentation
 
