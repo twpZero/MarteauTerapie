@@ -139,6 +139,32 @@ describe('competency: seed frameworks', () => {
     expect(Math.max(...items.map((c) => depth(c.id)))).toBeGreaterThanOrEqual(6);
   });
 
+  it('links the starter skills to what they build on, keeping its few locks', () => {
+    const skills = starterSkills.competencies ?? [];
+    const of = (id: string) => skills.find((c) => c.id === id)!;
+    expect(of('threat-intel').buildsOn).toEqual(['osint', 'log-analysis']);
+    expect(of('architecture')).toMatchObject({ parent: 'threat-modelling' });
+    // Foundations stay foundations: they build on nothing
+    const roots = skills.filter((c) => !c.parent && !c.buildsOn).map((c) => c.id);
+    expect(roots.sort()).toEqual([
+      'compliance',
+      'cryptography',
+      'linux',
+      'networking',
+      'osint',
+      'risk-management',
+      'teaching',
+      'threat-modelling',
+    ]);
+    expect(skills.filter((c) => c.requires).map((c) => c.id)).toEqual([
+      'recon',
+      'exploitation',
+      'incident-handling',
+      'architecture',
+      'leadership',
+    ]);
+  });
+
   it('refuses unknown or circular recommended orders', () => {
     let t = emptyTenant();
     t = saveCompetency(t, { id: 'a', name: 'A' });
@@ -228,7 +254,7 @@ describe('competency: seed frameworks', () => {
       'ecsf-nice',
       'starter',
     ]);
-    expect(h.t().frameworks.starter).toMatchObject({ importedBy: 'tom', version: '2026.2' });
+    expect(h.t().frameworks.starter).toMatchObject({ importedBy: 'tom', version: '2026.3' });
     // Another organisation starts empty.
     expect(tenantOf(h.s(), 'other').competencies).toEqual({});
   });
