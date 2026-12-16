@@ -1,5 +1,6 @@
 import type { CompetencyInput, FrameworkBundle } from '../types';
 import { ECSF_LICENSE, ECSF_URL, ecsfProfileId, type EcsfProfile } from './ecsf';
+import { ECSF_TREE } from './ecsfTree';
 import { INDUSTRY_SCALE } from './levels';
 import { slug } from './slug';
 
@@ -835,22 +836,50 @@ export function ecsfItemId(aptitude: Aptitude, text: string): string {
   return `ecsf.${PREFIX[aptitude]}.${id}`;
 }
 
-const competencies: CompetencyInput[] = ITEMS.map(([aptitude, name, fr, profiles]) => ({
-  id: ecsfItemId(aptitude, name),
-  name,
-  tags: [aptitudeId(aptitude), ...profiles.map(ecsfProfileId)],
-  levels: INDUSTRY_SCALE.steps.length,
-  scale: INDUSTRY_SCALE.id,
-  translations: { fr: { name: fr } },
-}));
+const SHORT: Record<string, Aptitude> = { k: 'knowledge', s: 'know-how', b: 'soft' };
+
+/** Resolves "k:Start of the text" to an item id: the exact text, or the only one it starts. */
+export function ecsfRef(ref: string): string {
+  const [kind = '', ...rest] = ref.split(':');
+  const start = rest.join(':');
+  const aptitude = SHORT[kind];
+  const same = ITEMS.filter(([a]) => a === aptitude);
+  const exact = same.filter(([, name]) => name === start);
+  const found = exact.length ? exact : same.filter(([, name]) => name.startsWith(start));
+  if (found.length !== 1) throw new Error(`ECSF tree: ${ref} matches ${found.length} items`);
+  return ecsfItemId(found[0]![0], found[0]![1]);
+}
+
+const links = new Map(
+  ECSF_TREE.map(([item, parent, ...buildsOn]) => [
+    ecsfRef(item),
+    { parent: parent ? ecsfRef(parent) : undefined, buildsOn: buildsOn.map(ecsfRef) },
+  ]),
+);
+
+const competencies: CompetencyInput[] = ITEMS.map(([aptitude, name, fr, profiles]) => {
+  const id = ecsfItemId(aptitude, name);
+  const link = links.get(id);
+  return {
+    id,
+    name,
+    tags: [aptitudeId(aptitude), ...profiles.map(ecsfProfileId)],
+    levels: INDUSTRY_SCALE.steps.length,
+    scale: INDUSTRY_SCALE.id,
+    // null clears a link an earlier version had
+    parent: link?.parent ?? null,
+    buildsOn: link?.buildsOn.length ? link.buildsOn : null,
+    translations: { fr: { name: fr } },
+  };
+});
 
 export const ecsfSkills: FrameworkBundle = {
   id: 'ecsf-skills',
   name: 'ECSF key skills and knowledge',
-  version: '1.0 (2022), 5 levels',
+  version: '1.1 (2022), 5 levels, tree',
   url: ECSF_URL,
   license: ECSF_LICENSE,
-  note: 'Key knowledge and key skills of the 12 ECSF role profiles, as aptitudes teachers rate in live sessions. Soft skills are the key skills about people and conduct, as we classed them. French text is our own translation, not ENISA text.',
+  note: 'Key knowledge and key skills of the 12 ECSF role profiles, as aptitudes teachers rate in live sessions. Soft skills are the key skills about people and conduct, as we classed them. The tree and the order in which items build on each other are our reading: ECSF gives none, and they only recommend. French text is our own translation, not ENISA text.',
   requires: ['ecsf'],
   dimensions: [
     {

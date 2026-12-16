@@ -128,6 +128,7 @@ export function saveCompetency(t: TenantCompetencies, c: CompetencyInput, source
     (previous && previous.levels === levels ? previous.thresholds : defaultThresholds(levels));
   const parent = c.parent === undefined ? previous?.parent : (c.parent ?? undefined);
   const requires = c.requires === undefined ? previous?.requires : (c.requires ?? undefined);
+  const buildsOn = c.buildsOn === undefined ? previous?.buildsOn : (c.buildsOn ?? undefined);
   const scale = c.scale === undefined ? previous?.scale : (c.scale ?? undefined);
   const competency: Competency = {
     id: c.id,
@@ -139,6 +140,7 @@ export function saveCompetency(t: TenantCompetencies, c: CompetencyInput, source
     archived: previous?.archived ?? false,
     ...(parent ? { parent } : {}),
     ...(requires ? { requires } : {}),
+    ...(buildsOn?.length ? { buildsOn: [...new Set(buildsOn)] } : {}),
     ...(scale ? { scale } : {}),
     ...((source ?? previous?.source) ? { source: source ?? previous?.source } : {}),
     ...translated(c.translations ?? previous?.translations),
@@ -275,6 +277,12 @@ function loops(start: string, next: (id: string) => string[]): boolean {
 const requiredCompetencies = (r: RequirementExpr | undefined) =>
   r ? leaves(r).flatMap((l) => (l.kind === 'competency' ? [l.ref] : [])) : [];
 
+/** What a competency is best learnt after: its parent, then what it builds on. */
+export function foundationsOf(c: Competency | undefined): string[] {
+  if (!c) return [];
+  return [...(c.parent ? [c.parent] : []), ...(c.buildsOn ?? [])];
+}
+
 export function refExists(t: TenantCompetencies, ref: MappingRef): boolean {
   return ref.kind === 'value' ? !!t.values[ref.id] : !!t.competencies[ref.id];
 }
@@ -303,6 +311,11 @@ export function integrityErrors(t: TenantCompetencies): string[] {
     }
     if (loops(c.id, (id) => requiredCompetencies(t.competencies[id]?.requires)))
       errors.push(`${c.id}: requirement cycle`);
+    for (const b of c.buildsOn ?? []) {
+      if (!t.competencies[b]) errors.push(`${c.id}: builds on unknown ${b}`);
+    }
+    if (c.buildsOn?.length && loops(c.id, (id) => foundationsOf(t.competencies[id])))
+      errors.push(`${c.id}: recommended order cycle`);
     if (c.scale) {
       const scale = t.scales?.[c.scale];
       if (!scale) errors.push(`${c.id}: unknown scale ${c.scale}`);

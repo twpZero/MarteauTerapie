@@ -587,6 +587,10 @@ See [ADR 14](adr/0014-skill-level-scale.md).
   replaces it). The identity guard refuses a registration under that id without the code;
   the `tenancy.claim-guest` rule derives `tenancy.guest.claimed`. `ui/org/Guests` and
   `ui/sync/ClaimPage` hold the staff section and the claim page.
+- M37 ([ADR 21](adr/0021-skill-tree-and-recommended-order.md)): `Competency.buildsOn` lists
+  foundations besides the parent, checked for unknown ids and loops; `foundationsOf`
+  reads both. `seed/ecsfTree.ts` places the 149 ECSF items; `ecsfRef` resolves its
+  entries.
 
 ## Path to a backend (no domain refactor)
 

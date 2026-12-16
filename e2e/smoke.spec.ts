@@ -51,7 +51,7 @@ test.describe('platform', () => {
     const b = await context.newPage();
     await b.goto('/#/activity');
     await a.getByRole('link', { name: 'Organisation' }).click();
-    await a.getByLabel('Name').fill('ACME Cyber');
+    await a.getByLabel('Name', { exact: true }).fill('ACME Cyber');
     await a.getByRole('button', { name: 'Rename' }).click();
     await expect(b.getByText('tenancy.tenant.renamed')).toBeVisible();
   });
