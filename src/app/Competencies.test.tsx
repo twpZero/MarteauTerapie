@@ -95,7 +95,7 @@ describe('competency journey', () => {
     await user.click(screen.getByRole('link', { name: 'Networking fundamentals' }));
     expect(await screen.findAllByRole('img', { name: 'Level 1 of 5' })).not.toHaveLength(0);
     // What each level means, and where Sara is
-    const levels = screen.getByRole('region', { name: 'Levels' });
+    const levels = await screen.findByRole('region', { name: 'Levels' });
     const steps = within(levels).getAllByRole('listitem');
     expect(steps).toHaveLength(5);
     expect(steps[0]).toHaveAttribute('aria-current', 'step');
