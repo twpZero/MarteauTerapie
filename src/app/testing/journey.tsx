@@ -38,6 +38,8 @@ export async function acmeWith(user: User, learners: string[]) {
   await createProfile(user, 'Tom');
   await user.type(screen.getByLabelText('Organisation name'), 'ACME');
   await user.click(screen.getByRole('button', { name: 'Create' }));
+  // The organisation exists once Tom's roles in it show.
+  await screen.findByTestId('my-roles');
   for (const learner of learners) {
     await user.click(await screen.findByRole('link', { name: 'Organisation' }));
     await user.click(await screen.findByRole('button', { name: 'Create invite' }));
