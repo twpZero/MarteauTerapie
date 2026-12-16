@@ -324,6 +324,30 @@ export const en = {
   'inbox.keys_other':
     '{count} learners wait for their keys ({names}): a staff device that holds them hands them out while online',
   'inbox.devices': 'Devices',
+  'setup.title': 'Set up {org}',
+  'setup.progress': '{done} of {total} steps done',
+  'setup.done': 'done',
+  'setup.todo': 'to do',
+  'setup.step.frameworks': 'Import the skill frameworks',
+  'setup.step.trainers': 'Enable the trainer programme',
+  'setup.step.provider': "Fill in the training provider's details",
+  'setup.step.groups': 'Create a group',
+  'setup.step.invites': 'Invite people',
+  'setup.hint.frameworks':
+    'ECSF job profiles, their knowledge and skills, NICE and a starter set: the skill tree, profiles and ratings build on them.',
+  'setup.hint.trainers':
+    'Sixteen teaching skills with stars and micro-badges, to grow your trainers.',
+  'setup.hint.provider':
+    'Name, declaration number and signatory, printed on certificates of completion.',
+  'setup.hint.groups': 'Sessions, statistics and records are organised by group.',
+  'setup.hint.invites': 'Create invite links for teachers and learners.',
+  'setup.enable': 'Enable',
+  'setup.hide': 'Hide this checklist',
+  'setup.updates': 'Framework updates',
+  'setup.update': '{name}: {from} → {to}',
+  'setup.apply': 'Update',
+  'setup.applyUpdate': 'Update {name}',
+  'setup.updatesHint': 'An update keeps points, ratings, badges and alignments.',
   'home.syncNote':
     'Paste an invite link to connect this device to the organisation. A code alone only works with profiles already on this device.',
 
@@ -1849,6 +1873,30 @@ export const fr: Record<MessageKey, string> = {
   'inbox.keys_other':
     "{count} apprenants attendent leurs clés ({names}) : un appareil de l'équipe qui les détient les transmet quand il est en ligne",
   'inbox.devices': 'Appareils',
+  'setup.title': 'Configurer {org}',
+  'setup.progress': '{done} étapes sur {total} terminées',
+  'setup.done': 'fait',
+  'setup.todo': 'à faire',
+  'setup.step.frameworks': 'Importer les référentiels de compétences',
+  'setup.step.trainers': 'Activer le programme formateurs',
+  'setup.step.provider': "Renseigner l'organisme de formation",
+  'setup.step.groups': 'Créer un groupe',
+  'setup.step.invites': 'Inviter des personnes',
+  'setup.hint.frameworks':
+    "Profils métiers ECSF, leurs savoirs et savoir-faire, NICE et un jeu de départ : l'arbre de compétences, les profils et les évaluations s'appuient dessus.",
+  'setup.hint.trainers':
+    'Seize compétences pédagogiques avec étoiles et micro-badges, pour faire progresser vos formateurs.',
+  'setup.hint.provider':
+    'Nom, numéro de déclaration et signataire, imprimés sur les certificats de réalisation.',
+  'setup.hint.groups': 'Séances, statistiques et dossiers sont organisés par groupe.',
+  'setup.hint.invites': "Créez des liens d'invitation pour les formateurs et les apprenants.",
+  'setup.enable': 'Activer',
+  'setup.hide': 'Masquer cette liste',
+  'setup.updates': 'Mises à jour des référentiels',
+  'setup.update': '{name} : {from} → {to}',
+  'setup.apply': 'Mettre à jour',
+  'setup.applyUpdate': 'Mettre à jour {name}',
+  'setup.updatesHint': 'Une mise à jour conserve les points, évaluations, badges et alignements.',
   'home.syncNote':
     'Collez un lien d’invitation pour connecter cet appareil à l’organisation. Un code seul ne fonctionne qu’avec les profils déjà présents sur cet appareil.',
 

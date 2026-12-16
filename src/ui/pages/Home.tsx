@@ -4,6 +4,7 @@ import { memberOf, tenancyDrafts } from '@/modules/tenancy';
 import type { NavigationState } from '@/modules/navigation';
 import { ErrorText } from '../common/ErrorText';
 import { Inbox } from '../inbox/Inbox';
+import { SetupChecklist } from '../setup/SetupChecklist';
 import { newId, parseInviteToken } from '../common/ids';
 import { useAction } from '../common/useAction';
 import { useI18n } from '../i18n/I18nProvider';
@@ -36,7 +37,12 @@ export function Home() {
       ) : (
         <p>{t('home.noOrg')}</p>
       )}
-      {tenant && member && <Inbox tenantId={tenant.id} userId={user.id} />}
+      {tenant && member && (
+        <>
+          <SetupChecklist tenantId={tenant.id} userId={user.id} />
+          <Inbox tenantId={tenant.id} userId={user.id} />
+        </>
+      )}
       <OrganisationEntry />
     </section>
   );
