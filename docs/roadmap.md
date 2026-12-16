@@ -1,7 +1,7 @@
 # Roadmap
 
 Milestones are vertical slices: each ships working, tested features on GitHub Pages.
-M0 to M34 are done.
+M0 to M35 are done.
 
 | #   | Milestone           | Content                                                                                                                                                                    |
 | --- | ------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -40,6 +40,7 @@ M0 to M34 are done.
 | M32 | Access grid         | Who can access what: every course and path against everyone and each group, one select per cell, several rows changed at once, a warning when externals are left out       |
 | M33 | Training paths      | Sections of course, lab and session steps, optional or required, in any order or one after the other; progress, time left, Continue, home next step, completion badge      |
 | M34 | PDFs in lessons     | A PDF of up to 5 MB in a lesson, kept in the shared log and synced; shown in the page and downloadable; sync messages of any size over WebRTC                              |
+| M35 | Account recovery    | A recovery kit under a passphrase that can only add a device; a recovery link approved by an administrator; every recovery logged for the person and the admins            |
 
 ## Carried over
 

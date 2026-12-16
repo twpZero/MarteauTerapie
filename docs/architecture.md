@@ -577,6 +577,11 @@ See [ADR 14](adr/0014-skill-level-scale.md).
   PDF (base64, 5 MB at most) and `pdf` blocks point at it; `ui/catalog/PdfBlock` shows it
   from a typed `blob:` URL. `adapters/sync/chunkedChannel` frames data channel messages
   over 256 KiB, for simple-peer through its `wrtc` option.
+- M35 ([ADR 19](adr/0019-account-recovery.md)): `identity.recovery.set` registers a kit's
+  key, which only signs `identity.key.added` with `via: kit`; `tenancy.member.recovered`
+  and the `tenancy.recover-member` rule add a device with `via: admin`. `recoveriesOf`
+  reads the log. `sealWithPassphrase` and `generateExportableSigningIdentity` in core;
+  `ui/recovery` holds the kit, the recover page and the administrators' section.
 
 ## Path to a backend (no domain refactor)
 
