@@ -363,6 +363,24 @@ export const en = {
   'coverage.reached': 'Reached',
   'coverage.courses': 'Aligned courses',
   'coverage.cell': '{name}: level {level} of {levels}',
+  'target.title': 'Your target job',
+  'target.intro':
+    'Choose the job you are aiming for: the home page, skill tree and courses then focus on it.',
+  'target.choose': 'Target job',
+  'target.none': 'None',
+  'target.progress': '{reached} of {total} items reached ({percent}%)',
+  'target.next': 'Next items',
+  'target.points': '{points} / {needed} pts',
+  'target.more_one': '{count} more item in the profile',
+  'target.more_other': '{count} more items in the profile',
+  'target.complete':
+    'You reached every item of this job. Time for the next level, or a new target.',
+  'target.change': 'Change target',
+  'target.only': 'Only {name}',
+  'target.forTarget': 'For your target job',
+  'target.yours': 'Your target job',
+  'target.aim': 'Aim for this job',
+  'target.aimFor': 'Aim for {name}',
   'home.syncNote':
     'Paste an invite link to connect this device to the organisation. A code alone only works with profiles already on this device.',
 
@@ -1928,6 +1946,24 @@ export const fr: Record<MessageKey, string> = {
   'coverage.reached': 'Atteint',
   'coverage.courses': 'Cours alignés',
   'coverage.cell': '{name} : niveau {level} sur {levels}',
+  'target.title': 'Votre métier cible',
+  'target.intro':
+    "Choisissez le métier que vous visez : l'accueil, l'arbre de compétences et les cours se concentrent alors dessus.",
+  'target.choose': 'Métier cible',
+  'target.none': 'Aucun',
+  'target.progress': '{reached} éléments sur {total} atteints ({percent} %)',
+  'target.next': 'Prochains éléments',
+  'target.points': '{points} / {needed} pts',
+  'target.more_one': '{count} autre élément dans le profil',
+  'target.more_other': '{count} autres éléments dans le profil',
+  'target.complete':
+    'Vous avez atteint tous les éléments de ce métier. Place au niveau suivant, ou à une nouvelle cible.',
+  'target.change': 'Changer de cible',
+  'target.only': 'Seulement {name}',
+  'target.forTarget': 'Pour votre métier cible',
+  'target.yours': 'Votre métier cible',
+  'target.aim': 'Viser ce métier',
+  'target.aimFor': 'Viser {name}',
   'home.syncNote':
     'Collez un lien d’invitation pour connecter cet appareil à l’organisation. Un code seul ne fonctionne qu’avec les profils déjà présents sur cet appareil.',
 

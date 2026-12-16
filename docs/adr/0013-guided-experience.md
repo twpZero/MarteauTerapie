@@ -82,9 +82,23 @@ existing features faster to use and easier to find, with as few new events as po
   "what's missing" to "a session on it" ends in the rating grid of M16.
 - Each row lists the courses aligned with the item.
 
+### Target job (M21)
+
+- A member chooses the job profile they aim for: `competency.target.set` (object: the
+  member, payload: `profile` or nothing to clear it), only for oneself and only a value of
+  a job-profile dimension. It is public within the organisation, like points and levels,
+  so teachers can see what a learner is working towards.
+- `profileProgress` gives the items reached and the missing ones, nearest to their first
+  level first. The home page shows the target, its coverage, the next three items and the
+  published courses aligned with them; the skill tree shows only the target's items by
+  default; course cards say **For your target job** when a course is aligned with a
+  missing item; the profiles page sets and shows the target.
+
 ### Considered
 
 - A grid made of selects: the native typeahead matches option labels, not digits, and 200
   selects are slow to tab through.
+- Keeping the target job on the device: a learner on two devices would see two targets.
+  Sealing it for the learner and the staff would fail until the learner's key arrives.
 - Storing the focus as alignments on the session: alignments grant points on completion,
   which a session doesn't have.

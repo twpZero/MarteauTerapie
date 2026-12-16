@@ -1562,3 +1562,6 @@ fieldset.segmented {
 .coverage-grid td.courses a {
   display: block;
 }
+.tag.target-tag {
+  background: color-mix(in srgb, #bf8700 30%, transparent);
+}

@@ -1,3 +1,4 @@
+import { alignmentsFor } from '@/modules/competency';
 import { useState, type FormEvent } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import type { Classification } from '@/modules/access';
@@ -15,6 +16,7 @@ import { can } from '@/modules/tenancy';
 import { ErrorText } from '../common/ErrorText';
 import { newId } from '../common/ids';
 import { useAction } from '../common/useAction';
+import { useTarget } from '../competency/TargetJob';
 import { useI18n } from '../i18n/I18nProvider';
 import { useRuntimeState } from '../runtime/RuntimeProvider';
 import { useOrg } from '../session/RequireOrg';
@@ -69,6 +71,14 @@ function CourseCard({ course }: { course: Course }) {
   const { tenantId, userId } = useOrg();
   const status = useRuntimeState((r) => courseStatus(r.state, tenantId, userId, course.id));
   const progress = useRuntimeState((r) => courseProgress(r.state, tenantId, userId, course.id));
+  const target = useTarget();
+  const forTarget = useRuntimeState(
+    (r) =>
+      !!target &&
+      alignmentsFor(r.state, tenantId, { kind: 'course', id: course.id }).some((a) =>
+        target.missing.has(a.competency),
+      ),
+  );
   return (
     <article className="card stack" aria-labelledby={`c-${course.id}`}>
       <h3 id={`c-${course.id}`}>
@@ -79,6 +89,9 @@ function CourseCard({ course }: { course: Course }) {
         {!course.published && <span className="tag muted-tag">{t('catalog.draft')}</span>}
         {!status.unlocked && <span className="tag muted-tag">{t('catalog.locked')}</span>}
         {progress.completed && <span className="tag">{t('catalog.completed')}</span>}
+        {forTarget && !progress.completed && (
+          <span className="tag target-tag">{t('target.forTarget')}</span>
+        )}
       </p>
       <progress
         max={Math.max(progress.total, 1)}

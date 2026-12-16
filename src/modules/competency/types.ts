@@ -117,6 +117,8 @@ export interface TenantCompetencies {
   alignments: Record<string, Alignment>;
   /** user -> competency -> standing */
   learners: Record<string, Record<string, Standing>>;
+  /** user -> the job profile (a dimension value) they aim for */
+  targets: Record<string, string>;
 }
 
 export interface CompetencyState {

@@ -3,12 +3,14 @@ import { useNavigate } from 'react-router-dom';
 import { memberOf, tenancyDrafts } from '@/modules/tenancy';
 import type { NavigationState } from '@/modules/navigation';
 import { ErrorText } from '../common/ErrorText';
+import { TargetJobCard } from '../competency/TargetJob';
 import { Inbox } from '../inbox/Inbox';
 import { SetupChecklist } from '../setup/SetupChecklist';
 import { newId, parseInviteToken } from '../common/ids';
 import { useAction } from '../common/useAction';
 import { useI18n } from '../i18n/I18nProvider';
 import { useProjection, useRuntime, useRuntimeState } from '../runtime/RuntimeProvider';
+import { RequireOrg } from '../session/RequireOrg';
 import { useSignedIn } from '../session/SessionProvider';
 import { useSync } from '../sync/SyncProvider';
 
@@ -38,10 +40,11 @@ export function Home() {
         <p>{t('home.noOrg')}</p>
       )}
       {tenant && member && (
-        <>
+        <RequireOrg>
           <SetupChecklist tenantId={tenant.id} userId={user.id} />
           <Inbox tenantId={tenant.id} userId={user.id} />
-        </>
+          <TargetJobCard />
+        </RequireOrg>
       )}
       <OrganisationEntry />
     </section>

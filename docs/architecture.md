@@ -524,6 +524,8 @@ See [ADR 13](adr/0013-guided-experience.md).
   `ui/setup/SetupChecklist` on the home page.
 - M20: `ui/competency/CoveragePage` (`competencies/coverage`); the sessions page reads
   `plan` and `focus` from its query to open a prefilled session form.
+- M21: `competency.target.set` and the `targets` map of the competency projection;
+  `targetOf` and `profileProgress`; `ui/competency/TargetJob` (card, select, hooks).
 
 ## Path to a backend (no domain refactor)
 

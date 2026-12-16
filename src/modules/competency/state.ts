@@ -39,6 +39,7 @@ export const emptyTenant = (): TenantCompetencies => ({
   mappings: {},
   alignments: {},
   learners: {},
+  targets: {},
 });
 const EMPTY_TENANT = emptyTenant();
 const EMPTY_STANDING: Standing = { granted: 0, points: 0, evidence: [] };
@@ -410,6 +411,13 @@ export const competencyProjection = defineProjection<CompetencyState>({
           })),
         );
       }
+      case 'competency.target.set':
+        return inTenant(s, tenant, (t) => {
+          const targets = { ...t.targets };
+          if (typeof p.profile === 'string') targets[e.actor] = p.profile;
+          else delete targets[e.actor];
+          return { ...t, targets };
+        });
       case 'competency.revoked': {
         const note = typeof p.note === 'string' && p.note ? p.note : undefined;
         return inTenant(s, tenant, (t) =>
@@ -564,4 +572,45 @@ export function aptitudeGroups(
     t,
     Object.values(t.competencies).filter((c) => !c.archived && c.tags.includes(profile)),
   );
+}
+
+// ---- target job --------------------------------------------------------------------
+
+/** The job profile a person aims for, if it is still in the framework. */
+export function targetOf(state: StateView, tenant: string, user: string): string | undefined {
+  const t = tenantOf(state, tenant);
+  const target = t.targets?.[user];
+  return target && t.values[target] ? target : undefined;
+}
+
+export interface ProfileProgress {
+  /** active competencies tagged with the profile */
+  total: number;
+  /** of which the person reached at least one level */
+  reached: number;
+  /** not reached yet, closest to their first level first */
+  missing: { competency: Competency; points: number; needed: number }[];
+}
+
+/** How far a person is in a job profile. */
+export function profileProgress(
+  state: StateView,
+  tenant: string,
+  user: string,
+  profile: string,
+): ProfileProgress {
+  const items = aptitudeGroups(tenantOf(state, tenant), profile).flatMap((g) => g.competencies);
+  const infos = items.map((competency) => ({
+    competency,
+    info: levelInfo(state, tenant, user, competency.id),
+  }));
+  const missing = infos
+    .filter((x) => x.info.level === 0)
+    .map((x) => ({
+      competency: x.competency,
+      points: x.info.points,
+      needed: x.competency.thresholds[0] ?? 0,
+    }))
+    .sort((a, b) => b.points / (b.needed || 1) - a.points / (a.needed || 1));
+  return { total: items.length, reached: items.length - missing.length, missing };
 }

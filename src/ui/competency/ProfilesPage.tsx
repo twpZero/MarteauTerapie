@@ -1,6 +1,8 @@
 import { Link, useSearchParams } from 'react-router-dom';
 import {
   aptitudeGroups,
+  competencyDrafts as d,
+  targetOf,
   levelInfo,
   profilesOf,
   type DimensionValue,
@@ -9,6 +11,7 @@ import {
 import { can } from '@/modules/tenancy';
 import { useDisplayNames } from '../common/names';
 import { NotFound } from '../common/NotFound';
+import { useAction } from '../common/useAction';
 import { useI18n } from '../i18n/I18nProvider';
 import { useRuntimeState } from '../runtime/RuntimeProvider';
 import { useOrg } from '../session/RequireOrg';
@@ -87,7 +90,9 @@ export function ProfilesPage() {
 
 function ProfileCard({ profile, learner }: { profile: DimensionValue; learner: string }) {
   const { t, locale } = useI18n();
-  const { tenantId } = useOrg();
+  const { tenantId, userId, dispatch } = useOrg();
+  const target = useRuntimeState((r) => targetOf(r.state, tenantId, userId));
+  const aim = useAction(() => dispatch(d.setTarget(userId, tenantId, profile.id)));
   const framework = useFramework();
   const loc = useLocalized();
   const groups = aptitudeGroups(framework, profile.id);
@@ -102,7 +107,23 @@ function ProfileCard({ profile, learner }: { profile: DimensionValue; learner: s
   const titleId = `profile-${profile.id}`;
   return (
     <article className="card stack" aria-labelledby={titleId}>
-      <h3 id={titleId}>{loc.label(profile)}</h3>
+      <div className="row">
+        <h3 id={titleId}>{loc.label(profile)}</h3>
+        {learner === userId &&
+          (target === profile.id ? (
+            <span className="tag target-tag">{t('target.yours')}</span>
+          ) : (
+            <button
+              type="button"
+              className="secondary"
+              disabled={aim.pending}
+              onClick={() => void aim.run()}
+              aria-label={t('target.aimFor', { name: loc.label(profile) })}
+            >
+              {t('target.aim')}
+            </button>
+          ))}
+      </div>
       {loc.describe(profile) && <p className="hint">{loc.describe(profile)}</p>}
       <ul className="plain stack">
         {groups.map((group) => {
