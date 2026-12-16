@@ -12,17 +12,20 @@ import { useAction } from '../common/useAction';
 import { useI18n } from '../i18n/I18nProvider';
 import { useOrg } from '../session/RequireOrg';
 import { AchievementsSection } from './AchievementsSection';
-import { BadgesSection } from './BadgesSection';
 import { GradeSection } from './GradeSection';
 import { LogbookSection } from './LogbookSection';
+import { ObservationsSection } from './ObservationsSection';
 import { PlanSection } from './PlanSection';
 import { RankRing } from './RankRing';
 import { downloadRing, initialsOf, readPhoto, ringSvg } from './ring';
-import { StarsSection } from './StarsSection';
+import { SkillsSection } from './SkillsSection';
 import { useTrainerFace } from './TrainerCard';
 import { useLockedCoaching, useProgramme, useRights, useText } from './useTrainers';
 
-/** One trainer: rank, micro-badges, and for their coaches the stars, logbook and plan. */
+/**
+ * One trainer: rank, then one card per skill with its stars and micro-badges, achievements,
+ * and for the trainer and their coaches the grade, observed sessions, logbook and plan.
+ */
 export function TrainerPage() {
   const { trainerId = '' } = useParams();
   const { t } = useI18n();
@@ -40,29 +43,31 @@ export function TrainerPage() {
       </p>
       <Header programme={programme} trainer={trainer} reads={rights.reads} self={rights.self} />
       {trainer.withdrawn && <p role="note">{t('trainers.withdrawn')}</p>}
-      <BadgesSection programme={programme} trainer={trainer} />
+      {rights.reads && locked > 0 && (
+        <p role="status" className="muted">
+          {t('trainers.locked', { count: locked })}
+        </p>
+      )}
+      {profile && (
+        <GradeSection
+          framework={programme.framework}
+          trainer={trainer}
+          profile={profile}
+          evaluates={rights.evaluates}
+        />
+      )}
+      <SkillsSection programme={programme} trainer={trainer} {...(profile ? { profile } : {})} />
       <AchievementsSection programme={programme} trainer={trainer} evaluates={rights.evaluates} />
-      {!rights.reads ? (
+      {!profile ? (
         <p role="note" className="muted">
           {t('trainers.private')}
         </p>
       ) : (
         <>
-          {locked > 0 && (
-            <p role="status" className="muted">
-              {t('trainers.locked', { count: locked })}
-            </p>
-          )}
-          <GradeSection
+          <ObservationsSection
             framework={programme.framework}
             trainer={trainer}
-            profile={profile!}
-            evaluates={rights.evaluates}
-          />
-          <StarsSection
-            framework={programme.framework}
-            trainer={trainer}
-            profile={profile!}
+            profile={profile}
             evaluates={rights.evaluates}
             self={rights.self}
           />
@@ -70,7 +75,7 @@ export function TrainerPage() {
           <PlanSection
             framework={programme.framework}
             trainer={trainer}
-            profile={profile!}
+            profile={profile}
             edits={rights.evaluates || rights.self}
           />
         </>

@@ -70,7 +70,18 @@ describe('trainer programme journey', () => {
     await user.selectOptions(screen.getByLabelText('Profile'), 'Tom');
     await user.click(await screen.findByRole('link', { name: 'Trainers' }));
     await user.click(await screen.findByRole('link', { name: 'Tom' }));
-    await user.click(await screen.findByText('H1.1 · Action verb'));
+    // One card per skill: each star with its sentence and the micro-badges preparing it
+    await user.click(
+      await screen.findByText('H1 · Analyse the need and set objectives', { selector: 'h3' }),
+    );
+    const h1 = screen.getByRole('list', { name: 'Stars of H1' });
+    const h1Stars = within(h1)
+      .getAllByRole('listitem')
+      .filter((li) => li.parentElement === h1);
+    expect(h1Stars).toHaveLength(5);
+    expect(within(h1Stars[1]!).getByText('H1.1 · Action verb')).toBeInTheDocument();
+    expect(within(h1Stars[1]!).getByText('2 of 5 stars')).toBeInTheDocument();
+    await user.click(screen.getByText('H1.1 · Action verb'));
     await user.click(screen.getByRole('button', { name: 'Claim H1.1' }));
     expect(await screen.findByText(/Confirmed by Tom/)).toBeInTheDocument();
     // A peer's badge is not his to claim
@@ -93,6 +104,7 @@ describe('trainer programme journey', () => {
     await user.click(await screen.findByRole('link', { name: 'Trainers' }));
     await user.click(await screen.findByRole('link', { name: 'Tom' }));
     expect(await screen.findByRole('cell', { name: 'Pause before key ideas' })).toBeInTheDocument();
+    await user.click(screen.getByText('H2 · Design and structure a sequence', { selector: 'h3' }));
     await user.click(screen.getByText('H2.1 · Full arc'));
     await user.click(screen.getByRole('button', { name: 'Confirm H2.1' }));
     await user.click(screen.getByText('Record an observed session'));
@@ -105,6 +117,10 @@ describe('trainer programme journey', () => {
     expect(await screen.findByRole('table', { name: 'Observed sessions' })).toHaveTextContent(
       'dev',
     );
+    // The skill card shows the way to its next star
+    const s1 = screen.getByRole('list', { name: 'Stars of S1' });
+    expect(within(s1).getByText('★☆☆☆☆: 1 of 3 sessions, 1 of 1 audiences')).toBeInTheDocument();
+    expect(within(s1.closest('details')!).getAllByText('0 of 5 stars')).toHaveLength(1);
     await user.click(screen.getByText('Award a grade after the exam'));
     const exam = screen.getByRole('form', { name: 'Award a grade after the exam' });
     await user.selectOptions(within(exam).getByLabelText('Grade'), '1');
@@ -122,6 +138,10 @@ describe('trainer programme journey', () => {
     await user.click(screen.getByRole('link', { name: 'Tom' }));
     expect(await screen.findByText(/private to the trainer, their coaches/)).toBeInTheDocument();
     expect(screen.queryByRole('heading', { name: 'Logbook' })).not.toBeInTheDocument();
+    // Badges are public, stars are not
+    const h1Card = screen.getByRole('list', { name: 'Stars of H1' }).closest('details')!;
+    expect(within(h1Card).getByText('1 of 5 micro-badges')).toBeInTheDocument();
+    expect(within(h1Card).queryByText('0 of 5 stars')).not.toBeInTheDocument();
 
     const users = identityOf(runtime.state).users;
     const tom = Object.keys(users).find((u) => users[u]!.displayName === 'Tom')!;

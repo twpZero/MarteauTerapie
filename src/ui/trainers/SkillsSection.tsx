@@ -1,10 +1,15 @@
 import { useState } from 'react';
 import {
+  AUDIENCES_FROM,
   evaluates,
   mayValidate,
+  SESSIONS_PER_STAR,
+  STARS,
   trainersDrafts as d,
   type MicroBadge,
+  type SkillStars,
   type Trainer,
+  type TrainerSkill,
   type TrainersTenant,
 } from '@/modules/trainers';
 import { ErrorText } from '../common/ErrorText';
@@ -15,51 +20,139 @@ import { useRuntimeState } from '../runtime/RuntimeProvider';
 import { useOrg } from '../session/RequireOrg';
 import { starsText, useText } from './useTrainers';
 
-/** The 48 micro-badges by skill, each a job breakdown card, confirmed by the right person. */
-export function BadgesSection({
+/**
+ * The skills, one card each: the five stars with their sentence, and under each star the
+ * micro-badges that prepare it. Stars and their progress show only to those who read the
+ * trainer's file; the badges are public.
+ */
+export function SkillsSection({
   programme,
   trainer,
+  profile,
 }: {
   programme: TrainersTenant;
   trainer: Trainer;
+  profile?: Record<string, SkillStars>;
 }) {
   const { t } = useI18n();
-  const text = useText();
   const framework = programme.framework!;
   const earned = framework.badges.filter((b) => trainer.badges[b.id]).length;
   return (
     <>
-      <h2>{t('trainers.microBadges')}</h2>
+      <h2>{t('trainers.skills')}</h2>
       <p className="muted">
         {t('trainers.badgesOf', { earned, total: framework.badges.length })} ·{' '}
-        {t('trainers.badgesHint')}
+        {t('trainers.skillsHint')}
+        {profile &&
+          ` ${t('trainers.starsHint', { sessions: SESSIONS_PER_STAR, from: starsText(AUDIENCES_FROM) })}`}
       </p>
       <div className="skill-badges">
-        {framework.skills.map((s) => {
-          const badges = framework.badges.filter((b) => b.skill === s.id);
-          const got = badges.filter((b) => trainer.badges[b.id]).length;
-          return (
-            <section key={s.id} className="card" aria-labelledby={`skill-${s.id}`}>
-              <h3 id={`skill-${s.id}`}>
-                {s.id} · {text(s.title)}{' '}
-                <span className="muted">
-                  {'■'.repeat(got)}
-                  {'□'.repeat(badges.length - got)}
-                  <span className="visually-hidden">
-                    {t('trainers.badgesOf', { earned: got, total: badges.length })}
-                  </span>
-                </span>
-              </h3>
-              <ul className="plain">
-                {badges.map((b) => (
-                  <BadgeItem key={b.id} badge={b} trainer={trainer} />
-                ))}
-              </ul>
-            </section>
-          );
-        })}
+        {framework.skills.map((s) => (
+          <SkillCard
+            key={s.id}
+            skill={s}
+            badges={framework.badges.filter((b) => b.skill === s.id)}
+            trainer={trainer}
+            {...(profile?.[s.id] ? { stars: profile[s.id] } : {})}
+          />
+        ))}
       </div>
     </>
+  );
+}
+
+function SkillCard({
+  skill,
+  badges,
+  trainer,
+  stars,
+}: {
+  skill: TrainerSkill;
+  badges: MicroBadge[];
+  trainer: Trainer;
+  stars?: SkillStars;
+}) {
+  const { t, locale } = useI18n();
+  const text = useText();
+  const got = badges.filter((b) => trainer.badges[b.id]).length;
+  const level = stars?.level ?? 0;
+  return (
+    <details className="card skill-card">
+      <summary>
+        <h3>
+          {skill.id} · {text(skill.title)}
+        </h3>
+        <span className="skill-card__tally">
+          {stars && (
+            <>
+              <span aria-hidden="true" className="stars">
+                {starsText(level)}
+              </span>
+              <span className="visually-hidden">
+                {t('trainers.starsOf', { level, total: STARS })}
+              </span>
+              {stars.assessed && <span className="hint"> {t('trainers.assessed')}</span>}{' '}
+            </>
+          )}
+          <span aria-hidden="true" className="muted">
+            {'■'.repeat(got)}
+            {'□'.repeat(badges.length - got)}
+          </span>
+          <span className="visually-hidden">
+            {t('trainers.badgesOf', { earned: got, total: badges.length })}
+          </span>
+        </span>
+      </summary>
+      <ol className="scale star-ladder" aria-label={t('trainers.starsFor', { skill: skill.id })}>
+        {Array.from({ length: STARS }, (_, i) => {
+          const star = i + 1;
+          const reached = stars?.reached[i];
+          const next = stars?.next?.level === star ? stars.next : undefined;
+          return (
+            <li
+              key={star}
+              className={reached ? 'reached' : undefined}
+              {...(next ? { 'aria-current': 'step' as const } : {})}
+            >
+              <p>
+                <span aria-hidden="true" className="stars">
+                  {starsText(star)}
+                </span>
+                <span className="visually-hidden">
+                  {t('trainers.starsOf', { level: star, total: STARS })}
+                </span>{' '}
+                {text(skill.levels[i])}
+              </p>
+              {reached && (
+                <p className="hint">
+                  {t('trainers.reachedOn', {
+                    date: new Date(reached).toLocaleDateString(locale, { timeZone: 'UTC' }),
+                  })}
+                </p>
+              )}
+              {next && (
+                <p className="hint">
+                  {t('trainers.nextProgress', {
+                    stars: starsText(next.level),
+                    sessions: next.sessions,
+                    need: SESSIONS_PER_STAR,
+                    audiences: next.audiences,
+                    needAudiences: next.needAudiences,
+                  })}
+                </p>
+              )}
+              <ul className="plain">
+                {badges
+                  .filter((b) => b.target === star)
+                  .map((b) => (
+                    <BadgeItem key={b.id} badge={b} trainer={trainer} />
+                  ))}
+              </ul>
+            </li>
+          );
+        })}
+      </ol>
+    </details>
   );
 }
 
@@ -82,17 +175,15 @@ function BadgeItem({ badge, trainer }: { badge: MicroBadge; trainer: Trainer }) 
   const revoke = useAction(() =>
     dispatch(d.revoke(userId, tenantId, trainer.id, 'badge', badge.id)),
   );
-  const title = `${badge.id} · ${text(badge.title)}`;
   return (
     <li className={award ? 'micro-badge is-earned' : 'micro-badge'}>
       <details>
         <summary>
           <span aria-hidden="true">{award ? '✔ ' : '○ '}</span>
-          {title}
+          {badge.id} · {text(badge.title)}
           <span className="visually-hidden">
             {award ? t('trainers.earned') : t('trainers.notEarned')}
           </span>
-          <span className="muted"> · {starsText(badge.target)}</span>
         </summary>
         <dl className="twi">
           <dt>{t('trainers.step')}</dt>

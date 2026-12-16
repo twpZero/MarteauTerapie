@@ -1402,9 +1402,6 @@ export const en = {
     'Pick a photo to put inside the ring, then download a PNG to use as your profile picture. The photo stays on this device.',
   'trainers.photo': 'Photo (optional)',
   'trainers.download': 'Download the PNG',
-  'trainers.microBadges': 'Micro-badges',
-  'trainers.badgesHint':
-    'Three per skill, each within reach of a week. They prepare the star; the evaluator still validates it.',
   'trainers.earned': 'earned',
   'trainers.notEarned': 'not earned yet',
   'trainers.step': 'Step',
@@ -1453,18 +1450,19 @@ export const en = {
     'A grade is earned at an observed exam, never by seniority. For grades 4 and 5, include an outside reviewer.',
   'trainers.examNote': 'Exam notes (who observed, what was seen)',
   'trainers.awardGradeButton': 'Award the grade',
-  'trainers.stars': 'Stars',
   'trainers.starsHint':
     'A star counts once {sessions} observed sessions show all its criteria, with two different audiences from {from}. Each star includes the ones below.',
   'trainers.skill': 'Skill',
+  'trainers.skillsHint':
+    'Open a skill to see what each star asks and the micro-badges that prepare it. The micro-badges are steps within reach of a week; the evaluator still validates the star.',
+  'trainers.starsFor': 'Stars of {skill}',
+  'trainers.reachedOn': 'Reached on {date}',
   'trainers.skills': 'Skills',
   'trainers.level': 'Level',
-  'trainers.nextStar': 'Towards the next star',
   'trainers.starsOf': '{level} of {total} stars',
   'trainers.assessed': 'from the assessment',
   'trainers.nextProgress':
     '{stars}: {sessions} of {need} sessions, {audiences} of {needAudiences} audiences',
-  'trainers.allStars': 'All five stars',
   'trainers.selfReview': 'Review one of my sessions',
   'trainers.selfReviewHint':
     'Your own reviews go in the record but do not count towards stars: a coach or a peer coach validates them.',
@@ -3092,9 +3090,6 @@ export const fr: Record<MessageKey, string> = {
     'Choisissez une photo à placer dans l’anneau, puis téléchargez un PNG à utiliser comme photo de profil. La photo reste sur cet appareil.',
   'trainers.photo': 'Photo (facultative)',
   'trainers.download': 'Télécharger le PNG',
-  'trainers.microBadges': 'Micro-badges',
-  'trainers.badgesHint':
-    'Trois par compétence, chacun à la portée d’une semaine. Ils préparent l’étoile ; l’évaluateur la valide toujours.',
   'trainers.earned': 'obtenu',
   'trainers.notEarned': 'pas encore obtenu',
   'trainers.step': 'Étape',
@@ -3143,18 +3138,19 @@ export const fr: Record<MessageKey, string> = {
     'Un grade s’obtient par une épreuve observée, jamais à l’ancienneté. Pour les grades 4 et 5, associez un évaluateur externe.',
   'trainers.examNote': 'Notes de l’épreuve (qui a observé, ce qui a été vu)',
   'trainers.awardGradeButton': 'Attribuer le grade',
-  'trainers.stars': 'Étoiles',
   'trainers.starsHint':
     'Une étoile compte quand {sessions} séances observées montrent tous ses critères, avec deux publics différents à partir de {from}. Chaque étoile inclut les précédentes.',
   'trainers.skill': 'Compétence',
+  'trainers.skillsHint':
+    'Ouvrez une compétence pour voir ce que demande chaque étoile et les micro-badges qui la préparent. Un micro-badge est une étape à portée d’une semaine ; l’évaluateur valide toujours l’étoile.',
+  'trainers.starsFor': 'Étoiles de {skill}',
+  'trainers.reachedOn': 'Atteinte le {date}',
   'trainers.skills': 'Compétences',
   'trainers.level': 'Niveau',
-  'trainers.nextStar': 'Vers l’étoile suivante',
   'trainers.starsOf': '{level} étoiles sur {total}',
   'trainers.assessed': 'issu de l’évaluation',
   'trainers.nextProgress':
     '{stars} : {sessions} séances sur {need}, {audiences} publics sur {needAudiences}',
-  'trainers.allStars': 'Les cinq étoiles',
   'trainers.selfReview': 'Revoir une de mes séances',
   'trainers.selfReviewHint':
     'Vos propres revues sont gardées mais ne comptent pas pour les étoiles : un coach ou un pair coach les valide.',
