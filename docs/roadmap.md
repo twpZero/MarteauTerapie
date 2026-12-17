@@ -1,7 +1,7 @@
 # Roadmap
 
 Milestones are vertical slices: each ships working, tested features on GitHub Pages.
-M0 to M52 are done.
+M0 to M53 are done.
 
 | #   | Milestone           | Content                                                                                                                                                                    |
 | --- | ------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -58,6 +58,7 @@ M0 to M52 are done.
 | M50 | Flight records      | Logbook entries add up instead of replacing the week; platform sessions count as face-to-face hours on their own                                                           |
 | M51 | Training certs      | Certificates for a whole training: a path, or a group's sessions over a few days, signed for everyone at once                                                              |
 | M52 | Forge links         | Links run in the gaps between tiles; a tap shows a tile's links, a second opens it                                                                                         |
+| M53 | Person page         | A page per person: avatar, badges, levels, forge and links to coverage, time and stats                                                                                     |
 
 ## Carried over
 

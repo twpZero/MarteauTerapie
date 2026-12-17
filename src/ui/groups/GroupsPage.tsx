@@ -11,6 +11,7 @@ import { can, type Tenant } from '@/modules/tenancy';
 import { ErrorText } from '../common/ErrorText';
 import { newId } from '../common/ids';
 import { useDisplayNames } from '../common/names';
+import { PersonLink } from '../people/PersonLink';
 import { useAction } from '../common/useAction';
 import { useI18n } from '../i18n/I18nProvider';
 import { useRuntime, useRuntimeState } from '../runtime/RuntimeProvider';
@@ -114,7 +115,7 @@ function GroupCard({ group, tenant, userId }: { group: Group; tenant: Tenant; us
         {Object.entries(group.members).map(([id, role]) => (
           <li key={id} className="row">
             <span>
-              {name(id)}
+              <PersonLink person={id} />
               {role !== 'member' && <span className="tag">{t(`groups.${role}`)}</span>}
             </span>
             {(manage || id === userId) && (

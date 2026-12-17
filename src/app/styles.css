@@ -515,6 +515,15 @@ select[multiple] {
 }
 
 /* ---- recognition ---- */
+.person-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 1rem;
+}
+.person-head h1 {
+  margin: 0;
+}
 .badge-grid {
   list-style: none;
   margin: 0;

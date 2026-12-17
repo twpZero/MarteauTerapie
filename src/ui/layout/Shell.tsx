@@ -1,3 +1,4 @@
+import { personPath } from '../people/access';
 import { NavLink, Outlet, useMatch } from 'react-router-dom';
 import { useI18n } from '../i18n/I18nProvider';
 import type { Locale } from '../i18n/messages';
@@ -51,6 +52,7 @@ export function Shell() {
             <NavLink to="/" end>
               {t('nav.home')}
             </NavLink>
+            {tenant && user && <NavLink to={personPath(user.id)}>{t('nav.me')}</NavLink>}
             {tenant && <NavLink to="/catalog">{t('nav.catalog')}</NavLink>}
             {tenant && <NavLink to="/sessions">{t('nav.sessions')}</NavLink>}
             {stats && <NavLink to="/stats">{t('nav.stats')}</NavLink>}

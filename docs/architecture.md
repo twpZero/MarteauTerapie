@@ -615,6 +615,7 @@ See [ADR 14](adr/0014-skill-level-scale.md).
 - M50 ([ADR 10](adr/0010-trainer-programme.md)): flight records (`trainers.flight.recorded`, `trainers.flight.removed`), `flightsOf`, `hoursOf` with platform session hours per week from `taughtByWeek` (stats), and a logbook grouped by week.
 - M51 ([ADR 11](adr/0011-learning-time.md)): certificates for a path or a group's sessions (`pathTime`, `groupTrainingTime`), a shared certificate sheet, and a page that signs a training's certificates for every learner.
 - M52 ([ADR 22](adr/0022-skill-forge.md)): forge links are routed through the gaps between columns and rows instead of behind tiles; the tile looked at draws its links on top, lists them in the side panel, which stays in sight on a phone, and on touch a first tap selects it.
+- M53 ([ADR 24](adr/0024-person-page.md)): a page per person (`/people/:id`, `PersonPage`) with badges, badge-track levels and their forge through the shared `ForgeView`; names link to it where the viewer may open it (`useCanSeePerson`, `PersonLink`).
 
 ## Path to a backend (no domain refactor)
 

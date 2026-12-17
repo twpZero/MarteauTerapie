@@ -37,6 +37,9 @@ const LessonPage = lazy(() =>
 const LessonEditor = lazy(() =>
   import('@/ui/catalog/LessonEditor').then((m) => ({ default: m.LessonEditor })),
 );
+const PersonPage = lazy(() =>
+  import('@/ui/people/PersonPage').then((m) => ({ default: m.PersonPage })),
+);
 const PathPage = lazy(() => import('@/ui/catalog/PathPage').then((m) => ({ default: m.PathPage })));
 const SkillTreePage = lazy(() =>
   import('@/ui/competency/SkillTreePage').then((m) => ({ default: m.SkillTreePage })),
@@ -204,6 +207,7 @@ const routes = [
       { path: 'courses/:courseId/lessons/:lessonId', element: org(<LessonPage />) },
       { path: 'courses/:courseId/lessons/:lessonId/edit', element: org(<LessonEditor />) },
       { path: 'paths/:pathId', element: org(<PathPage />) },
+      { path: 'people/:personId', element: org(<PersonPage />) },
       { path: 'competencies', element: org(<SkillTreePage />) },
       { path: 'competencies/manage', element: org(<ManagePage />) },
       { path: 'competencies/profiles', element: org(<ProfilesPage />) },
