@@ -38,3 +38,25 @@ export function itemsOf(
     (c) => !c.archived && c.tags.some((t) => tags.has(t)),
   );
 }
+
+/** How a tile stands for the person or the group the forge is drawn for. */
+export interface TileInfo {
+  /** Rivets lit: the level reached, or the share of the group in levels. */
+  level: number;
+  /** Lit and counted as done: earned, or started by at least half the group. */
+  started: boolean;
+  locked: boolean;
+  /** For a group: how many of its learners started it. */
+  count?: number;
+}
+
+/** A group's tile: lit once at least half its learners started the skill. */
+export function groupTile(c: Competency, startedBy: number, learners: number): TileInfo {
+  const share = learners ? startedBy / learners : 0;
+  return {
+    level: Math.round(share * c.levels),
+    started: learners > 0 && share >= 0.5,
+    locked: false,
+    count: startedBy,
+  };
+}

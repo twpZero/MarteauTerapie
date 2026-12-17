@@ -6,7 +6,7 @@ import {
   importBundle,
   niceId,
 } from '@/modules/competency';
-import { itemsOf, valuesUnder } from './branches';
+import { groupTile, itemsOf, valuesUnder } from './branches';
 
 const all = SEED_FRAMEWORKS.reduce(
   (t, b) => importBundle(t, b, { actor: 'u', time: '2026-01-01T00:00:00.000Z' }),
@@ -34,5 +34,12 @@ describe('forge branches', () => {
       crosswalk: true,
     });
     expect(profile.map((c) => c.id)).toEqual(expect.arrayContaining(plain));
+  });
+
+  it('lights a group tile once half the group started it, rivets showing the share', () => {
+    const c = Object.values(all.competencies)[0]!;
+    expect(groupTile(c, 2, 4)).toEqual({ level: 3, started: true, locked: false, count: 2 });
+    expect(groupTile(c, 1, 4)).toMatchObject({ level: 1, started: false });
+    expect(groupTile(c, 0, 0)).toMatchObject({ level: 0, started: false });
   });
 });
