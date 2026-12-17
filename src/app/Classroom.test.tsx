@@ -104,8 +104,11 @@ describe('classroom journey', () => {
     await user.click(within(evaluation).getByLabelText('Fully (2)'));
     await user.type(within(evaluation).getByLabelText('Comment'), 'Careful scans');
     await user.click(within(evaluation).getByRole('button', { name: 'Save evaluation' }));
-    // Sealing for the learner takes a while on a busy runner
-    expect(await screen.findByText('Score 100%', {}, { timeout: 10_000 })).toBeInTheDocument();
+    // Sealing for the learner takes a while on a busy runner,
+    // and the row renders again once it opens: wait for the score to stay
+    await waitFor(() => expect(screen.getByText('Score 100%')).toBeInTheDocument(), {
+      timeout: 10_000,
+    });
 
     // Stored sealed: the log holds nothing readable about Sara
     const records = (await store.all()).filter((e) =>
