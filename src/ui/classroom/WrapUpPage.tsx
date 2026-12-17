@@ -13,6 +13,7 @@ import { groupByAptitude } from '@/modules/competency';
 import { taughtBetween } from '@/modules/stats';
 import {
   activeTrainer,
+  carriedOver,
   localDay,
   mondayOf,
   trainersDrafts as d,
@@ -234,8 +235,9 @@ function LogbookPart({
     const [from, to] = weekSpan(week);
     return taughtBetween(r.state, tenantId, userId, from, to, Date.now());
   });
-  const [actionPoint, setActionPoint] = useState(entry?.actionPoint ?? '');
-  const [skill, setSkill] = useState(entry?.skill ?? '');
+  const carry = entry ? undefined : carriedOver(trainer, week);
+  const [actionPoint, setActionPoint] = useState(entry?.actionPoint ?? carry?.actionPoint ?? '');
+  const [skill, setSkill] = useState(entry?.skill ?? carry?.skill ?? '');
   const [saved, setSaved] = useState(false);
   const save = useAction(() => {
     const kept: LogEntryPayload = entry
@@ -282,6 +284,9 @@ function LogbookPart({
             onChange={(e) => setActionPoint(e.target.value)}
           />
         </label>
+        {carry && actionPoint === (carry.actionPoint ?? '') && (
+          <p className="hint">{t('trainers.carriedOver', { week: carry.week })}</p>
+        )}
         <label>
           {t('trainers.skillWorked')}
           <select value={skill} onChange={(e) => setSkill(e.target.value)}>

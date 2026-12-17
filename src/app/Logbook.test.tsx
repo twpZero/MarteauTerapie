@@ -55,6 +55,8 @@ describe('the pre-filled logbook', () => {
     await user.clear(within(form).getByLabelText('Hours taught'));
     await user.type(within(form).getByLabelText('Hours taught'), '5');
     await user.type(within(form).getByLabelText('Deliberate practice (h)'), '1');
+    await user.type(within(form).getByLabelText('Action point'), 'Ask before telling');
+    await user.selectOptions(within(form).getByLabelText('Skill worked on'), 'S1');
     await user.click(within(form).getByRole('button', { name: 'Save the week' }));
     expect(await screen.findByRole('cell', { name: '2026-01-05' })).toBeInTheDocument();
     expect(screen.getByRole('row', { name: /^2026-01-05 5 1/ })).toBeInTheDocument();
@@ -62,5 +64,13 @@ describe('the pre-filled logbook', () => {
     expect(screen.getByRole('status', { name: '' })).toHaveTextContent(
       "The week of 2026-01-12 isn't in your logbook yet.",
     );
+    // Last week's action point and skill carry over
+    const next = screen.getByRole('form', { name: 'Log a week' });
+    expect(within(next).getByLabelText('Any day of the week')).toHaveValue('2026-01-12');
+    expect(within(next).getByLabelText('Action point')).toHaveValue('Ask before telling');
+    expect(within(next).getByLabelText('Skill worked on')).toHaveValue('S1');
+    expect(within(next).getByText(/^Carried over from the week of 2026-01-05/)).toBeVisible();
+    await user.clear(within(next).getByLabelText('Action point'));
+    expect(within(next).queryByText(/^Carried over/)).not.toBeInTheDocument();
   });
 });
