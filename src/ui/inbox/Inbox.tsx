@@ -1,5 +1,7 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
+import { isSealedPayload } from '@/core';
+import { keyringOf } from '@/modules/keyring';
 import { useDisplayNames } from '../common/names';
 import { useI18n } from '../i18n/I18nProvider';
 import { useRuntimeState } from '../runtime/RuntimeProvider';
@@ -13,7 +15,18 @@ export function Inbox({ tenantId, userId }: { tenantId: string; userId: string }
   const { t, tn, locale } = useI18n();
   const name = useDisplayNames();
   const [now] = useState(() => Date.now());
-  const items = useRuntimeState((r) => inboxOf(r.state, tenantId, userId, now));
+  const items = useRuntimeState((r) => {
+    // Trainers whose coaching records reached this device but don't open yet
+    const keys = keyringOf(r.state, tenantId).keys;
+    const locked = new Set<string>();
+    for (const e of r.log()) {
+      if (e.status !== 'sealed' || e.event.context.tenant !== tenantId) continue;
+      const p = e.event.payload;
+      const key = isSealedPayload(p) ? keys[p.sealed.keyId] : undefined;
+      if (key?.purpose === 'coaching' && key.member) locked.add(key.member);
+    }
+    return inboxOf(r.state, tenantId, userId, now, locked);
+  });
 
   const render = (item: InboxItem): { text: string; to: string; action: string } => {
     switch (item.kind) {
@@ -92,6 +105,35 @@ export function Inbox({ tenantId, userId }: { tenantId: string; userId: string }
           to: `/trainers/${userId}`,
           action: t('inbox.logWeek'),
         };
+      case 'quietLog':
+        return {
+          text: item.lastWeek
+            ? t('inbox.quietLog', { name: name(item.trainer), week: item.lastWeek })
+            : t('inbox.neverLogged', { name: name(item.trainer) }),
+          to: `/trainers/${item.trainer}`,
+          action: t('inbox.checkIn'),
+        };
+      case 'observe': {
+        const seen = item.last
+          ? t('inbox.observe', { name: name(item.trainer), date: item.last })
+          : t('inbox.neverObserved', { name: name(item.trainer) });
+        return {
+          text: item.session
+            ? `${seen} · ${t('inbox.observeAt', {
+                session: item.session.title,
+                date: new Date(item.session.start).toLocaleString(locale, {
+                  weekday: 'short',
+                  day: 'numeric',
+                  month: 'short',
+                  hour: '2-digit',
+                  minute: '2-digit',
+                }),
+              })}`
+            : seen,
+          to: `/trainers/${item.trainer}`,
+          action: t('inbox.observeAction'),
+        };
+      }
     }
   };
 

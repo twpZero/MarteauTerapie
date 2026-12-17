@@ -448,6 +448,13 @@ export const en = {
   'inbox.keys_other':
     '{count} learners wait for their keys ({names}): a staff device that holds them hands them out while online',
   'inbox.devices': 'Devices',
+  'inbox.quietLog': "{name} hasn't logged a week since the week of {week}",
+  'inbox.neverLogged': "{name} hasn't logged a week yet",
+  'inbox.checkIn': 'Check in',
+  'inbox.observe': "{name} hasn't been observed since {date}",
+  'inbox.neverObserved': "{name} hasn't been observed yet",
+  'inbox.observeAt': 'they teach {session} on {date}',
+  'inbox.observeAction': 'Plan an observation',
   'inbox.logbook': "The week of {week} isn't in your logbook yet",
   'inbox.logbookTaught_one':
     "The week of {week} isn't in your logbook yet: {count} session taught, {hours} h",
@@ -2425,6 +2432,13 @@ export const fr: Record<MessageKey, string> = {
   'inbox.keys_other':
     "{count} apprenants attendent leurs clés ({names}) : un appareil de l'équipe qui les détient les transmet quand il est en ligne",
   'inbox.devices': 'Appareils',
+  'inbox.quietLog': '{name} n’a rien consigné depuis la semaine du {week}',
+  'inbox.neverLogged': '{name} n’a encore consigné aucune semaine',
+  'inbox.checkIn': 'Faire le point',
+  'inbox.observe': 'Aucune séance de {name} observée depuis le {date}',
+  'inbox.neverObserved': 'Aucune séance de {name} observée pour l’instant',
+  'inbox.observeAt': 'anime {session} le {date}',
+  'inbox.observeAction': 'Prévoir une observation',
   'inbox.logbook': 'La semaine du {week} n’est pas encore dans votre carnet de vol',
   'inbox.logbookTaught_one':
     'La semaine du {week} n’est pas encore dans votre carnet de vol : {count} session animée, {hours} h',

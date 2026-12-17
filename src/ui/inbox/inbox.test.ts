@@ -170,4 +170,54 @@ describe('inbox', () => {
     await h.run(t.log('tom', 'acme', { week: '2025-12-29', teaching: 3.5, deliberate: 1 }));
     expect(logbook(tuesday)).toBeUndefined();
   });
+
+  it('tells coaches about a quiet logbook and an observation due', async () => {
+    const h = await setup();
+    await h.run(t.importFramework('olga', 'acme', cyberTrainers));
+    // Enrolled on 1 January, coached by Adam; Sam has no coach
+    await h.run(t.enrol('olga', 'acme', 'tom', ['adam']));
+    await h.run(t.enrol('olga', 'acme', 'sam', []));
+    await h.run(c.schedule('tom', 'acme', 'next', at('2026-02-05T09:00:00.000Z', 2)));
+    const now = new Date('2026-02-03T12:00:00').getTime();
+    const coach = (user: string, locked = new Set<string>()) =>
+      inboxOf(h.runtime.state, 'acme', user, now, locked).filter(
+        (i) => (i.kind === 'quietLog' || i.kind === 'observe') && i.trainer === 'tom',
+      );
+
+    expect(coach('adam')).toEqual([
+      { kind: 'quietLog', trainer: 'tom' },
+      {
+        kind: 'observe',
+        trainer: 'tom',
+        session: expect.objectContaining({ id: 'next' }) as unknown,
+      },
+    ]);
+    // Managers hear about trainers without a coach only
+    const manager = inboxOf(h.runtime.state, 'acme', 'olga', now).filter(
+      (i) => i.kind === 'quietLog' || i.kind === 'observe',
+    );
+    expect(manager.map((i) => [i.kind, i.trainer])).toEqual([
+      ['quietLog', 'sam'],
+      ['observe', 'sam'],
+    ]);
+    // Nothing for a trainer whose records this device can't open
+    expect(coach('adam', new Set(['tom']))).toEqual([]);
+
+    await h.run(t.log('tom', 'acme', { week: '2026-01-26', teaching: 2, deliberate: 1 }));
+    await h.run(
+      t.observe('adam', 'acme', 'tom', {
+        skill: 'H1',
+        level: 1,
+        audience: 'dev',
+        date: '2026-02-02',
+      }),
+    );
+    expect(coach('adam')).toEqual([]);
+    const later = inboxOf(h.runtime.state, 'acme', 'adam', now + 21 * 24 * hour);
+    expect(later.find((i) => i.kind === 'quietLog')).toEqual({
+      kind: 'quietLog',
+      trainer: 'tom',
+      lastWeek: '2026-01-26',
+    });
+  });
 });

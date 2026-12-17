@@ -73,4 +73,29 @@ describe('the pre-filled logbook', () => {
     await user.clear(within(next).getByLabelText('Action point'));
     expect(within(next).queryByText(/^Carried over/)).not.toBeInTheDocument();
   });
+
+  it('tells the coach when a trainer goes quiet or is due an observation', async () => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(local('2026-01-01', '09:00'));
+    const { user, runtime } = await startApp();
+    await acmeWith(user, ['Sara']);
+    const [tenant, org] = Object.entries(tenancyOf(runtime.state).tenants)[0]!;
+    const tom = Object.values(org.members).find((m) => m.roles.includes('owner'))!.userId;
+    const sara = Object.values(org.members).find((m) => m.userId !== tom)!.userId;
+    await runtime.dispatch(tr.importFramework(tom, tenant, cyberTrainers));
+    await runtime.dispatch(tr.enrol(tom, tenant, sara, [tom]));
+
+    vi.setSystemTime(local('2026-02-03', '12:00'));
+    await user.click(screen.getByRole('link', { name: 'Courses' }));
+    await user.click(screen.getByRole('link', { name: 'Home' }));
+    const inbox = await screen.findByRole('region', { name: /^Needs you/ });
+    expect(
+      within(inbox).getByRole('link', { name: "Check in: Sara hasn't logged a week yet" }),
+    ).toHaveAttribute('href', `#/trainers/${sara}`);
+    expect(
+      within(inbox).getByRole('link', {
+        name: "Plan an observation: Sara hasn't been observed yet",
+      }),
+    ).toBeInTheDocument();
+  });
 });
