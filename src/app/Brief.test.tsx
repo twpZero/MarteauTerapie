@@ -4,7 +4,7 @@ import { requestFor } from '@/modules/credentials';
 import { groupDrafts } from '@/modules/groups';
 import { tenancyOf } from '@/modules/tenancy';
 import { cyberTrainers, trainersDrafts as d } from '@/modules/trainers';
-import { acmeWith, startApp } from './testing/journey';
+import { acmeWith, startApp, openPage } from './testing/journey';
 
 describe('teacher brief', () => {
   it('shares roughly how much a teacher taught and the micro-badges they earned', async () => {
@@ -71,7 +71,7 @@ describe('trainer credentials', () => {
     const org = Object.keys(tenancyOf(runtime.state).tenants)[0]!;
     const members = Object.values(tenancyOf(runtime.state).tenants[org]!.members);
     const tom = members.find((m) => m.roles.includes('owner'))!.userId;
-    await user.click(await screen.findByRole('link', { name: 'Integrations' }));
+    await openPage(user, 'Integrations');
     await user.click(
       await screen.findByRole('button', { name: 'Issue credentials from this device' }),
     );

@@ -3,6 +3,7 @@ import userEvent from '@testing-library/user-event';
 import { App } from './App';
 import { createRuntime } from './createRuntime';
 import { memoryDevice } from './memoryDevice';
+import { openPage } from './testing/journey';
 
 const html = '<!doctype html><html><head><title>Quest</title></head><body>Quest</body></html>';
 
@@ -26,7 +27,7 @@ describe('games in lessons', () => {
     await user.click(screen.getByRole('button', { name: 'Create my profile' }));
     await user.type(await screen.findByLabelText('Organisation name'), 'ACME');
     await user.click(screen.getByRole('button', { name: 'Create' }));
-    await user.click(await screen.findByRole('link', { name: 'Courses' }));
+    await openPage(user, 'Courses');
     const create = await screen.findByRole('form', { name: 'New course' });
     await user.type(within(create).getByLabelText('Title'), 'Ports');
     await user.click(within(create).getByRole('button', { name: 'Create' }));

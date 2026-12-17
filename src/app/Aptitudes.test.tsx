@@ -4,7 +4,7 @@ import { InMemoryEventStore } from '@/core';
 import { App } from './App';
 import { createRuntime } from './createRuntime';
 import { memoryDevice } from './memoryDevice';
-import { acmeWith, createGroup, importFrameworks, startApp } from './testing/journey';
+import { acmeWith, createGroup, importFrameworks, startApp, openPage } from './testing/journey';
 
 type User = ReturnType<typeof userEvent.setup>;
 
@@ -36,7 +36,7 @@ describe('aptitudes journey', () => {
     await createProfile(user, 'Tom');
     await user.type(screen.getByLabelText('Organisation name'), 'ACME');
     await user.click(screen.getByRole('button', { name: 'Create' }));
-    await user.click(await screen.findByRole('link', { name: 'Organisation' }));
+    await openPage(user, 'Organisation');
     await user.click(await screen.findByRole('button', { name: 'Create invite' }));
     const token = (await screen.findByTestId('invite-token')).textContent!;
     await user.selectOptions(screen.getByLabelText('Profile'), 'New profile…');
@@ -47,7 +47,7 @@ describe('aptitudes journey', () => {
     await user.selectOptions(screen.getByLabelText('Profile'), 'Tom');
 
     // A group, the ECSF frameworks and a session that has already started
-    await user.click(await screen.findByRole('link', { name: 'Groups' }));
+    await openPage(user, 'Groups');
     const groupForm = await screen.findByRole('form', { name: 'Create group' });
     await user.type(within(groupForm).getByLabelText('Name'), 'Red team');
     await user.click(within(groupForm).getByRole('button', { name: 'Create group' }));
@@ -56,12 +56,12 @@ describe('aptitudes journey', () => {
     await user.click(within(card).getByRole('button', { name: 'Add' }));
     await waitFor(() => expect(within(card).getByText('2 members')).toBeInTheDocument());
 
-    await user.click(screen.getByRole('link', { name: 'Skills' }));
+    await openPage(user, 'Skills');
     await user.click((await screen.findAllByRole('link', { name: 'Manage the framework' }))[0]!);
     await user.click(await screen.findByRole('button', { name: 'Import all' }));
     await waitFor(() => expect(screen.getAllByText('Imported')).toHaveLength(5));
 
-    await user.click(screen.getByRole('link', { name: 'Sessions' }));
+    await openPage(user, 'Sessions');
     await user.click(await screen.findByRole('button', { name: 'Schedule a session' }));
     const form = screen.getByRole('form', { name: 'Schedule a session' });
     await user.type(within(form).getByLabelText('Title'), 'Web pentest lab');
@@ -100,7 +100,7 @@ describe('aptitudes journey', () => {
 
     // Sara sees her ratings, her evidence and her profile coverage
     await user.selectOptions(screen.getByLabelText('Profile'), 'Sara');
-    await user.click(await screen.findByRole('link', { name: 'Sessions' }));
+    await openPage(user, 'Sessions');
     await user.click(await screen.findByRole('link', { name: 'Web pentest lab' }));
     const mine = await screen.findByRole('region', { name: 'Aptitudes rated in this session' });
     expect(within(mine).getByText('Expert')).toBeInTheDocument();
@@ -140,7 +140,7 @@ describe('aptitudes journey', () => {
     await importFrameworks(user);
 
     // The session names its focus
-    await user.click(screen.getByRole('link', { name: 'Sessions' }));
+    await openPage(user, 'Sessions');
     await user.click(await screen.findByRole('button', { name: 'Schedule a session' }));
     const form = screen.getByRole('form', { name: 'Schedule a session' });
     await user.type(within(form).getByLabelText('Title'), 'Incident drill');

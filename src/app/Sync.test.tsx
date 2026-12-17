@@ -7,6 +7,7 @@ import { tenancyDrafts, tenancyOf } from '@/modules/tenancy';
 import { App } from './App';
 import { createRuntime } from './createRuntime';
 import { memoryDevice } from './memoryDevice';
+import { openPage } from './testing/journey';
 
 type User = ReturnType<typeof userEvent.setup>;
 
@@ -64,7 +65,7 @@ describe('live sync', () => {
     expect(
       await screen.findByRole('link', { name: 'Sync: Connected, waiting for another device' }),
     ).toBeInTheDocument();
-    await user.click(screen.getByRole('link', { name: 'Organisation' }));
+    await openPage(user, 'Organisation');
     expect(screen.getByTestId('sync-status')).toHaveTextContent('waiting for another device');
     await user.click(await screen.findByRole('button', { name: 'Create invite' }));
     const link = (await screen.findByTestId('invite-link')).textContent!;
@@ -92,7 +93,7 @@ describe('live sync', () => {
     expect(await screen.findByRole('cell', { name: 'Sara' })).toBeInTheDocument();
 
     // Tom adds a second device: it asks with its own key, Tom compares the code and approves
-    await user.click(screen.getByRole('link', { name: 'Devices' }));
+    await openPage(user, 'Devices');
     expect(await screen.findByTestId('device-count')).toHaveTextContent(
       'Your profile is on 1 device.',
     );

@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import { openPage } from './nav';
 
 test.use({ locale: 'en-GB' });
 
@@ -11,8 +12,7 @@ test('a manager imports ECSF and NICE, and a skill locks a course until earned',
   await page.getByLabel('Organisation name').fill('ACME');
   await page.getByRole('button', { name: 'Create', exact: true }).click();
 
-  await page.getByRole('link', { name: 'Skills' }).click();
-  await page.getByRole('link', { name: 'Manage the framework' }).first().click();
+  await openPage(page, 'Manage the framework');
   await page.getByRole('button', { name: 'Import all' }).click();
   await expect(page.getByText('Imported', { exact: true })).toHaveCount(5);
 
@@ -26,7 +26,7 @@ test('a manager imports ECSF and NICE, and a skill locks a course until earned',
   await expect(pentest.getByRole('link', { name: 'Web application testing' })).toBeVisible();
 
   // A course that needs Networking fundamentals level 1
-  await page.getByRole('link', { name: 'Courses', exact: true }).click();
+  await openPage(page, 'Courses');
   const create = page.getByRole('form', { name: 'New course' });
   await create.getByLabel('Title').fill('Pivoting');
   await create.getByRole('button', { name: 'Create' }).click();

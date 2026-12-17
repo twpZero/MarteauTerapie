@@ -7,6 +7,28 @@ import { memoryDevice } from '../memoryDevice';
 
 export type User = ReturnType<typeof userEvent.setup>;
 
+const SPACES = ['Learn', 'Teach', 'Manage', 'Me'];
+
+/**
+ * Opens a page from the menu as a person would: its tab, in the current space or else in
+ * the first space that has it (two clicks).
+ */
+export async function openPage(user: User, name: string) {
+  const tabsHere = screen.queryByRole('navigation', { name: /^Sections of / });
+  const here = tabsHere && within(tabsHere).queryByRole('link', { name });
+  if (here) return user.click(here);
+  const main = await screen.findByRole('navigation', { name: 'Main' });
+  for (const space of SPACES) {
+    const link = within(main).queryByRole('link', { name: space });
+    if (!link) continue;
+    await user.click(link);
+    const tabs = await screen.findByRole('navigation', { name: `Sections of ${space}` });
+    const tab = within(tabs).queryByRole('link', { name });
+    if (tab) return user.click(tab);
+  }
+  throw new Error(`No tab named ${name} in the menu`);
+}
+
 export async function createProfile(user: User, name: string) {
   await user.type(await screen.findByLabelText('Display name'), name);
   await user.click(screen.getByRole('button', { name: 'Create my profile' }));
@@ -41,7 +63,7 @@ export async function acmeWith(user: User, learners: string[]) {
   // The organisation exists once Tom's roles in it show.
   await screen.findByTestId('my-roles');
   for (const learner of learners) {
-    await user.click(await screen.findByRole('link', { name: 'Organisation' }));
+    await openPage(user, 'Organisation');
     await user.click(await screen.findByRole('button', { name: 'Create invite' }));
     const token = (await screen.findByTestId('invite-token')).textContent!;
     await switchTo(user, 'New profile…');
@@ -54,7 +76,7 @@ export async function acmeWith(user: User, learners: string[]) {
 }
 
 export async function createGroup(user: User, group: string, members: string[]) {
-  await user.click(await screen.findByRole('link', { name: 'Groups' }));
+  await openPage(user, 'Groups');
   const form = await screen.findByRole('form', { name: 'Create group' });
   await user.type(within(form).getByLabelText('Name'), group);
   await user.click(within(form).getByRole('button', { name: 'Create group' }));
@@ -70,7 +92,7 @@ export async function createGroup(user: User, group: string, members: string[]) 
 
 export async function importFrameworks(user: User) {
   // The menu shows once the organisation exists.
-  await user.click(await screen.findByRole('link', { name: 'Skills' }));
+  await openPage(user, 'Skills');
   await user.click((await screen.findAllByRole('link', { name: 'Manage the framework' }))[0]!);
   await user.click(await screen.findByRole('button', { name: 'Import all' }));
   await waitFor(() => expect(screen.getAllByText('Imported')).toHaveLength(5));
@@ -89,7 +111,7 @@ export async function scheduleSession(
   focus: { search: string; item: string }[] = [],
   { today = false } = {},
 ) {
-  await user.click(screen.getByRole('link', { name: 'Sessions' }));
+  await openPage(user, 'Sessions');
   await user.click(await screen.findByRole('button', { name: 'Schedule a session' }));
   const form = screen.getByRole('form', { name: 'Schedule a session' });
   await user.type(within(form).getByLabelText('Title'), title);

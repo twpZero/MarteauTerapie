@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import { openPage } from './nav';
 
 test.use({ locale: 'en-GB' });
 
@@ -14,7 +15,7 @@ test('a teacher wraps up a past session on one screen', async ({ page }) => {
   await createProfile(page, 'Tom');
   await page.getByLabel('Organisation name').fill('ACME');
   await page.getByRole('button', { name: 'Create', exact: true }).click();
-  await page.getByRole('link', { name: 'Organisation', exact: true }).click();
+  await openPage(page, 'Organisation');
   await page.getByLabel('Number of uses').fill('2');
   await page.getByRole('button', { name: 'Create invite' }).click();
   const token = (await page.getByTestId('invite-token').textContent())!;
@@ -27,7 +28,7 @@ test('a teacher wraps up a past session on one screen', async ({ page }) => {
   }
 
   await page.getByLabel('Profile').selectOption({ label: 'Tom' });
-  await page.getByRole('link', { name: 'Groups' }).click();
+  await openPage(page, 'Groups');
   const groupForm = page.getByRole('form', { name: 'Create group' });
   await groupForm.getByLabel('Name').fill('Blue team');
   await groupForm.getByRole('button', { name: 'Create group' }).click();
@@ -38,7 +39,7 @@ test('a teacher wraps up a past session on one screen', async ({ page }) => {
     await expect(card.getByText(`${i + 2} members`)).toBeVisible();
   }
 
-  await page.getByRole('link', { name: 'Sessions' }).click();
+  await openPage(page, 'Sessions');
   await page.getByRole('button', { name: 'Schedule a session' }).click();
   const form = page.getByRole('form', { name: 'Schedule a session' });
   await form.getByLabel('Title').fill('Incident drill');

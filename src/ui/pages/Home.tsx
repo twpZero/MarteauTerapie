@@ -1,7 +1,6 @@
 import { useState, type FormEvent } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { memberOf, tenancyDrafts } from '@/modules/tenancy';
-import type { NavigationState } from '@/modules/navigation';
 import { ErrorText } from '../common/ErrorText';
 import { TargetJobCard } from '../competency/TargetJob';
 import { DigestCard } from '../digest/DigestCard';
@@ -11,7 +10,7 @@ import { SetupChecklist } from '../setup/SetupChecklist';
 import { newId, parseInviteToken } from '../common/ids';
 import { useAction } from '../common/useAction';
 import { useI18n } from '../i18n/I18nProvider';
-import { useProjection, useRuntime, useRuntimeState } from '../runtime/RuntimeProvider';
+import { useRuntime, useRuntimeState } from '../runtime/RuntimeProvider';
 import { RequireOrg } from '../session/RequireOrg';
 import { useSignedIn } from '../session/SessionProvider';
 import { useSync } from '../sync/SyncProvider';
@@ -19,8 +18,6 @@ import { useSync } from '../sync/SyncProvider';
 export function Home() {
   const { t } = useI18n();
   const { user, tenant } = useSignedIn();
-  const nav = useProjection<NavigationState>('navigation');
-  const count = Object.values(nav.views).reduce((a, b) => a + b, 0);
   const member = useRuntimeState((r) =>
     tenant ? memberOf(r.state, tenant.id, user.id) : undefined,
   );
@@ -29,8 +26,6 @@ export function Home() {
     <section className="stack">
       <h1>{t('home.title')}</h1>
       <p className="lead">{t('home.hello', { name: user.displayName })}</p>
-      <p className="lead">{t('home.intro')}</p>
-      <p data-testid="view-count">{t('home.views', { count })}</p>
       {tenant && member ? (
         <p data-testid="my-roles">
           {t('home.yourRoles', {
@@ -50,7 +45,14 @@ export function Home() {
           <TargetJobCard />
         </RequireOrg>
       )}
-      <OrganisationEntry />
+      {tenant && member ? (
+        <details className="card other-org">
+          <summary>{t('home.otherOrg')}</summary>
+          <OrganisationEntry />
+        </details>
+      ) : (
+        <OrganisationEntry />
+      )}
     </section>
   );
 }

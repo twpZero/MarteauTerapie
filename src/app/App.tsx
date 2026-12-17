@@ -7,6 +7,7 @@ import { GroupsPage } from '@/ui/groups/GroupsPage';
 import { I18nProvider } from '@/ui/i18n/I18nProvider';
 import type { Locale } from '@/ui/i18n/messages';
 import { Shell } from '@/ui/layout/Shell';
+import { SpacePage } from '@/ui/layout/SpaceTabs';
 import { OrganisationPage } from '@/ui/org/OrganisationPage';
 import { ActivityLog } from '@/ui/pages/ActivityLog';
 import { Home } from '@/ui/pages/Home';
@@ -189,6 +190,10 @@ const routes = [
     errorElement: <RouteError />,
     children: [
       { index: true, element: <Home /> },
+      { path: 'learn', element: <SpacePage id="learn" /> },
+      { path: 'teach', element: <SpacePage id="teach" /> },
+      { path: 'manage', element: <SpacePage id="manage" /> },
+      { path: 'me', element: <SpacePage id="me" /> },
       { path: 'organisation', element: <OrganisationPage /> },
       { path: 'groups', element: <GroupsPage /> },
       { path: 'activity', element: <ActivityLog /> },

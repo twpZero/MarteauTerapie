@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import { openPage } from './nav';
 
 test.use({ locale: 'en-GB' });
 
@@ -19,7 +20,7 @@ test('two devices share an organisation live through an invite link', async ({ b
   await tom.getByLabel('Organisation name').fill('ACME');
   await tom.getByRole('button', { name: 'Create', exact: true }).click();
   await expect(tom.getByRole('link', { name: /^Sync: Connected/ })).toBeVisible();
-  await tom.getByRole('link', { name: 'Organisation' }).click();
+  await openPage(tom, 'Organisation');
   await tom.getByRole('button', { name: 'Create invite' }).click();
   const link = await tom.getByTestId('invite-link').innerText();
 
@@ -36,7 +37,7 @@ test('two devices share an organisation live through an invite link', async ({ b
   await expect(tom.getByRole('cell', { name: 'Sara', exact: true })).toBeVisible();
 
   // A course Tom shares appears on Sara's device without reloading
-  await tom.getByRole('link', { name: 'Courses', exact: true }).click();
+  await openPage(tom, 'Courses');
   const create = tom.getByRole('form', { name: 'New course' });
   await create.getByLabel('Title').fill('Recon 101');
   await create.getByRole('button', { name: 'Create' }).click();
@@ -45,7 +46,7 @@ test('two devices share an organisation live through an invite link', async ({ b
   await tom.getByRole('link', { name: '← Edit course' }).click();
   await tom.getByRole('button', { name: 'Publish' }).click();
   await tom.getByRole('button', { name: 'Share' }).click();
-  await sara.getByRole('link', { name: 'Courses', exact: true }).click();
+  await openPage(sara, 'Courses');
   await expect(sara.getByRole('link', { name: 'Recon 101' })).toBeVisible();
 });
 
@@ -58,7 +59,7 @@ test('a second device joins a profile once the first one approves it', async ({ 
   await createProfile(phone, 'Olga');
   await phone.getByLabel('Organisation name').fill('Blue team');
   await phone.getByRole('button', { name: 'Create', exact: true }).click();
-  await phone.getByRole('link', { name: 'Devices' }).click();
+  await openPage(phone, 'Devices');
   await phone.getByRole('button', { name: 'Add another device' }).click();
   const link = await phone.getByTestId('pair-link').innerText();
 

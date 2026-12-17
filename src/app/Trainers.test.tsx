@@ -7,6 +7,7 @@ import { cyberTrainers, trainerOf, trainersDrafts } from '@/modules/trainers';
 import { App } from './App';
 import { createRuntime } from './createRuntime';
 import { memoryDevice } from './memoryDevice';
+import { openPage } from './testing/journey';
 
 type User = ReturnType<typeof userEvent.setup>;
 
@@ -39,7 +40,7 @@ describe('trainer programme journey', () => {
     await createProfile(user, 'Olga');
     await user.type(screen.getByLabelText('Organisation name'), 'ACME');
     await user.click(screen.getByRole('button', { name: 'Create' }));
-    await user.click(await screen.findByRole('link', { name: 'Organisation' }));
+    await openPage(user, 'Organisation');
     await user.selectOptions(await screen.findByLabelText('Role'), 'Teacher');
     const uses = screen.getByLabelText('Number of uses');
     await user.clear(uses);
@@ -50,11 +51,18 @@ describe('trainer programme journey', () => {
     await join(user, 'Tina', teachers);
     await join(user, 'Theo', teachers);
     // Teachers outside the programme do not see it
-    expect(screen.queryByRole('link', { name: 'Trainers' })).not.toBeInTheDocument();
+    await user.click(
+      within(screen.getByRole('navigation', { name: 'Main' })).getByRole('link', { name: /Teach/ }),
+    );
+    expect(
+      within(screen.getByRole('navigation', { name: 'Sections of Teach' })).queryByRole('link', {
+        name: 'Trainers',
+      }),
+    ).not.toBeInTheDocument();
 
     // The owner starts the programme and enrols Tom, coached by Tina
     await user.selectOptions(screen.getByLabelText('Profile'), 'Olga');
-    await user.click(await screen.findByRole('link', { name: 'Trainers' }));
+    await openPage(user, 'Trainers');
     await user.click(await screen.findByRole('button', { name: 'Use this framework' }));
     await user.selectOptions(await screen.findByLabelText('Member'), 'Tom');
     const coaches = screen.getAllByRole('group', { name: 'Coaches' })[0]!;
@@ -68,7 +76,7 @@ describe('trainer programme journey', () => {
 
     // Tom claims a badge checked on his work, logs a week, and shows his rank
     await user.selectOptions(screen.getByLabelText('Profile'), 'Tom');
-    await user.click(await screen.findByRole('link', { name: 'Trainers' }));
+    await openPage(user, 'Trainers');
     await user.click(await screen.findByRole('link', { name: 'Tom' }));
     // His logbook comes first, with a reminder while this week is missing
     const parts = await screen.findByRole('navigation', { name: 'On this page' });
@@ -130,7 +138,7 @@ describe('trainer programme journey', () => {
 
     // Tina, his coach, confirms a peer badge, rates a session and awards grade 1
     await user.selectOptions(screen.getByLabelText('Profile'), 'Tina');
-    await user.click(await screen.findByRole('link', { name: 'Trainers' }));
+    await openPage(user, 'Trainers');
     await user.click(await screen.findByRole('link', { name: 'Tom' }));
     expect((await screen.findByText(/^Working on:/)).parentElement).toHaveTextContent(
       'Pause before key ideas',
@@ -202,7 +210,7 @@ describe('trainer programme journey', () => {
     await user.click(screen.getByRole('button', { name: 'Créer mon profil' }));
     await user.type(await screen.findByLabelText('Nom de l’organisation'), 'ACME');
     await user.click(screen.getByRole('button', { name: 'Créer' }));
-    await screen.findByRole('link', { name: 'Organisation' });
+    await screen.findByRole('link', { name: /Gérer/ });
 
     const olga = Object.keys(identityOf(runtime.state).users)[0]!;
     const tenant = Object.keys(tenancyOf(runtime.state).tenants)[0]!;
@@ -213,7 +221,17 @@ describe('trainer programme journey', () => {
     };
     await runtime.dispatch(trainersDrafts.importFramework(olga, tenant, older));
 
-    await user.click(await screen.findByRole('link', { name: 'Formateurs' }));
+    await user.click(
+      within(screen.getByRole('navigation', { name: 'Principal' })).getByRole('link', {
+        name: /Enseigner/,
+      }),
+    );
+    await user.click(
+      within(await screen.findByRole('navigation', { name: 'Rubriques : Enseigner' })).getByRole(
+        'link',
+        { name: 'Formateurs' },
+      ),
+    );
     const note = await screen.findByRole('note');
     expect(note).toHaveTextContent('2027.2 ; la vôtre est 2027.1');
     await user.click(within(note).getByRole('button', { name: 'Mettre à jour le référentiel' }));

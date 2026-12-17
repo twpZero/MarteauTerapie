@@ -1,4 +1,5 @@
 import { devices, expect, test, type Page } from '@playwright/test';
+import { openPage } from './nav';
 
 test.use({ locale: 'en-GB' });
 
@@ -26,11 +27,10 @@ test('the skill forge lights the tiles a learner earned, by role or by aptitude'
   await createProfile(page, 'Tom');
   await page.getByLabel('Organisation name').fill('ACME');
   await page.getByRole('button', { name: 'Create', exact: true }).click();
-  await page.getByRole('link', { name: 'Skills', exact: true }).click();
-  await page.getByRole('link', { name: 'Manage the framework' }).first().click();
+  await openPage(page, 'Manage the framework');
   await page.getByRole('button', { name: 'Import all' }).click();
   await expect(page.getByText('Imported', { exact: true })).toHaveCount(5);
-  await page.getByRole('link', { name: 'Organisation', exact: true }).click();
+  await openPage(page, 'Organisation');
   await page.getByRole('button', { name: 'Create invite' }).click();
   const token = (await page.getByTestId('invite-token').textContent())!;
 
@@ -48,7 +48,7 @@ test('the skill forge lights the tiles a learner earned, by role or by aptitude'
   }
 
   await page.getByLabel('Profile').selectOption({ label: 'Sara' });
-  await page.getByRole('link', { name: 'Skills', exact: true }).click();
+  await openPage(page, 'Skills');
   await page.getByRole('link', { name: 'Skill forge' }).click();
   await expect(page.getByRole('heading', { level: 2, name: /^Penetration Tester/ })).toContainText(
     'your target job',
@@ -121,13 +121,12 @@ test.describe('on a phone', () => {
     await createProfile(page, 'Tom');
     await page.getByLabel('Organisation name').fill('ACME');
     await page.getByRole('button', { name: 'Create', exact: true }).click();
-    await page.getByRole('link', { name: 'Skills', exact: true }).click();
-    await page.getByRole('link', { name: 'Manage the framework' }).first().click();
+    await openPage(page, 'Manage the framework');
     await page.getByRole('button', { name: 'Import all' }).click();
     await expect(page.getByText('Imported', { exact: true })).toHaveCount(5, {
       timeout: 30_000,
     });
-    await page.getByRole('link', { name: 'Skills', exact: true }).click();
+    await openPage(page, 'Skills');
     await page.getByRole('link', { name: 'Skill forge' }).click();
     await page.getByRole('button', { name: 'Aptitudes' }).click();
     await page.getByRole('button', { name: /^Knowledge:/ }).click();
@@ -156,7 +155,7 @@ test.describe('on a phone', () => {
     ).toBeVisible();
 
     // The course editor and its skill picker fit the phone too
-    await page.getByRole('link', { name: 'Courses', exact: true }).click();
+    await openPage(page, 'Courses');
     const create = page.getByRole('form', { name: 'New course' });
     await create.getByLabel('Title').fill('Threats 101');
     await create.getByRole('button', { name: 'Create' }).click();

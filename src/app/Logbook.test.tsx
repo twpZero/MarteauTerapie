@@ -3,7 +3,7 @@ import { classroomDrafts as c } from '@/modules/classroom';
 import { groupDrafts } from '@/modules/groups';
 import { tenancyOf } from '@/modules/tenancy';
 import { cyberTrainers, trainersDrafts as tr } from '@/modules/trainers';
-import { acmeWith, startApp } from './testing/journey';
+import { acmeWith, startApp, openPage } from './testing/journey';
 
 const local = (day: string, time: string) => new Date(`${day}T${time}:00`);
 
@@ -40,7 +40,7 @@ describe('the flight log', () => {
 
     // The next Tuesday, on Home
     vi.setSystemTime(local('2026-01-13', '12:00'));
-    await user.click(screen.getByRole('link', { name: 'Courses' }));
+    await openPage(user, 'Courses');
     await user.click(screen.getByRole('link', { name: 'Home' }));
     const inbox = await screen.findByRole('region', { name: /^Needs you/ });
     const text = "The week of 2026-01-05 isn't in your logbook yet: 2 sessions taught, 3.5 h";
@@ -119,7 +119,7 @@ describe('the flight log', () => {
     await runtime.dispatch(tr.enrol(tom, tenant, sara, [tom]));
 
     vi.setSystemTime(local('2026-02-03', '12:00'));
-    await user.click(screen.getByRole('link', { name: 'Courses' }));
+    await openPage(user, 'Courses');
     await user.click(screen.getByRole('link', { name: 'Home' }));
     const inbox = await screen.findByRole('region', { name: /^Needs you/ });
     expect(

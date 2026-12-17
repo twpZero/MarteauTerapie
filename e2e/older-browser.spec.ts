@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import { openPage } from './nav';
 
 test.use({ locale: 'en-GB' });
 
@@ -41,7 +42,7 @@ test('the app works on a browser without Ed25519 and X25519', async ({ page }) =
   // Keys kept on the device still sign after a reload, and the log still checks out
   await page.reload();
   await expect(page.getByTestId('my-roles')).toContainText('ACME');
-  await page.getByRole('link', { name: 'Groups' }).click();
+  await openPage(page, 'Groups');
   const form = page.getByRole('form', { name: 'Create group' });
   await form.getByLabel('Name').fill('Blue team');
   await form.getByRole('button', { name: 'Create group' }).click();

@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import { openPage } from './nav';
 
 async function createProfile(page: Page, name: string) {
   await page.getByLabel('Display name').fill(name);
@@ -18,7 +19,7 @@ test.describe('platform', () => {
     await page.getByRole('button', { name: 'Create', exact: true }).click();
     await expect(page.getByTestId('my-roles')).toContainText('Owner');
 
-    await page.getByRole('link', { name: 'Organisation' }).click();
+    await openPage(page, 'Organisation');
     const invite = page.getByRole('form', { name: 'New invite' });
     await invite.getByLabel('Role').selectOption('teacher');
     await invite.getByRole('button', { name: 'Create invite' }).click();
@@ -30,7 +31,7 @@ test.describe('platform', () => {
     await page.getByRole('button', { name: 'Join' }).click();
     await expect(page.getByTestId('my-roles')).toContainText('Teacher');
 
-    await page.getByRole('link', { name: 'Groups' }).click();
+    await openPage(page, 'Groups');
     const form = page.getByRole('form', { name: 'Create group' });
     await form.getByLabel('Name').fill('Blue team');
     await form.getByRole('button', { name: 'Create group' }).click();
@@ -50,7 +51,7 @@ test.describe('platform', () => {
 
     const b = await context.newPage();
     await b.goto('/#/activity');
-    await a.getByRole('link', { name: 'Organisation' }).click();
+    await openPage(a, 'Organisation');
     await a.getByLabel('Name', { exact: true }).fill('ACME Cyber');
     await a.getByRole('button', { name: 'Rename' }).click();
     await expect(b.getByText('tenancy.tenant.renamed')).toBeVisible();
@@ -59,7 +60,7 @@ test.describe('platform', () => {
   test('replays history in the activity log', async ({ page }) => {
     await page.goto('/');
     await createProfile(page, 'Sara');
-    await page.getByRole('link', { name: 'Activity log' }).click();
+    await openPage(page, 'Activity log');
     await expect(page.locator('table.log tbody tr')).not.toHaveCount(0);
     await page.getByRole('slider').fill('0');
     await expect(page.getByTestId('state-snapshot')).toContainText('"users": {}');

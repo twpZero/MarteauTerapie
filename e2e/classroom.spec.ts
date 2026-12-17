@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import { openPage } from './nav';
 
 test.use({
   locale: 'en-GB',
@@ -29,7 +30,7 @@ test('attendance reaches the learner’s own device, and the class meets in a bu
   await tom.getByLabel('Organisation name').fill('ACME');
   await tom.getByRole('button', { name: 'Create', exact: true }).click();
   await expect(tom.getByRole('link', { name: /^Sync: Connected/ })).toBeVisible();
-  await tom.getByRole('link', { name: 'Organisation' }).click();
+  await openPage(tom, 'Organisation');
   await tom.getByRole('button', { name: 'Create invite' }).click();
   const link = await tom.getByTestId('invite-link').innerText();
 
@@ -41,7 +42,7 @@ test('attendance reaches the learner’s own device, and the class meets in a bu
   await expect(sara.getByTestId('my-roles')).toHaveText('Your roles in ACME: Student');
 
   // Tom puts Sara in a group and schedules a session with a built-in video room
-  await tom.getByRole('link', { name: 'Groups' }).click();
+  await openPage(tom, 'Groups');
   const groupForm = tom.getByRole('form', { name: 'Create group' });
   await groupForm.getByLabel('Name').fill('Blue team');
   await groupForm.getByRole('button', { name: 'Create group' }).click();
@@ -51,7 +52,7 @@ test('attendance reaches the learner’s own device, and the class meets in a bu
   await card.getByRole('button', { name: 'Add' }).click();
   await expect(card.getByText('2 members')).toBeVisible();
 
-  await tom.getByRole('link', { name: 'Sessions' }).click();
+  await openPage(tom, 'Sessions');
   await tom.getByRole('button', { name: 'Schedule a session' }).click();
   const form = tom.getByRole('form', { name: 'Schedule a session' });
   await form.getByLabel('Title').fill('Network scanning');
@@ -67,7 +68,7 @@ test('attendance reaches the learner’s own device, and the class meets in a bu
   await expect(tom.getByText('Register saved')).toBeVisible();
 
   // Sara's device receives her key, then her record
-  await sara.getByRole('link', { name: 'Sessions' }).click();
+  await openPage(sara, 'Sessions');
   await sara.getByRole('link', { name: 'Network scanning' }).click();
   await expect(sara.getByTestId('my-status')).toHaveText('Late (5 min late)', { timeout: 30_000 });
   await expect(sara.getByRole('heading', { name: 'Attendance register' })).toHaveCount(0);

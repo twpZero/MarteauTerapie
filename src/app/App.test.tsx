@@ -3,6 +3,7 @@ import userEvent from '@testing-library/user-event';
 import { App } from './App';
 import { createRuntime } from './createRuntime';
 import { memoryDevice } from './memoryDevice';
+import { openPage } from './testing/journey';
 
 async function renderApp() {
   const device = memoryDevice();
@@ -32,7 +33,7 @@ describe('app', () => {
     );
 
     // Invite a teacher
-    await user.click(screen.getByRole('link', { name: 'Organisation' }));
+    await openPage(user, 'Organisation');
     const inviteForm = await screen.findByRole('form', { name: 'New invite' });
     await user.selectOptions(within(inviteForm).getByLabelText('Role'), 'teacher');
     await user.click(within(inviteForm).getByRole('button', { name: 'Create invite' }));
@@ -46,7 +47,7 @@ describe('app', () => {
     expect(await screen.findByTestId('my-roles')).toHaveTextContent('Teacher');
 
     // Tom creates a group and adds himself... and Olga
-    await user.click(screen.getByRole('link', { name: 'Groups' }));
+    await openPage(user, 'Groups');
     const groupForm = await screen.findByRole('form', { name: 'Create group' });
     await user.type(within(groupForm).getByLabelText('Name'), 'Blue team');
     await user.click(within(groupForm).getByRole('button', { name: 'Create group' }));
@@ -56,7 +57,7 @@ describe('app', () => {
     await waitFor(() => expect(within(card).getByText('2 members')).toBeInTheDocument());
 
     // Every step was recorded and signed
-    await user.click(screen.getByRole('link', { name: 'Activity log' }));
+    await openPage(user, 'Activity log');
     await screen.findByRole('heading', { name: 'Activity log' });
     const types = runtime.log().map((e) => e.event.type);
     expect(types).toEqual(
@@ -87,7 +88,7 @@ describe('app', () => {
 
     await user.type(screen.getByLabelText('Organisation name'), 'ACME');
     await user.click(screen.getByRole('button', { name: 'Create' }));
-    await user.click(await screen.findByRole('link', { name: 'Organisation' }));
+    await openPage(user, 'Organisation');
     const roles = await screen.findByRole('group', { name: 'Roles of Olga' });
     await user.click(within(roles).getByLabelText('Teacher'));
     await waitFor(() => expect(within(roles).getByLabelText('Teacher')).toBeChecked());

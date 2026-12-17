@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import { openPage } from './nav';
 
 test.use({ locale: 'en-GB' });
 
@@ -37,7 +38,7 @@ test('an uploaded game runs sandboxed and its result passes the exercise', async
   await createProfile(page, 'Tom');
   await page.getByLabel('Organisation name').fill('ACME');
   await page.getByRole('button', { name: 'Create', exact: true }).click();
-  await page.getByRole('link', { name: 'Courses', exact: true }).click();
+  await openPage(page, 'Courses');
   const create = page.getByRole('form', { name: 'New course' });
   await create.getByLabel('Title').fill('Ports');
   await create.getByRole('button', { name: 'Create' }).click();

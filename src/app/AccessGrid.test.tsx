@@ -3,7 +3,7 @@ import { canAccess, permissionOf, resourceOf } from '@/modules/access';
 import { catalogDrafts as c } from '@/modules/catalog';
 import { groupsState } from '@/modules/groups';
 import { tenancyOf } from '@/modules/tenancy';
-import { acmeWith, createGroup, startApp } from './testing/journey';
+import { acmeWith, createGroup, startApp, openPage } from './testing/journey';
 
 describe('who can access what', () => {
   it('grants courses one cell at a time or several rows at once', async () => {
@@ -23,7 +23,7 @@ describe('who can access what', () => {
     const held = (id: string, to: Parameters<typeof permissionOf>[1]) =>
       permissionOf(resourceOf(runtime.state, tenant, { kind: 'course', id })!, to);
 
-    await user.click(screen.getByRole('link', { name: 'Courses' }));
+    await openPage(user, 'Courses');
     await user.click(await screen.findByRole('link', { name: 'Who can access what' }));
     await screen.findByRole('heading', { name: 'Who can access what', level: 1 });
 

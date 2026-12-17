@@ -3,6 +3,7 @@ import userEvent from '@testing-library/user-event';
 import { App } from './App';
 import { createRuntime } from './createRuntime';
 import { memoryDevice } from './memoryDevice';
+import { openPage } from './testing/journey';
 
 type User = ReturnType<typeof userEvent.setup>;
 
@@ -29,11 +30,11 @@ describe('gamification journey', () => {
     await createProfile(user, 'Tom');
     await user.type(screen.getByLabelText('Organisation name'), 'ACME');
     await user.click(screen.getByRole('button', { name: 'Create' }));
-    await user.click(await screen.findByRole('link', { name: 'Organisation' }));
+    await openPage(user, 'Organisation');
     await user.click(await screen.findByRole('button', { name: 'Create invite' }));
     const token = (await screen.findByTestId('invite-token')).textContent!;
 
-    await user.click(screen.getByRole('link', { name: 'Courses' }));
+    await openPage(user, 'Courses');
     const create = await screen.findByRole('form', { name: 'New course' });
     await user.type(within(create).getByLabelText('Title'), 'Recon 101');
     await user.click(within(create).getByRole('button', { name: 'Create' }));
@@ -75,7 +76,7 @@ describe('gamification journey', () => {
     await user.click(screen.getByRole('button', { name: 'Join' }));
     await screen.findByTestId('my-roles');
     expect(screen.getByRole('link', { name: 'Rewards: streak of 0 days, 0 coins' })).toBeVisible();
-    await user.click(screen.getByRole('link', { name: 'Courses' }));
+    await openPage(user, 'Courses');
     await user.click(await screen.findByRole('link', { name: 'Recon 101' }));
     await user.click(await screen.findByRole('link', { name: 'Start' }));
     await user.click(await screen.findByRole('button', { name: 'Mark lesson as complete' }));

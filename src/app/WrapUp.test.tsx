@@ -4,7 +4,7 @@ import { competencyDrafts as k, ecsfFramework, ecsfItemId, ecsfSkills } from '@/
 import { groupDrafts } from '@/modules/groups';
 import { tenancyOf } from '@/modules/tenancy';
 import { cyberTrainers, trainersDrafts as tr, trainersOf } from '@/modules/trainers';
-import { acmeWith, startApp } from './testing/journey';
+import { acmeWith, startApp, openPage } from './testing/journey';
 
 const local = (day: string, time: string) => new Date(`${day}T${time}:00`);
 
@@ -59,7 +59,7 @@ describe('session wrap-up', () => {
 
     // After the session, the inbox leads to the wrap-up
     vi.setSystemTime(local('2026-01-07', '12:00'));
-    await user.click(screen.getByRole('link', { name: 'Courses' }));
+    await openPage(user, 'Courses');
     await user.click(screen.getByRole('link', { name: 'Home' }));
     const inbox = await screen.findByRole('region', { name: /^Needs you/ });
     await user.click(

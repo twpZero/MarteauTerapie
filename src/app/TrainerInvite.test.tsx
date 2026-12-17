@@ -3,7 +3,7 @@ import { tenancyOf } from '@/modules/tenancy';
 import { activeTrainer, cyberTrainers, trainersDrafts } from '@/modules/trainers';
 import { catalogDrafts } from '@/modules/catalog';
 import { accessDrafts } from '@/modules/access';
-import { createProfile, startApp, switchTo } from './testing/journey';
+import { createProfile, startApp, switchTo, openPage } from './testing/journey';
 
 describe('trainers on their content', () => {
   it('invites a trainer from outside, and shows their ring on courses once they show their rank', async () => {
@@ -16,7 +16,7 @@ describe('trainers on their content', () => {
     await runtime.dispatch(trainersDrafts.importFramework(olga, org, cyberTrainers));
 
     // A trainer invite
-    await user.click(await screen.findByRole('link', { name: 'Organisation' }));
+    await openPage(user, 'Organisation');
     const form = await screen.findByRole('form', { name: 'New invite' });
     await user.selectOptions(within(form).getByLabelText('Role'), 'Trainer');
     expect(

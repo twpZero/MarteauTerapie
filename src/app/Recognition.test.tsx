@@ -3,6 +3,7 @@ import userEvent from '@testing-library/user-event';
 import { App } from './App';
 import { createRuntime } from './createRuntime';
 import { memoryDevice } from './memoryDevice';
+import { openPage } from './testing/journey';
 
 type User = ReturnType<typeof userEvent.setup>;
 
@@ -17,7 +18,7 @@ async function switchTo(user: User, name: string) {
 }
 
 async function openManage(user: User) {
-  await user.click(screen.getByRole('link', { name: 'Badges' }));
+  await openPage(user, 'Badges');
   await user.click(await screen.findByRole('link', { name: 'Manage recognition' }));
   await screen.findByRole('heading', { name: 'Recognition' });
 }
@@ -34,12 +35,12 @@ describe('recognition journey', () => {
     await createProfile(user, 'Tom');
     await user.type(screen.getByLabelText('Organisation name'), 'ACME');
     await user.click(screen.getByRole('button', { name: 'Create' }));
-    await user.click(await screen.findByRole('link', { name: 'Organisation' }));
+    await openPage(user, 'Organisation');
     await user.click(await screen.findByRole('button', { name: 'Create invite' }));
     const token = (await screen.findByTestId('invite-token')).textContent!;
 
     // A published course with one lesson
-    await user.click(screen.getByRole('link', { name: 'Courses' }));
+    await openPage(user, 'Courses');
     const create = await screen.findByRole('form', { name: 'New course' });
     await user.type(within(create).getByLabelText('Title'), 'Recon 101');
     await user.click(within(create).getByRole('button', { name: 'Create' }));
@@ -123,18 +124,18 @@ describe('recognition journey', () => {
     await user.type(screen.getByLabelText('Invite code or link'), token);
     await user.click(screen.getByRole('button', { name: 'Join' }));
     await screen.findByTestId('my-roles');
-    await user.click(screen.getByRole('link', { name: 'Badges' }));
+    await openPage(user, 'Badges');
     expect(await screen.findByText('No badges yet.')).toBeInTheDocument();
     expect(screen.getByText('Not started')).toBeInTheDocument();
     expect(screen.queryByRole('link', { name: 'Manage recognition' })).not.toBeInTheDocument();
 
     // ...finishes the course, and earns the badge, the level, the milestone and the rule badge
-    await user.click(screen.getByRole('link', { name: 'Courses' }));
+    await openPage(user, 'Courses');
     await user.click(await screen.findByRole('link', { name: 'Recon 101' }));
     await user.click(await screen.findByRole('link', { name: 'Start' }));
     await user.click(await screen.findByRole('button', { name: 'Mark lesson as complete' }));
     await screen.findByText('Lesson completed');
-    await user.click(screen.getByRole('link', { name: 'Badges' }));
+    await openPage(user, 'Badges');
     const earned = await screen.findByRole('region', { name: 'Earned' });
     expect(within(earned).getByRole('link', { name: 'First steps' })).toBeInTheDocument();
     expect(within(earned).getByRole('link', { name: 'Early bird' })).toBeInTheDocument();
@@ -153,7 +154,7 @@ describe('recognition journey', () => {
 
     // Tom awards a badge by hand, then takes it back
     await switchTo(user, 'Tom');
-    await user.click(screen.getByRole('link', { name: 'Badges' }));
+    await openPage(user, 'Badges');
     await user.click(await screen.findByRole('link', { name: 'Helpful peer' }));
     const award = await screen.findByRole('form', { name: 'Award this badge' });
     await user.selectOptions(within(award).getByLabelText('Learner'), 'Sara');
@@ -162,13 +163,13 @@ describe('recognition journey', () => {
     expect(await screen.findByText('1 holder')).toBeInTheDocument();
 
     await switchTo(user, 'Sara');
-    await user.click(screen.getByRole('link', { name: 'Badges' }));
+    await openPage(user, 'Badges');
     await user.click(await screen.findByRole('link', { name: 'Helpful peer' }));
     expect(await screen.findByText('“Helped the whole cohort”')).toBeInTheDocument();
     expect(screen.getByText(/Tom awarded/)).toBeInTheDocument();
 
     await switchTo(user, 'Tom');
-    await user.click(screen.getByRole('link', { name: 'Badges' }));
+    await openPage(user, 'Badges');
     await user.click(await screen.findByRole('link', { name: 'Helpful peer' }));
     await user.click(await screen.findByRole('button', { name: 'Revoke: Sara' }));
     expect(await screen.findByText('0 holders')).toBeInTheDocument();

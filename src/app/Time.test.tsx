@@ -11,6 +11,7 @@ import { queueKey } from '@/ui/time/LearningClock';
 import { App } from './App';
 import { createRuntime } from './createRuntime';
 import { memoryDevice } from './memoryDevice';
+import { openPage } from './testing/journey';
 
 type User = ReturnType<typeof userEvent.setup>;
 
@@ -47,7 +48,7 @@ describe('learning time journey', () => {
     await createProfile(user, 'Olga');
     await user.type(screen.getByLabelText('Organisation name'), 'ACME');
     await user.click(screen.getByRole('button', { name: 'Create' }));
-    await user.click(await screen.findByRole('link', { name: 'Organisation' }));
+    await openPage(user, 'Organisation');
     await user.click(await screen.findByRole('button', { name: 'Create invite' }));
     await join(user, 'Sara', (await screen.findByTestId('invite-token')).textContent!);
 
@@ -104,7 +105,7 @@ describe('learning time journey', () => {
     await screen.findByText('Lesson completed');
 
     // Her own page: what is recorded, who sees it, and her hours
-    await user.click(screen.getByRole('link', { name: 'Learning time' }));
+    await openPage(user, 'Learning time');
     expect(await screen.findByRole('heading', { name: 'My learning time' })).toBeInTheDocument();
     expect(screen.getByRole('complementary', { name: 'What is recorded' })).toHaveTextContent(
       'no keystrokes',

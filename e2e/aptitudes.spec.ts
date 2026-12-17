@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import { openPage } from './nav';
 
 test.use({
   locale: 'en-GB',
@@ -26,7 +27,7 @@ test('ECSF aptitudes rated in a session become the learner’s aptitude points',
   await tom.getByLabel('Organisation name').fill('ACME');
   await tom.getByRole('button', { name: 'Create', exact: true }).click();
   await expect(tom.getByRole('link', { name: /^Sync: Connected/ })).toBeVisible();
-  await tom.getByRole('link', { name: 'Organisation' }).click();
+  await openPage(tom, 'Organisation');
   await tom.getByRole('button', { name: 'Create invite' }).click();
   const link = await tom.getByTestId('invite-link').innerText();
 
@@ -38,12 +39,11 @@ test('ECSF aptitudes rated in a session become the learner’s aptitude points',
   await expect(sara.getByTestId('my-roles')).toHaveText('Your roles in ACME: Student');
 
   // Tom imports the frameworks, groups Sara and runs a session
-  await tom.getByRole('link', { name: 'Skills' }).click();
-  await tom.getByRole('link', { name: 'Manage the framework' }).first().click();
+  await openPage(tom, 'Manage the framework');
   await tom.getByRole('button', { name: 'Import all' }).click();
   await expect(tom.getByText('Imported')).toHaveCount(5);
 
-  await tom.getByRole('link', { name: 'Groups' }).click();
+  await openPage(tom, 'Groups');
   const groupForm = tom.getByRole('form', { name: 'Create group' });
   await groupForm.getByLabel('Name').fill('Blue team');
   await groupForm.getByRole('button', { name: 'Create group' }).click();
@@ -53,7 +53,7 @@ test('ECSF aptitudes rated in a session become the learner’s aptitude points',
   await card.getByRole('button', { name: 'Add' }).click();
   await expect(card.getByText('2 members')).toBeVisible();
 
-  await tom.getByRole('link', { name: 'Sessions' }).click();
+  await openPage(tom, 'Sessions');
   await tom.getByRole('button', { name: 'Schedule a session' }).click();
   const form = tom.getByRole('form', { name: 'Schedule a session' });
   await form.getByLabel('Title').fill('Incident drill');
@@ -71,7 +71,7 @@ test('ECSF aptitudes rated in a session become the learner’s aptitude points',
   await expect(sheet.getByRole('status')).toHaveText('Ratings saved.');
 
   // Sara's device gets the points
-  await sara.getByRole('link', { name: 'Skills' }).click();
+  await openPage(sara, 'Skills');
   await sara.getByRole('link', { name: 'Profile coverage' }).click();
   const responder = sara.getByRole('article', { name: 'Cyber Incident Responder' });
   await expect(responder.getByText('1 of 2 reached')).toBeVisible({ timeout: 30_000 });

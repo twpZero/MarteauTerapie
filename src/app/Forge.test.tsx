@@ -2,7 +2,7 @@ import { screen, within } from '@testing-library/react';
 import { competencyDrafts as d, ecsfItemId } from '@/modules/competency';
 import { groupDrafts } from '@/modules/groups';
 import { tenancyOf } from '@/modules/tenancy';
-import { acmeWith, importFrameworks, startApp, switchTo } from './testing/journey';
+import { acmeWith, importFrameworks, startApp, switchTo, openPage } from './testing/journey';
 
 describe('skill forge', () => {
   it('shows the branches as tiles, lit as they are earned', async () => {
@@ -22,7 +22,7 @@ describe('skill forge', () => {
     );
     await switchTo(user, 'Sara');
 
-    await user.click(screen.getByRole('link', { name: 'Skills' }));
+    await openPage(user, 'Skills');
     await user.click(await screen.findByRole('link', { name: 'Skill forge' }));
     const wheel = await screen.findByRole('list', { name: 'Branches' });
     // The first branch is open; pick the threat intelligence one

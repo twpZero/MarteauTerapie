@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import { openPage } from './nav';
 
 test.use({ locale: 'en-GB' });
 
@@ -13,11 +14,11 @@ test('a learner earns a badge and a level, and sees why after a reload', async (
   await createProfile(page, 'Tom');
   await page.getByLabel('Organisation name').fill('ACME');
   await page.getByRole('button', { name: 'Create', exact: true }).click();
-  await page.getByRole('link', { name: 'Organisation' }).click();
+  await openPage(page, 'Organisation');
   await page.getByRole('button', { name: 'Create invite' }).click();
   const token = await page.getByTestId('invite-token').innerText();
 
-  await page.getByRole('link', { name: 'Courses', exact: true }).click();
+  await openPage(page, 'Courses');
   const create = page.getByRole('form', { name: 'New course' });
   await create.getByLabel('Title').fill('Recon 101');
   await create.getByRole('button', { name: 'Create' }).click();
@@ -28,8 +29,7 @@ test('a learner earns a badge and a level, and sees why after a reload', async (
   await page.getByRole('button', { name: 'Share' }).click();
   await expect(page.getByText('Everyone in the organisation · View')).toBeVisible();
 
-  await page.getByRole('link', { name: 'Badges' }).click();
-  await page.getByRole('link', { name: 'Manage recognition' }).click();
+  await openPage(page, 'Manage recognition');
   await page.getByRole('button', { name: 'New badge' }).click();
   const badge = page.getByRole('form', { name: 'New badge' });
   await badge.getByLabel('Name').fill('First steps');
@@ -49,7 +49,7 @@ test('a learner earns a badge and a level, and sees why after a reload', async (
   await createProfile(page, 'Sara');
   await page.getByLabel('Invite code or link').fill(token);
   await page.getByRole('button', { name: 'Join' }).click();
-  await page.getByRole('link', { name: 'Courses', exact: true }).click();
+  await openPage(page, 'Courses');
   await page.getByRole('link', { name: 'Recon 101' }).click();
   await page.getByRole('link', { name: 'Start' }).click();
   await page.getByRole('button', { name: 'Mark lesson as complete' }).click();
@@ -57,7 +57,7 @@ test('a learner earns a badge and a level, and sees why after a reload', async (
 
   // Awards are derived from the event log: they come back after a reload
   await page.reload();
-  await page.getByRole('link', { name: 'Badges' }).click();
+  await openPage(page, 'Badges');
   await expect(page.getByText('Rookie (1 of 1)')).toBeVisible();
   await page
     .getByRole('region', { name: 'Earned' })

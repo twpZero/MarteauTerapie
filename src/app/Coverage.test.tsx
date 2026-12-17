@@ -5,6 +5,7 @@ import {
   importFrameworks,
   scheduleSession,
   startApp,
+  openPage,
 } from './testing/journey';
 
 describe('group coverage', () => {
@@ -25,7 +26,7 @@ describe('group coverage', () => {
     await user.click(screen.getByRole('button', { name: 'Save 1 rating' }));
     await screen.findByText('Ratings saved.');
 
-    await user.click(screen.getByRole('link', { name: 'Skills' }));
+    await openPage(user, 'Skills');
     await user.click(await screen.findByRole('link', { name: 'Group coverage' }));
     await user.selectOptions(await screen.findByLabelText('Show'), 'Cyber Incident Responder');
     expect(screen.getByRole('link', { name: "See the group's forge" })).toHaveAttribute(
@@ -55,7 +56,7 @@ describe('group coverage', () => {
     expect(within(form).getAllByLabelText(/^Remove /)).toHaveLength(items);
 
     // Trainer skills: nobody is enrolled yet
-    await user.click(screen.getByRole('link', { name: 'Skills' }));
+    await openPage(user, 'Skills');
     await user.click(await screen.findByRole('link', { name: 'Group coverage' }));
     await user.selectOptions(await screen.findByLabelText('Show'), 'Trainer skills (stars)');
     expect(screen.queryByLabelText('Group')).not.toBeInTheDocument();

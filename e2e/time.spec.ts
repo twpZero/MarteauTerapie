@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import { openPage } from './nav';
 
 test.use({ locale: 'en-GB', viewport: { width: 1280, height: 900 } });
 
@@ -23,12 +24,12 @@ test('a learner’s active time reaches HR, who signs a certificate of completio
   await olga.getByLabel('Organisation name').fill('ACME');
   await olga.getByRole('button', { name: 'Create', exact: true }).click();
   await expect(olga.getByRole('link', { name: /^Sync: Connected/ })).toBeVisible();
-  await olga.getByRole('link', { name: 'Organisation' }).click();
+  await openPage(olga, 'Organisation');
   await olga.getByRole('button', { name: 'Create invite' }).click();
   const link = await olga.getByTestId('invite-link').innerText();
 
   // A course with a 30-minute lesson, shared with everyone
-  await olga.getByRole('link', { name: 'Courses', exact: true }).click();
+  await openPage(olga, 'Courses');
   const create = olga.getByRole('form', { name: 'New course' });
   await create.getByLabel('Title').fill('Web basics');
   await create.getByRole('button', { name: 'Create' }).click();
@@ -49,7 +50,7 @@ test('a learner’s active time reaches HR, who signs a certificate of completio
   await expect(sara.getByTestId('my-roles')).toBeVisible();
 
   // Sara works through the lesson for a little while
-  await sara.getByRole('link', { name: 'Courses', exact: true }).click();
+  await openPage(sara, 'Courses');
   await sara.getByRole('link', { name: 'Web basics' }).click({ timeout: 30_000 });
   await sara.getByRole('link', { name: 'Start' }).click();
   await expect(sara.getByText(/Your active time on this page counts/)).toBeVisible();
@@ -61,7 +62,7 @@ test('a learner’s active time reaches HR, who signs a certificate of completio
   await expect(sara.getByText('Lesson completed')).toBeVisible();
 
   // Her own page: what is recorded, and her time once her key has arrived
-  await sara.getByRole('link', { name: 'Learning time', exact: true }).click();
+  await openPage(sara, 'Learning time');
   await expect(sara.getByRole('heading', { name: 'My learning time' })).toBeVisible();
   await expect(sara.getByRole('complementary', { name: 'What is recorded' })).toBeVisible();
   await expect(sara.getByRole('table', { name: 'Connection log' })).toContainText(
@@ -72,7 +73,7 @@ test('a learner’s active time reaches HR, who signs a certificate of completio
   await sara.screenshot({ path: testInfo.outputPath('my-learning-time.png'), fullPage: true });
 
   // HR sees her hours, fills in the provider details and signs her certificate
-  await olga.getByRole('link', { name: 'Learning time', exact: true }).click();
+  await openPage(olga, 'Learning time');
   const team = olga.getByRole('table', { name: 'Learning time' });
   await expect(team.getByRole('row', { name: /Sara/ })).toContainText('30 min', {
     timeout: 30_000,
