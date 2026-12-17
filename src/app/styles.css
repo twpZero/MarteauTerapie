@@ -1858,6 +1858,20 @@ label.file-button:focus-within {
   .forge-board {
     grid-template-columns: minmax(0, 1fr);
   }
+  /* Below the board, which runs tall on a phone: keep it in sight while scrolling */
+  .forge-inspector {
+    position: sticky;
+    bottom: 0;
+    z-index: 1;
+    max-height: 35vh;
+    overflow-y: auto;
+    padding: 0.75rem;
+    background: var(--forge-bg);
+    border-top: 1px solid var(--forge-steel);
+  }
+  .forge-inspector h3 {
+    margin-top: 0;
+  }
 }
 @media (max-width: 720px) {
   .forge-board {
@@ -1881,11 +1895,25 @@ label.file-button:focus-within {
   }
 }
 .forge-link {
+  fill: none;
   stroke: #ffffff26;
   stroke-width: 2;
+  stroke-linecap: round;
+  transition: opacity 0.15s;
 }
 .forge-link--lit {
   stroke: var(--forge-ember);
+}
+.forge-link--dim {
+  opacity: 0.35;
+}
+.forge-link--focus {
+  stroke: var(--forge-molten);
+  stroke-width: 3;
+}
+.forge-tile-link.is-inspected .forge-tile__outer {
+  stroke: var(--forge-molten);
+  stroke-width: 3;
 }
 .forge-glyph {
   fill: none;

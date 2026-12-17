@@ -959,7 +959,9 @@ export const en = {
   'forge.state.idle': 'not started',
   'forge.state.locked': 'locked',
   'forge.open': 'Open this skill',
-  'forge.inspect': 'Point at a tile or move to it with Tab to see what it is.',
+  'forge.inspect':
+    'Point at a tile, move to it with Tab or tap it to see what it is and what it links to. Tap it again to open it.',
+  'forge.unlocks': 'Opens the way to',
   'forge.legend': 'Legend',
   'coverage.forge': "See the group's forge",
   'forge.whose': 'Whose forge',
@@ -3008,7 +3010,9 @@ export const fr: Record<MessageKey, string> = {
   'forge.state.idle': 'pas commencée',
   'forge.state.locked': 'verrouillée',
   'forge.open': 'Ouvrir cette compétence',
-  'forge.inspect': 'Survolez une tuile ou atteignez-la avec Tab pour voir de quoi il s’agit.',
+  'forge.inspect':
+    'Survolez une tuile, atteignez-la avec Tab ou touchez-la pour voir de quoi il s’agit et à quoi elle est liée. Touchez-la de nouveau pour l’ouvrir.',
+  'forge.unlocks': 'Ouvre la voie à',
   'forge.legend': 'Légende',
   'coverage.forge': 'Voir la forge du groupe',
   'forge.whose': 'Forge de',

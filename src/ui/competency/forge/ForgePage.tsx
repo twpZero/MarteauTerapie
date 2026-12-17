@@ -16,7 +16,7 @@ import { useOrg } from '../../session/RequireOrg';
 import { useFramework, useLocalized } from '../common';
 import { useTarget } from '../TargetJob';
 import { groupTile, itemsOf, valuesUnder, type TileInfo } from './branches';
-import { layoutBranch } from './layout';
+import { layoutBranch, routeLink } from './layout';
 import { Emblem, KeystoneShape, TileShape, type TileState } from './tiles';
 
 /**
@@ -36,6 +36,7 @@ const ROW = 88;
 const TIER_GAP = 28;
 const R = 30;
 const PAD = 40;
+const SPACING = { half: X / 2, radius: R, bend: (ROW - 2 * R) / 2 };
 /** Columns before the board is measured, and in tests */
 const UNMEASURED = 10;
 
@@ -300,6 +301,11 @@ function Branch({
   const [board, fit] = useColumns();
   const layout = useMemo(() => layoutBranch(items, name, fit), [items, name, fit]);
   const [inspected, setInspected] = useState<string>();
+  // A touch has no hover: the first tap on a tile shows it and its links, the next opens it.
+  const touched = useRef<string | undefined>(undefined);
+  const look = (id: string) => {
+    if (!touched.current) setInspected(id);
+  };
   const level = (id: string) => tiles.get(id)?.level ?? 0;
   const started = (id: string) => tiles.get(id)?.started ?? false;
   const stateOf = (c: Competency): TileState => {
@@ -322,9 +328,13 @@ function Branch({
   const pos = new Map(
     layout.tiles.map((p) => [
       p.id,
-      { x: PAD + p.x * X + X / 2, y: PAD + p.row * ROW + p.tier * TIER_GAP },
+      { x: PAD + p.x * X + X / 2, y: PAD + p.row * ROW + p.tier * TIER_GAP, row: p.row },
     ]),
   );
+  const links = layout.tiles.flatMap((p) => p.from.map((f) => ({ from: f, to: p.id })));
+  const joins = (l: { from: string; to: string }) => l.from === inspected || l.to === inspected;
+  // The links of the tile looked at are drawn last, over the others.
+  const ordered = inspected ? [...links.filter((l) => !joins(l)), ...links.filter(joins)] : links;
   const byId = new Map(items.map((c) => [c.id, c]));
   const width = Math.max(1, layout.columns) * X + PAD * 2;
   const height =
@@ -354,22 +364,19 @@ function Branch({
               aria-label={t('forge.tilesOf', { name: label(branch) })}
             >
               <g aria-hidden="true">
-                {layout.tiles.flatMap((p) =>
-                  p.from.map((f) => {
-                    const a = pos.get(f)!;
-                    const b = pos.get(p.id)!;
-                    return (
-                      <line
-                        key={`${f}>${p.id}`}
-                        x1={a.x}
-                        y1={a.y}
-                        x2={b.x}
-                        y2={b.y}
-                        className={started(f) ? 'forge-link forge-link--lit' : 'forge-link'}
-                      />
-                    );
-                  }),
-                )}
+                {ordered.map((l) => (
+                  <path
+                    key={`${l.from}>${l.to}`}
+                    d={routeLink(pos.get(l.from)!, pos.get(l.to)!, SPACING)}
+                    className={[
+                      'forge-link',
+                      started(l.from) && 'forge-link--lit',
+                      inspected && (joins(l) ? 'forge-link--focus' : 'forge-link--dim'),
+                    ]
+                      .filter(Boolean)
+                      .join(' ')}
+                  />
+                ))}
               </g>
               {layout.tiles.map((p) => {
                 const c = byId.get(p.id)!;
@@ -393,9 +400,18 @@ function Branch({
                             state: stateName(state),
                           })
                     }
-                    className="forge-tile-link"
-                    onMouseEnter={() => setInspected(c.id)}
-                    onFocus={() => setInspected(c.id)}
+                    className={`forge-tile-link${c.id === inspected ? ' is-inspected' : ''}`}
+                    onPointerDown={(e) => {
+                      touched.current = e.pointerType === 'touch' ? c.id : undefined;
+                    }}
+                    onMouseEnter={() => look(c.id)}
+                    onFocus={() => look(c.id)}
+                    onClick={(e) => {
+                      if (touched.current === c.id && inspected !== c.id) {
+                        e.preventDefault();
+                        setInspected(c.id);
+                      }
+                    }}
                   >
                     <TileShape
                       cx={x}
@@ -419,14 +435,16 @@ function Branch({
                 <p>
                   {standing(shown)} · {stateName(stateOf(shown))}
                 </p>
-                {foundationsOf(shown).length > 0 && (
-                  <p className="hint">
-                    {t('skills.buildsOn')}:{' '}
-                    {foundationsOf(shown)
-                      .map((id) => name(framework.competencies[id], id))
-                      .join(', ')}
-                  </p>
-                )}
+                <Linked
+                  label={t('skills.buildsOn')}
+                  ids={foundationsOf(shown).filter((id) => framework.competencies[id])}
+                  framework={framework}
+                />
+                <Linked
+                  label={t('forge.unlocks')}
+                  ids={layout.tiles.filter((p) => p.from.includes(shown.id)).map((p) => p.id)}
+                  framework={framework}
+                />
                 <Link to={`/competencies/${shown.id}`}>{t('forge.open')}</Link>
                 {group && (
                   <Link
@@ -443,6 +461,31 @@ function Branch({
         </div>
       )}
     </section>
+  );
+}
+
+/** Skills a tile links to, as links to their pages */
+function Linked({
+  label,
+  ids,
+  framework,
+}: {
+  label: string;
+  ids: string[];
+  framework: TenantCompetencies;
+}) {
+  const { name } = useLocalized();
+  if (ids.length === 0) return null;
+  return (
+    <p className="hint">
+      {label}:{' '}
+      {ids.map((id, i) => (
+        <span key={id}>
+          {i > 0 && ', '}
+          <Link to={`/competencies/${id}`}>{name(framework.competencies[id], id)}</Link>
+        </span>
+      ))}
+    </p>
   );
 }
 
