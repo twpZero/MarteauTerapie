@@ -84,6 +84,7 @@ export function SkillPicker({
             .map((x) => x.title)
             .join(', ')}${courses.length > 2 ? '…' : ''}`
         : undefined,
+      courses.length ? t('gaps.upTo', { level: content?.reach ?? 0, levels: c.levels }) : undefined,
       content?.paths.length ? tn('picker.paths', content.paths.length) : undefined,
       content?.sessions ? tn('picker.sessions', content.sessions) : undefined,
     ].filter(Boolean);

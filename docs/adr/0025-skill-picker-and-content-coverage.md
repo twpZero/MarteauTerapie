@@ -53,3 +53,23 @@ learners stood, so teachers picked blind and duplicated what existed.
   the bottom of the screen while the list scrolls.
 - It reads the same `contentCoverage` as the picker, and writes only the usual course and
   alignment events: nothing new is stored.
+
+## Amendment: levels and foundations (M56)
+
+- A course that teaches the basics of a skill does not teach the skill: counting it as
+  covered hid most of what was really missing. `contentCoverage` now gives each skill a
+  `reach`, the highest level a learner gets by finishing every course and path aligned with
+  it: the best level an alignment grants, or what all their points add up to against the
+  skill's thresholds, whichever is higher.
+- The gaps page sorts skills in three: not taught at all, some levels only, every level.
+  The summary counts each, and the list shows by default every skill with levels still
+  missing (with a choice of only those with no course, or every skill). Each row draws the
+  levels taught as pips and names the last one when the skill's scale has names ("Up to
+  level 1 of 5 (Discovery)").
+- Each row lists what the skill builds on (its parent and builds-on links, as in the forge)
+  and how far each is taught, flagging those no course teaches. When chosen skills build
+  on untaught ones, step by step, the action panel says how many and adds them to the
+  choice in one click, so a course does not start above its own foundations.
+- A drafted course now grants each skill at the first level nothing teaches yet, not at
+  level 1: one that follows a basics course is drafted at level 2.
+- The picker adds how far courses take each skill to what it shows ("level 1/5").

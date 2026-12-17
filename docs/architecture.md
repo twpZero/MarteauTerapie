@@ -618,6 +618,7 @@ See [ADR 14](adr/0014-skill-level-scale.md).
 - M53 ([ADR 24](adr/0024-person-page.md)): a page per person (`/people/:id`, `PersonPage`) with badges, badge-track levels and their forge through the shared `ForgeView`; names link to it where the viewer may open it (`useCanSeePerson`, `PersonLink`).
 - M54 ([ADR 25](adr/0025-skill-picker-and-content-coverage.md)): `SkillPicker` (search, browse by ECSF profile, aptitude or NICE role, gaps only) in the alignment panel and the session focus, fed by `contentCoverage` (competency module) and the session's learners.
 - M55 ([ADR 25](adr/0025-skill-picker-and-content-coverage.md)): `/catalog/gaps` (`GapsPage`) lists an area's skills no course teaches, with a group's progress, and turns chosen gaps into an aligned draft course or a session focus; areas shared with the picker (`useAreas`, `AreaSelect`).
+- M56 ([ADR 25](adr/0025-skill-picker-and-content-coverage.md)): `contentCoverage` gives each skill the highest level its courses and paths reach; the gaps page splits skills into not taught, some levels and every level, lists foundations with their coverage, adds untaught foundations to a choice, and drafts courses at the first missing level.
 
 ## Path to a backend (no domain refactor)
 

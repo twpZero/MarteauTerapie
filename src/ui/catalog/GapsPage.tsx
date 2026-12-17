@@ -5,7 +5,10 @@ import { MAX_FOCUS } from '@/modules/classroom';
 import {
   competencyDrafts as d,
   contentCoverage,
+  foundationsOf,
   levelInfo,
+  localizedStep,
+  stepOf,
   type Competency,
 } from '@/modules/competency';
 import { groupsState } from '@/modules/groups';
@@ -21,14 +24,18 @@ import { useRuntimeState } from '../runtime/RuntimeProvider';
 import { useOrg } from '../session/RequireOrg';
 import { StatRow, StatTile } from '../stats/charts';
 
-/** Level and points a drafted course grants for each chosen skill, editable afterwards. */
-const DRAFT_LEVEL = 1;
+/** Points a drafted course grants for each chosen skill, editable afterwards. */
 const DRAFT_POINTS = 10;
+
+type Show = 'missing' | 'levels' | 'all';
+/** No course at all, some levels only, or every level. */
+type Status = 'none' | 'partial' | 'full';
 
 /**
  * What the catalog misses: the skills of a job profile, an aptitude or a NICE work role
- * that no course teaches, with what a group already started. Chosen gaps become a draft
- * course aligned with them, or a session's focus.
+ * that no course teaches, or only up to some level, with what they build on and what a
+ * group already started. Chosen gaps become a draft course aligned with them at their
+ * first untaught level, or a session's focus.
  */
 export function GapsPage() {
   const { tenantId, userId } = useOrg();
@@ -51,7 +58,7 @@ function Gaps({ author, sessions }: { author: boolean; sessions: boolean }) {
   const [params, setParams] = useSearchParams();
   const area = params.get('area') ?? '';
   const group = params.get('group') ?? '';
-  const [all, setAll] = useState(false);
+  const [show, setShow] = useState<Show>('levels');
   const [selected, setSelected] = useState<string[]>([]);
   const [title, setTitle] = useState('');
   const set = (key: 'area' | 'group', value: string) => {
@@ -82,22 +89,55 @@ function Gaps({ author, sessions }: { author: boolean; sessions: boolean }) {
   });
 
   const courses = (s: Competency) => coverage.get(s.id)?.courses ?? [];
-  const isGap = (s: Competency) => courses(s).length === 0;
-  const gaps = skills.filter(isGap);
-  const sessionsOnly = gaps.filter((s) => (coverage.get(s.id)?.sessions ?? 0) > 0);
-  // Gaps first; among them, what the group started least; then by name.
-  const rows = (all ? skills : gaps)
+  const reach = (s: Competency) => (courses(s).length ? (coverage.get(s.id)?.reach ?? 0) : 0);
+  const status = (s: Competency): Status =>
+    courses(s).length === 0 ? 'none' : reach(s) < s.levels ? 'partial' : 'full';
+  const missing = skills.filter((s) => status(s) === 'none');
+  const partial = skills.filter((s) => status(s) === 'partial');
+  const sessionsOnly = missing.filter((s) => (coverage.get(s.id)?.sessions ?? 0) > 0);
+  const shown =
+    show === 'all'
+      ? skills
+      : skills.filter((s) => status(s) === 'none' || (show === 'levels' && status(s) !== 'full'));
+  // Least taught first; then what the group started least; then by name.
+  const rows = shown
     .slice()
     .sort(
       (a, b) =>
-        Number(isGap(b)) - Number(isGap(a)) ||
+        Number(courses(a).length > 0) - Number(courses(b).length > 0) ||
+        reach(a) / a.levels - reach(b) / b.levels ||
         (started.get(a.id) ?? 0) - (started.get(b.id) ?? 0) ||
         loc.name(a).localeCompare(loc.name(b), locale),
     );
+  const stepName = (s: Competency, level: number) => {
+    const step = stepOf(framework, s, level);
+    return step ? localizedStep(step, s, locale).name : '';
+  };
+  /** The level a new course should aim at: the first one nothing teaches yet. */
+  const nextLevel = (s: Competency) => Math.min(s.levels, reach(s) + 1);
+  const foundations = (s: Competency) =>
+    foundationsOf(s)
+      .map((id) => framework.competencies[id])
+      .filter((x): x is Competency => !!x && !x.archived);
+  const chosen = selected
+    .map((id) => framework.competencies[id])
+    .filter((x): x is Competency => !!x);
+  // What the chosen skills build on, step by step, that nothing teaches and is not chosen yet
+  const untaughtBase: string[] = [];
+  const queue = [...chosen];
+  for (let s = queue.shift(); s; s = queue.shift()) {
+    for (const f of foundations(s)) {
+      if (courses(f).length > 0 || selected.includes(f.id) || untaughtBase.includes(f.id)) continue;
+      untaughtBase.push(f.id);
+      queue.push(f);
+    }
+  }
   const areaName = area ? loc.label(framework.values[area]) : '';
   const pct = (n: number) =>
     skills.length
-      ? new Intl.NumberFormat(locale, { style: 'percent' }).format(n / skills.length)
+      ? new Intl.NumberFormat(locale, { style: 'percent', maximumFractionDigits: 0 }).format(
+          n / skills.length,
+        )
       : '–';
   const toggle = (id: string, on: boolean) =>
     setSelected((s) => (on ? [...s, id] : s.filter((x) => x !== id)));
@@ -108,10 +148,10 @@ function Gaps({ author, sessions }: { author: boolean; sessions: boolean }) {
     await dispatch(
       c.createCourse(userId, tenantId, id, { title: name, classification: 'internal' }),
     );
-    for (const skill of selected) {
+    for (const skill of chosen) {
       await dispatch(
-        d.align(userId, tenantId, { kind: 'course', id }, skill, {
-          level: DRAFT_LEVEL,
+        d.align(userId, tenantId, { kind: 'course', id }, skill.id, {
+          level: nextLevel(skill),
           points: DRAFT_POINTS,
         }),
       );
@@ -159,30 +199,46 @@ function Gaps({ author, sessions }: { author: boolean; sessions: boolean }) {
         <StatTile label={t('gaps.skills')} value={String(skills.length)} />
         <StatTile
           label={t('gaps.taught')}
-          value={String(skills.length - gaps.length)}
-          detail={pct(skills.length - gaps.length)}
+          value={String(skills.length - missing.length - partial.length)}
+          detail={pct(skills.length - missing.length - partial.length)}
+        />
+        <StatTile
+          label={t('gaps.partial')}
+          value={String(partial.length)}
+          detail={pct(partial.length)}
         />
         <StatTile
           label={t('gaps.missing')}
-          value={String(gaps.length)}
+          value={String(missing.length)}
           detail={tn('gaps.sessionsOnly', sessionsOnly.length)}
         />
       </StatRow>
 
       <fieldset className="inline segmented">
         <legend className="visually-hidden">{t('gaps.show')}</legend>
-        <label className="check">
-          <input type="radio" name="gaps-show" checked={!all} onChange={() => setAll(false)} />
-          {t('gaps.onlyGaps')}
-        </label>
-        <label className="check">
-          <input type="radio" name="gaps-show" checked={all} onChange={() => setAll(true)} />
-          {t('gaps.everything')}
-        </label>
+        {(
+          [
+            ['missing', 'gaps.onlyGaps'],
+            ['levels', 'gaps.levelsMissing'],
+            ['all', 'gaps.everything'],
+          ] as const
+        ).map(([value, label]) => (
+          <label className="check" key={value}>
+            <input
+              type="radio"
+              name="gaps-show"
+              checked={show === value}
+              onChange={() => setShow(value)}
+            />
+            {t(label)}
+          </label>
+        ))}
       </fieldset>
 
       {rows.length === 0 ? (
-        <p className="muted">{t(skills.length ? 'gaps.none' : 'gaps.empty')}</p>
+        <p className="muted">
+          {t(!skills.length ? 'gaps.empty' : show === 'missing' ? 'gaps.none' : 'gaps.allLevels')}
+        </p>
       ) : (
         <div className="table-wrap">
           <table className="table">
@@ -206,6 +262,8 @@ function Gaps({ author, sessions }: { author: boolean; sessions: boolean }) {
                   />
                 </th>
                 <th scope="col">{t('gaps.skill')}</th>
+                <th scope="col">{t('gaps.levels')}</th>
+                <th scope="col">{t('gaps.buildsOn')}</th>
                 <th scope="col">{t('gaps.courses')}</th>
                 <th scope="col">{t('gaps.elsewhere')}</th>
                 {learners.length > 0 && <th scope="col">{t('gaps.started')}</th>}
@@ -229,6 +287,29 @@ function Gaps({ author, sessions }: { author: boolean; sessions: boolean }) {
                       <Link to={`/competencies/${s.id}`}>{loc.name(s)}</Link>
                       {kind && <span className="muted"> · {loc.label(kind)}</span>}
                     </th>
+                    <td>
+                      <Levels skill={s} reach={reach(s)} name={stepName(s, reach(s))} />
+                    </td>
+                    <td>
+                      {foundations(s).length === 0 ? (
+                        '–'
+                      ) : (
+                        <ul className="plain foundations">
+                          {foundations(s).map((f) => (
+                            <li key={f.id}>
+                              <Link to={`/competencies/${f.id}`}>{loc.name(f)}</Link>{' '}
+                              {courses(f).length === 0 ? (
+                                <span className="tag tag--warn">{t('picker.noCourse')}</span>
+                              ) : (
+                                <span className="muted">
+                                  {t('gaps.upTo', { level: reach(f), levels: f.levels })}
+                                </span>
+                              )}
+                            </li>
+                          ))}
+                        </ul>
+                      )}
+                    </td>
                     <td>
                       {courses(s).length === 0 ? (
                         <span className="tag tag--warn">{t('picker.noCourse')}</span>
@@ -290,9 +371,17 @@ function Gaps({ author, sessions }: { author: boolean; sessions: boolean }) {
               </button>
             </form>
           )}
-          {author && (
-            <p className="hint">
-              {t('gaps.draftHint', { level: DRAFT_LEVEL, points: DRAFT_POINTS })}
+          {author && <p className="hint">{t('gaps.draftHint', { points: DRAFT_POINTS })}</p>}
+          {untaughtBase.length > 0 && (
+            <p>
+              {tn('gaps.baseMissing', untaughtBase.length)}{' '}
+              <button
+                type="button"
+                className="secondary"
+                onClick={() => setSelected((s) => [...s, ...untaughtBase])}
+              >
+                {tn('gaps.addBase', untaughtBase.length)}
+              </button>
             </p>
           )}
           {sessions && group && (
@@ -311,5 +400,24 @@ function Gaps({ author, sessions }: { author: boolean; sessions: boolean }) {
         </section>
       )}
     </section>
+  );
+}
+
+/** How far courses take a skill: one pip per level, the taught ones filled. */
+function Levels({ skill, reach, name }: { skill: Competency; reach: number; name: string }) {
+  const { t } = useI18n();
+  const label =
+    reach === 0
+      ? t('gaps.noLevel', { levels: skill.levels })
+      : t(name ? 'gaps.reachNamed' : 'gaps.reach', { level: reach, levels: skill.levels, name });
+  return (
+    <span className="level-reach">
+      <span className="pips" aria-hidden="true">
+        {Array.from({ length: skill.levels }, (_, i) => (
+          <span key={i} className={i < reach ? 'pip pip--on' : 'pip'} />
+        ))}
+      </span>{' '}
+      <span>{label}</span>
+    </span>
   );
 }
