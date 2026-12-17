@@ -1,4 +1,4 @@
-import { expect, test, type Page } from '@playwright/test';
+import { devices, expect, test, type Page } from '@playwright/test';
 
 test.use({ locale: 'en-GB' });
 
@@ -108,4 +108,51 @@ test('the skill forge lights the tiles a learner earned, by role or by aptitude'
       path: process.env.FORGE_SHOT.replace('.png', '-mobile.png'),
       fullPage: true,
     });
+});
+
+test.describe('on a phone', () => {
+  // The device's own browser type cannot be set inside a describe block.
+  const { defaultBrowserType: _, ...phone } = devices['Pixel 7'];
+  test.use(phone);
+
+  test('a tap shows a tile and its links, a second tap opens it', async ({ page }) => {
+    test.setTimeout(90_000);
+    await page.goto('/');
+    await createProfile(page, 'Tom');
+    await page.getByLabel('Organisation name').fill('ACME');
+    await page.getByRole('button', { name: 'Create', exact: true }).click();
+    await page.getByRole('link', { name: 'Skills', exact: true }).click();
+    await page.getByRole('link', { name: 'Manage the framework' }).first().click();
+    await page.getByRole('button', { name: 'Import all' }).click();
+    await expect(page.getByText('Imported', { exact: true })).toHaveCount(5, {
+      timeout: 30_000,
+    });
+    await page.getByRole('link', { name: 'Skills', exact: true }).click();
+    await page.getByRole('link', { name: 'Skill forge' }).click();
+    await page.getByRole('button', { name: 'Aptitudes' }).click();
+    await page.getByRole('button', { name: /^Knowledge:/ }).click();
+    const scroll = page.locator('.forge-board__scroll');
+    await expect.poll(() => scroll.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true);
+
+    const tile = page
+      .getByRole('group', { name: 'Skills of Knowledge' })
+      .getByRole('link', { name: /^Computer networks security,/ });
+    await tile.tap();
+    const inspector = page.locator('.forge-inspector');
+    await expect(
+      inspector.getByRole('heading', { name: 'Computer networks security' }),
+    ).toBeVisible();
+    expect(page.url()).toContain('/competencies/forge');
+    // Its links are drawn over the others and listed, in sight while the board scrolls
+    await expect(page.locator('.forge-link--focus').first()).toBeAttached();
+    const next = inspector.getByRole('link', { name: 'Computer systems vulnerabilities' });
+    await expect(next).toBeInViewport();
+    await page.mouse.wheel(0, 600);
+    await expect(next).toBeInViewport();
+
+    await tile.tap();
+    await expect(
+      page.getByRole('heading', { level: 1, name: 'Computer networks security' }),
+    ).toBeVisible();
+  });
 });

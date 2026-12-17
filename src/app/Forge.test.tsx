@@ -44,7 +44,30 @@ describe('skill forge', () => {
     expect(
       await screen.findByRole('heading', { level: 3, name: 'Cyber threat actors' }),
     ).toBeInTheDocument();
-    expect(screen.getByText('Builds on: Cyber threats')).toBeInTheDocument();
+    const buildsOn = screen.getByText(/^Builds on/);
+    expect(buildsOn).toHaveTextContent('Builds on: Cyber threats');
+    expect(within(buildsOn).getByRole('link', { name: 'Cyber threats' })).toBeInTheDocument();
+
+    // On a touch screen, a first tap shows a tile and its links; the next one opens it
+    const threats = within(board).getByRole('link', { name: /^Cyber threats,/ });
+    await user.pointer({ keys: '[TouchA]', target: threats });
+    expect(
+      await screen.findByRole('heading', { level: 3, name: 'Cyber threats' }),
+    ).toBeInTheDocument();
+    expect(window.location.hash).toBe('#/competencies/forge');
+    expect(screen.getByText(/^Opens the way to/)).toHaveTextContent(/Cyber threat actors/);
+    await user.pointer({ keys: '[TouchA]', target: threats });
+    expect(window.location.hash).toBe(`#/competencies/${ecsfItemId('knowledge', 'Cyber threats')}`);
+    expect(
+      await screen.findByRole('heading', { level: 1, name: 'Cyber threats' }),
+    ).toBeInTheDocument();
+    window.history.back();
+    await screen.findByRole('button', { name: 'Aptitudes' });
+    await user.click(
+      within(await screen.findByRole('list', { name: 'Branches' })).getByRole('button', {
+        name: /^Cyber Threat Intelligence Specialist: 1 of/,
+      }),
+    );
 
     await user.click(screen.getByRole('button', { name: 'Aptitudes' }));
     expect(screen.getByRole('button', { name: 'Aptitudes' })).toHaveAttribute(

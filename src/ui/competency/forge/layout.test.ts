@@ -1,5 +1,5 @@
 import type { Competency } from '@/modules/competency';
-import { hash, layoutBranch, octagon } from './layout';
+import { hash, layoutBranch, octagon, routeLink } from './layout';
 
 const skill = (id: string, parent?: string, buildsOn?: string[]): Competency => ({
   id,
@@ -68,6 +68,30 @@ describe('forge layout', () => {
       3,
     );
     expect([even.rows, even.columns]).toEqual([2, 2]);
+    // A short row is centred on whole columns, so the gaps between columns stay free
+    const odd = layoutBranch(
+      [skill('a'), skill('b'), skill('c'), skill('d', 'a'), skill('e', 'b')],
+      (c) => c.name,
+      3,
+    );
+    expect(odd.tiles.filter((p) => p.tier === 1).map((p) => p.x)).toEqual([0, 1]);
+  });
+
+  it('routes a long link through the gaps, never behind a tile it does not join', () => {
+    const spacing = { half: 40, radius: 30, bend: 14 };
+    const next = routeLink({ x: 60, y: 40, row: 0 }, { x: 140, y: 128, row: 1 }, spacing);
+    expect(next).toBe('M60 70 C60 84 140 84 140 98');
+    // From column 0, row 0 down to column 2, row 4 on a board three columns wide
+    const far = routeLink({ x: 60, y: 40, row: 0 }, { x: 220, y: 392, row: 4 }, spacing);
+    const lanes = [...far.matchAll(/L(-?\d+) (-?\d+)/g)].map((m) => Number(m[1]));
+    // It runs down the gap between columns 0 and 1, then along the gap above its skill
+    expect(lanes).toEqual([86, 100, 206]);
+    expect(far.startsWith('M60 70')).toBe(true);
+    expect(far.endsWith('220 362')).toBe(true);
+    // Straight down from column 1 it takes the gap on its left
+    const down = routeLink({ x: 140, y: 40, row: 0 }, { x: 140, y: 304, row: 3 }, spacing);
+    expect(down).toContain('L100 ');
+    expect(down).not.toMatch(/L140 \d+ Q140/);
   });
 
   it('draws octagons and hashes ids the same way every time', () => {

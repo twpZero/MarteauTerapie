@@ -86,3 +86,18 @@ that feel, on the platform's theme: a hammer that mends, _marteau thérapie_.
   900 pixels.
 - On a phone the branch picker is a row of keystones rather than a wheel; it had fallen
   back to a column.
+
+## Amendment: links that read on a phone (M52)
+
+- Links were straight lines from one tile's centre to another's. On a board three tiles
+  wide, a link spanning several rows ran behind every tile in its way, so a column of
+  unrelated tiles looked like a chain and the branch read as a tangle. A link to the next
+  row now curves across the gap between the two rows; a longer one turns into the gap
+  between two columns beside its foundation, runs down it, then along the gap above its
+  skill. Short rows are centred on whole columns so those gaps stay free in every row.
+- Pointing at a tile, reaching it with Tab or tapping it draws its links over the others
+  and dims the rest. A touch screen has no hover, so there the first tap shows the tile
+  and the second opens it; a mouse or the keyboard opens it at once, as before.
+- The side panel lists what the tile builds on and what it opens the way to, as links to
+  those skills. Under 900 pixels it stays at the bottom of the screen while the board
+  scrolls, rather than waiting below a board two thousand pixels tall.
