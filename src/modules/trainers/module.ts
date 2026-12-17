@@ -14,6 +14,7 @@ import { STARS, type Validation } from './types';
 import {
   assessmentErrors,
   coachesErrors,
+  flightErrors,
   frameworkErrors,
   isId,
   isText,
@@ -192,6 +193,20 @@ export const trainersModule = defineModule({
     'trainers.log.entered': {
       verb: Verbs.updated,
       validate: logErrors,
+      authorize: (e, state) =>
+        e.actor === e.object.id && !!activeTrainer(state, e.context.tenant, e.actor),
+      sealWith: sealForTrainer,
+    },
+    'trainers.flight.recorded': {
+      verb: Verbs.created,
+      validate: flightErrors,
+      authorize: (e, state) =>
+        e.actor === e.object.id && !!activeTrainer(state, e.context.tenant, e.actor),
+      sealWith: sealForTrainer,
+    },
+    'trainers.flight.removed': {
+      verb: Verbs.deleted,
+      validate: (p) => (isId((p as { record?: unknown }).record) ? [] : ['record']),
       authorize: (e, state) =>
         e.actor === e.object.id && !!activeTrainer(state, e.context.tenant, e.actor),
       sealWith: sealForTrainer,

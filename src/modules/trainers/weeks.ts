@@ -1,4 +1,4 @@
-import type { Trainer } from './types';
+import type { Flight, Trainer } from './types';
 
 const DAY = 86_400_000;
 
@@ -27,6 +27,28 @@ export function weekSpan(monday: string): [number, number] {
 }
 
 /**
+ * Every record of a trainer's logbook, latest first: flight records, and the whole weeks
+ * kept before them, dated on their Monday.
+ */
+export function flightsOf(trainer: Trainer): Flight[] {
+  const legacy = Object.values(trainer.log).map(({ week, ...entry }): Flight => ({
+    ...entry,
+    date: week,
+    week,
+    id: `week:${week}`,
+    legacy: true,
+  }));
+  return [...legacy, ...trainer.flights].sort(
+    (a, b) => b.date.localeCompare(a.date) || b.at.localeCompare(a.at),
+  );
+}
+
+/** Weeks (their Monday) with at least one record in the logbook. */
+export function loggedWeeks(trainer: Trainer): Set<string> {
+  return new Set([...Object.keys(trainer.log), ...trainer.flights.map((f) => f.week)]);
+}
+
+/**
  * The week a trainer should log now: last week while it's missing (and they were already
  * in the programme), else this week.
  */
@@ -34,20 +56,25 @@ export function weekToLog(trainer: Trainer, now: number): string {
   const thisWeek = mondayOf(localDay(now));
   const lastWeek = shiftDay(thisWeek, -7);
   const joined = Date.parse(trainer.since);
-  return !trainer.log[lastWeek] && weekSpan(lastWeek)[1] > joined ? lastWeek : thisWeek;
+  return !loggedWeeks(trainer).has(lastWeek) && weekSpan(lastWeek)[1] > joined
+    ? lastWeek
+    : thisWeek;
 }
 
-/** The latest week before `week` with an action point or a skill, to carry them over. */
+/**
+ * The action point and skill a trainer is working on: those of their latest record with
+ * either, before `day` when given, to carry them over to the next record.
+ */
 export function carriedOver(
   trainer: Trainer,
-  week: string,
-): { week: string; actionPoint?: string; skill?: string } | undefined {
-  const last = Object.values(trainer.log)
-    .filter((e) => e.week < week && (e.actionPoint || e.skill))
-    .sort((a, b) => b.week.localeCompare(a.week))[0];
+  day?: string,
+): { date: string; actionPoint?: string; skill?: string } | undefined {
+  const last = flightsOf(trainer).find(
+    (f) => (day === undefined || f.date < day) && (f.actionPoint || f.skill),
+  );
   if (!last) return undefined;
   return {
-    week: last.week,
+    date: last.date,
     ...(last.actionPoint ? { actionPoint: last.actionPoint } : {}),
     ...(last.skill ? { skill: last.skill } : {}),
   };
@@ -70,9 +97,10 @@ export function coachingDue(
   const thisWeek = mondayOf(localDay(now));
   const weeks = Array.from({ length: QUIET_WEEKS }, (_, i) => shiftDay(thisWeek, -7 * (i + 1)));
   const joined = Date.parse(trainer.since);
-  const lastWeek = Object.keys(trainer.log).sort().at(-1);
+  const logged = loggedWeeks(trainer);
+  const lastWeek = [...logged].sort().at(-1);
   const quiet =
-    weekSpan(weeks.at(-1)!)[0] >= joined && weeks.every((w) => !trainer.log[w])
+    weekSpan(weeks.at(-1)!)[0] >= joined && weeks.every((w) => !logged.has(w))
       ? { quiet: lastWeek ? { lastWeek } : {} }
       : {};
   const last = trainer.observations

@@ -1,7 +1,9 @@
 import { defineProjection, type StateView } from '@/core';
 import { can, memberOf, tenancyOf } from '../tenancy';
+import { mondayOf } from './weeks';
 import type {
   AssessmentPayload,
+  FlightPayload,
   LogEntryPayload,
   ObservationPayload,
   PlanPayload,
@@ -87,6 +89,7 @@ const newTrainer = (id: string, coaches: string[], since: string): Trainer => ({
   achievements: {},
   grades: [],
   log: {},
+  flights: [],
   observations: [],
 });
 
@@ -182,6 +185,20 @@ export const trainersProjection = defineProjection<TrainersState>({
         return withTrainer(s, tenant, id, (t) => ({
           ...t,
           log: { ...t.log, [p.week]: { ...p, at: e.time } },
+        }));
+      }
+      case 'trainers.flight.recorded': {
+        const p = e.payload as FlightPayload;
+        return withTrainer(s, tenant, id, (t) => ({
+          ...t,
+          flights: [...t.flights, { ...p, id: e.id, week: mondayOf(p.date), at: e.time }],
+        }));
+      }
+      case 'trainers.flight.removed': {
+        const { record } = e.payload as { record: string };
+        return withTrainer(s, tenant, id, (t) => ({
+          ...t,
+          flights: t.flights.filter((f) => f.id !== record),
         }));
       }
       case 'trainers.observation.recorded': {

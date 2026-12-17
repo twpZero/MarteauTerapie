@@ -6,9 +6,11 @@ import { groupDrafts, groupsModule } from '../groups';
 import { acme } from '../testing/org';
 import {
   hourTier,
+  hoursByWeek,
   monthsUpTo,
   nextTier,
   statsModule,
+  taughtByWeek,
   teachersOf,
   teachingOf,
   teachingProjection,
@@ -102,6 +104,17 @@ describe('stats: teaching', () => {
       ['tom', 5],
       ['tina', 2],
     ]);
+    // Per week, for a trainer's logbook: only sessions since they joined, and over
+    const weeks = taughtByWeek(h.runtime.state, 'acme', 'tom', 0, Date.parse(now));
+    expect(weeks).toEqual({ '2026-01-05': { sessions: 2, hours: 5 } });
+    expect(hoursByWeek(weeks)).toEqual({ '2026-01-05': 5 });
+    const since = Date.parse('2026-01-06T00:00:00.000Z');
+    expect(taughtByWeek(h.runtime.state, 'acme', 'tom', since, Date.parse(now))).toEqual({
+      '2026-01-05': { sessions: 1, hours: 2 },
+    });
+    expect(taughtByWeek(h.runtime.state, 'acme', 'tina', 0, Date.parse(now))).toEqual({
+      '2026-01-05': { sessions: 1, hours: 2 },
+    });
   });
 });
 

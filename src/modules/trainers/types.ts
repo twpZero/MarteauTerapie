@@ -122,7 +122,10 @@ export interface Award {
   event?: string;
 }
 
-/** A week in the logbook. Private to the trainer, their coaches and the managers. */
+/**
+ * A whole week in the logbook, as entries were kept before flight records (M50): a new
+ * entry for a week replaced the previous one. Still read, no longer written.
+ */
 export interface LogEntryPayload {
   /** Monday of the week, YYYY-MM-DD. */
   week: string;
@@ -138,6 +141,41 @@ export interface LogEntryPayload {
   /** Measures for personal records. */
   measures?: Measures;
   note?: string;
+}
+
+/**
+ * A flight record: one entry in the logbook, added to the others rather than replacing
+ * them. Private to the trainer, their coaches and the managers.
+ */
+export interface FlightPayload {
+  /** The day it is about, YYYY-MM-DD. */
+  date: string;
+  /**
+   * Hours in front of learners outside the sessions run on the platform, which count on
+   * their own.
+   */
+  teaching: number;
+  /** Hours of deliberate practice (filmed micro-sessions, coached rehearsal...). */
+  deliberate: number;
+  /** Skill worked on. */
+  skill?: string;
+  actionPoint?: string;
+  /** Links to videos, documents, data. */
+  evidence?: string[];
+  measures?: Measures;
+  note?: string;
+  /** The platform session it follows, when written while wrapping one up. */
+  session?: string;
+}
+
+export interface Flight extends FlightPayload {
+  /** The event that recorded it */
+  id: string;
+  /** Monday of its week */
+  week: string;
+  at: string;
+  /** A whole week kept before flight records */
+  legacy?: true;
 }
 
 export interface Measures {
@@ -222,6 +260,7 @@ export interface Trainer {
   grades: ({ grade: number } & Award)[];
   // Private records, present only where this device can open them.
   log: Record<string, LogEntryPayload & { at: string }>;
+  flights: Flight[];
   observations: Observation[];
   assessment?: AssessmentPayload & Award;
   plan?: PlanPayload & Award;

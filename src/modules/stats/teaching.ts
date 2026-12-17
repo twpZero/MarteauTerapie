@@ -1,6 +1,7 @@
 import { defineProjection, type DomainEvent, type StateView } from '@/core';
 import { classroomOf } from '../classroom';
 import { tenancyOf } from '../tenancy';
+import { localDay, mondayOf } from '../trainers';
 
 /**
  * What a member did as a teacher: content written and kept up to date, reviews given,
@@ -152,6 +153,36 @@ export function taughtBetween(
   }
   return { sessions, hours };
 }
+
+/**
+ * Hours of the sessions `user` taught per week (its Monday, local time), for sessions that
+ * started at `from` or later and are over by `now`: what a trainer's logbook counts on its
+ * own.
+ */
+export function taughtByWeek(
+  state: StateView,
+  tenant: string,
+  user: string,
+  from: number,
+  now: number,
+): Record<string, { sessions: number; hours: number }> {
+  const weeks: Record<string, { sessions: number; hours: number }> = {};
+  for (const s of Object.values(classroomOf(state, tenant).sessions)) {
+    if (s.cancelled || (s.createdBy !== user && !s.teachers.includes(user))) continue;
+    const start = Date.parse(s.start);
+    const end = Date.parse(s.end);
+    if (start < from || end > now) continue;
+    const week = mondayOf(localDay(start));
+    const w = (weeks[week] ??= { sessions: 0, hours: 0 });
+    w.sessions++;
+    w.hours += (end - start) / 3_600_000;
+  }
+  return weeks;
+}
+
+/** Hours alone, per week, as `hoursOf` takes them. */
+export const hoursByWeek = (weeks: Record<string, { hours: number }>) =>
+  Object.fromEntries(Object.entries(weeks).map(([week, w]) => [week, w.hours]));
 
 /** Writing activity of the last `count` months, oldest first, for a chart. */
 export function monthsUpTo(stats: TeachingRecord, now: string, count = 12) {

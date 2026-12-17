@@ -1,4 +1,5 @@
 import type {
+  Flight,
   GradeRule,
   Measure,
   PlanTarget,
@@ -9,6 +10,7 @@ import type {
   TrainerGrade,
 } from './types';
 import { STARS } from './types';
+import { flightsOf, loggedWeeks, shiftDay } from './weeks';
 
 /** Text in `locale`, else in the other language. */
 export const pick = (text: Text | undefined, locale: 'en' | 'fr'): string =>
@@ -161,26 +163,70 @@ export function rankOf(
 }
 
 export interface Hours {
+  /** Face to face in all: before the logbook, platform sessions and teaching elsewhere */
   teaching: number;
+  /** Declared at the starting assessment */
+  prior: number;
+  /** Sessions run on the platform */
+  sessions: number;
+  /** Teaching logged outside platform sessions */
+  elsewhere: number;
   deliberate: number;
+  /** Weeks with a record in the logbook */
   weeks: number;
   /** Deliberate practice per week over the last 12 weeks logged. */
   recentDeliberate: number;
 }
 
-/** Hours from the logbook, plus those declared at the starting assessment. */
-export function hoursOf(trainer: Trainer): Hours {
-  const entries = Object.values(trainer.log).sort((a, b) => a.week.localeCompare(b.week));
-  const sum = (k: 'teaching' | 'deliberate') => entries.reduce((n, e) => n + e[k], 0);
-  const recent = entries.slice(-12);
+/**
+ * Face-to-face and deliberate practice hours. `sessions` holds the hours of platform
+ * sessions per week (its Monday) since the trainer joined: they count on their own, and
+ * records add the teaching done elsewhere. A whole week kept before flight records could
+ * already include that week's sessions, so it counts for the larger of the two.
+ */
+export function hoursOf(trainer: Trainer, sessions: Record<string, number> = {}): Hours {
+  const flights = flightsOf(trainer);
+  const byWeek = new Map<string, Flight[]>();
+  for (const f of flights) byWeek.set(f.week, [...(byWeek.get(f.week) ?? []), f]);
+  let elsewhere = 0;
+  let deliberate = 0;
+  for (const [week, records] of byWeek) {
+    for (const f of records) {
+      const done = f.legacy ? Math.max(0, f.teaching - (sessions[week] ?? 0)) : f.teaching;
+      elsewhere += done;
+      deliberate += f.deliberate;
+    }
+  }
+  const onPlatform = Object.values(sessions).reduce((n, h) => n + h, 0);
+  const prior = trainer.assessment?.priorTeaching ?? 0;
+  const recent = [...byWeek.keys()].sort().slice(-12);
+  const weekDeliberate = (w: string) => byWeek.get(w)!.reduce((n, f) => n + f.deliberate, 0);
   return {
-    teaching: (trainer.assessment?.priorTeaching ?? 0) + sum('teaching'),
-    deliberate: (trainer.assessment?.priorDeliberate ?? 0) + sum('deliberate'),
-    weeks: entries.length,
+    teaching: prior + onPlatform + elsewhere,
+    prior,
+    sessions: onPlatform,
+    elsewhere,
+    deliberate: (trainer.assessment?.priorDeliberate ?? 0) + deliberate,
+    weeks: byWeek.size,
     recentDeliberate: recent.length
-      ? recent.reduce((n, e) => n + e.deliberate, 0) / recent.length
+      ? recent.reduce((n, w) => n + weekDeliberate(w), 0) / recent.length
       : 0,
   };
+}
+
+/**
+ * Weeks logged in a row, up to this week or the last one: a week still in progress
+ * doesn't break the streak.
+ */
+export function streakOf(trainer: Trainer, thisWeek: string): number {
+  const logged = loggedWeeks(trainer);
+  let week = logged.has(thisWeek) ? thisWeek : shiftDay(thisWeek, -7);
+  let streak = 0;
+  while (logged.has(week)) {
+    streak++;
+    week = shiftDay(week, -7);
+  }
+  return streak;
 }
 
 /** Lower is better for talking time; higher for the others. */
@@ -193,19 +239,20 @@ export const LOWER_IS_BETTER: Record<Measure, boolean> = {
 export interface PersonalRecord {
   measure: Measure;
   best: number;
-  bestWeek: string;
+  /** Day of the record that set it */
+  bestOn: string;
   latest: number;
-  latestWeek: string;
+  latestOn: string;
 }
 
 /** Personal records: races against oneself, never against each other. */
 export function personalRecords(trainer: Trainer): PersonalRecord[] {
-  const entries = Object.values(trainer.log).sort((a, b) => a.week.localeCompare(b.week));
+  const entries = flightsOf(trainer).reverse();
   const out: PersonalRecord[] = [];
   for (const measure of Object.keys(LOWER_IS_BETTER) as Measure[]) {
     const points = entries
       .filter((e) => typeof e.measures?.[measure] === 'number')
-      .map((e) => ({ week: e.week, value: e.measures![measure]! }));
+      .map((e) => ({ on: e.date, value: e.measures![measure]! }));
     if (!points.length) continue;
     const better = (a: number, b: number) => (LOWER_IS_BETTER[measure] ? a < b : a > b);
     const best = points.reduce((b, p) => (better(p.value, b.value) ? p : b));
@@ -213,9 +260,9 @@ export function personalRecords(trainer: Trainer): PersonalRecord[] {
     out.push({
       measure,
       best: best.value,
-      bestWeek: best.week,
+      bestOn: best.on,
       latest: latest.value,
-      latestWeek: latest.week,
+      latestOn: latest.on,
     });
   }
   return out;

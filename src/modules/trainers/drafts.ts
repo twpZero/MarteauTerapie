@@ -1,6 +1,7 @@
 import type { EventDraft } from '@/core';
 import type {
   AssessmentPayload,
+  FlightPayload,
   LogEntryPayload,
   ObservationPayload,
   PlanPayload,
@@ -66,6 +67,10 @@ export const trainersDrafts = {
     about('trainers.grade.awarded', actor, tenant, id, { grade, ...withNote(note) }),
   log: (actor: string, tenant: string, entry: LogEntryPayload) =>
     about('trainers.log.entered', actor, tenant, actor, entry),
+  flight: (actor: string, tenant: string, record: FlightPayload) =>
+    about('trainers.flight.recorded', actor, tenant, actor, record),
+  removeFlight: (actor: string, tenant: string, record: string) =>
+    about('trainers.flight.removed', actor, tenant, actor, { record }),
   observe: (actor: string, tenant: string, id: string, observation: ObservationPayload) =>
     about('trainers.observation.recorded', actor, tenant, id, observation),
   assess: (actor: string, tenant: string, id: string, assessment: AssessmentPayload) =>
