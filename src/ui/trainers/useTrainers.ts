@@ -1,6 +1,7 @@
 import { useCallback } from 'react';
 import { isSealedPayload } from '@/core';
 import { keyringOf } from '@/modules/keyring';
+import { taughtByWeek } from '@/modules/stats';
 import {
   coachingReaders,
   evaluates,
@@ -10,6 +11,7 @@ import {
   pick,
   trainersOf,
   type Text,
+  type Trainer,
   type TrainersTenant,
 } from '@/modules/trainers';
 import { useI18n } from '../i18n/I18nProvider';
@@ -59,3 +61,11 @@ export { mondayOf };
 
 /** "★★★☆☆" */
 export const starsText = (level: number, of = 5) => '★'.repeat(level) + '☆'.repeat(of - level);
+
+/** Platform sessions a trainer taught per week since joining the programme. */
+export function useSessionWeeks(trainer: Trainer) {
+  const { tenantId } = useOrg();
+  return useRuntimeState((r) =>
+    taughtByWeek(r.state, tenantId, trainer.id, Date.parse(trainer.since), Date.now()),
+  );
+}

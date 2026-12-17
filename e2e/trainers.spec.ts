@@ -43,20 +43,22 @@ test('a trainer logs his week and claims a badge; the manager reads it and award
   await olga.getByRole('button', { name: 'Enrol' }).click();
   await expect(olga.getByRole('link', { name: 'Tom' })).toBeVisible();
 
-  // Tom's device receives it: he logs a week and claims a badge checked on his work
+  // Tom's device receives it: he adds a flight record and claims a badge checked on his work
   await tom.getByRole('link', { name: 'Trainers' }).click({ timeout: 30_000 });
   await tom.getByRole('link', { name: 'Tom' }).click();
   await expect(tom.getByRole('heading', { name: 'Logbook' })).toBeVisible();
-  const week = tom.getByRole('form', { name: 'Log a week' });
-  await week.getByLabel('Hours taught').fill('12');
+  const week = tom.getByRole('form', { name: 'Add a flight record' });
+  await week.getByLabel('Face-to-face hours outside platform sessions').fill('12');
   await week.getByLabel('Deliberate practice (h)').fill('2');
   await week
     .getByLabel('Skill worked on')
     .selectOption({ label: 'S1 · Presence: posture, voice, pace' });
   await week.getByLabel('Action point').fill('Two-second pause before key ideas');
   await week.getByLabel('Talking time (%)').fill('48');
-  await week.getByRole('button', { name: 'Save the week' }).click();
-  await expect(tom.getByRole('cell', { name: 'Two-second pause before key ideas' })).toBeVisible();
+  await week.getByRole('button', { name: 'Save the record' }).click();
+  await expect(tom.getByText(/^Working on:/).locator('..')).toContainText(
+    'Two-second pause before key ideas',
+  );
   await tom.getByRole('heading', { name: 'H1 · Analyse the need and set objectives' }).click();
   await tom.getByText('H1.1 · Action verb').click();
   await tom.getByRole('button', { name: 'Claim H1.1' }).click();
@@ -68,9 +70,10 @@ test('a trainer logs his week and claims a badge; the manager reads it and award
   // Olga reads his logbook once the key has reached her device, rates a session and
   // awards grade 1 after the exam
   await olga.getByRole('link', { name: 'Tom' }).click();
-  await expect(olga.getByRole('cell', { name: 'Two-second pause before key ideas' })).toBeVisible({
-    timeout: 30_000,
-  });
+  await expect(olga.getByText(/^Working on:/).locator('..')).toContainText(
+    'Two-second pause before key ideas',
+    { timeout: 30_000 },
+  );
   await olga.getByText('Record an observed session').click();
   const observed = olga.getByRole('form', { name: 'Record an observed session' });
   await observed.getByLabel('Skill').selectOption({ label: 'S1 · Presence: posture, voice, pace' });

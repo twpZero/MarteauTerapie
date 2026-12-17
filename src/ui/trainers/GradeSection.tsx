@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { hoursByWeek } from '@/modules/stats';
 import {
   currentGrade,
   eligibleGrade,
@@ -18,7 +19,7 @@ import { useDisplayNames } from '../common/names';
 import { useAction } from '../common/useAction';
 import { useI18n } from '../i18n/I18nProvider';
 import { useOrg } from '../session/RequireOrg';
-import { starsText, useText } from './useTrainers';
+import { starsText, useSessionWeeks, useText } from './useTrainers';
 
 /** Where the trainer stands: grade, what the next one asks, hours as a guide only. */
 export function GradeSection({
@@ -39,7 +40,7 @@ export function GradeSection({
   const levels = levelsOf(profile);
   const eligible = eligibleGrade(framework, levels);
   const next = gradeOf(framework, grade + 1);
-  const hours = hoursOf(trainer);
+  const hours = hoursOf(trainer, hoursByWeek(useSessionWeeks(trainer)));
   const skills = framework.skills.map((s) => s.id);
   const fmt = (n: number) => n.toLocaleString(locale, { maximumFractionDigits: 1 });
 

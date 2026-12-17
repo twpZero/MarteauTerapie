@@ -115,22 +115,27 @@ describe('session wrap-up', () => {
       await within(steps).findByText(/Evaluations: 1 of 1 learners present evaluated/),
     ).toBeVisible();
 
-    // The action point opens the logbook week with the hours taught
+    // The action point goes to the logbook, where the session's hours count on their own
     const logbook = screen.getByRole('form', { name: 'Action point for the logbook' });
     expect(logbook).toHaveTextContent(
-      'Starts your logbook week of 2026-01-05 with 1 session taught, 2 h',
+      "Adds an entry dated 2026-01-07 to your logbook. The session's 2 h count on their own.",
     );
     await user.type(within(logbook).getByLabelText('Action point'), 'Give the timer to a learner');
     await user.selectOptions(within(logbook).getByLabelText('Skill worked on'), 'S1');
     await user.click(within(logbook).getByRole('button', { name: 'Save the action point' }));
-    expect(await within(logbook).findByRole('status')).toHaveTextContent('Saved');
+    expect(await screen.findByText(/^In your logbook since 2026-01-07:/)).toHaveTextContent(
+      'Give the timer to a learner',
+    );
     expect(screen.getByText('All wrapped up. Thank you!')).toBeInTheDocument();
-    const week = trainersOf(runtime.state, tenant).trainers[tom]!.log['2026-01-05'];
-    expect(week).toMatchObject({
-      teaching: 2,
-      deliberate: 0,
-      skill: 'S1',
-      actionPoint: 'Give the timer to a learner',
-    });
+    expect(trainersOf(runtime.state, tenant).trainers[tom]!.flights).toMatchObject([
+      {
+        date: '2026-01-07',
+        teaching: 0,
+        deliberate: 0,
+        session: 's1',
+        skill: 'S1',
+        actionPoint: 'Give the timer to a learner',
+      },
+    ]);
   });
 });

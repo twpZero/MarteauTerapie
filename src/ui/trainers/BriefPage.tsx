@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { requestFor } from '@/modules/credentials';
-import { hourTier, nextTier, teachingOf } from '@/modules/stats';
+import { hourTier, hoursByWeek, nextTier, taughtByWeek, teachingOf } from '@/modules/stats';
 import { can } from '@/modules/tenancy';
 import { activeTrainer, hoursOf, trainersOf } from '@/modules/trainers';
 import { NotFound } from '../common/NotFound';
@@ -24,8 +24,16 @@ function useBriefParts(now: string) {
     const stats = teachingOf(s, tenantId, userId, now);
     const framework = trainersOf(s, tenantId).framework;
     const trainer = activeTrainer(s, tenantId, userId);
-    // The logbook counts teaching outside the platform too: the higher figure wins.
-    const logged = trainer ? hoursOf(trainer).teaching : 0;
+    // The logbook adds teaching outside the platform and before it: the higher figure wins,
+    // as sessions before joining the programme are only in the platform's.
+    const logged = trainer
+      ? hoursOf(
+          trainer,
+          hoursByWeek(
+            taughtByWeek(s, tenantId, userId, Date.parse(trainer.since), Date.parse(now)),
+          ),
+        ).teaching
+      : 0;
     const badges =
       trainer && framework
         ? framework.badges

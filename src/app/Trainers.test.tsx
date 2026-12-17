@@ -111,12 +111,16 @@ describe('trainer programme journey', () => {
     expect(await screen.findByText(/Confirmed by Tom/)).toBeInTheDocument();
     // A peer's badge is not his to claim
     expect(screen.queryByRole('button', { name: 'Claim H2.1' })).not.toBeInTheDocument();
-    const week = screen.getByRole('form', { name: 'Log a week' });
-    await user.type(within(week).getByLabelText('Hours taught'), '12');
-    await user.type(within(week).getByLabelText('Deliberate practice (h)'), '2');
-    await user.type(within(week).getByLabelText('Action point'), 'Pause before key ideas');
-    await user.click(within(week).getByRole('button', { name: 'Save the week' }));
-    expect(await screen.findByRole('cell', { name: 'Pause before key ideas' })).toBeInTheDocument();
+    const record = screen.getByRole('form', { name: 'Add a flight record' });
+    const elsewhere = within(record).getByLabelText('Face-to-face hours outside platform sessions');
+    await user.clear(elsewhere);
+    await user.type(elsewhere, '12');
+    await user.type(within(record).getByLabelText('Deliberate practice (h)'), '2');
+    await user.type(within(record).getByLabelText('Action point'), 'Pause before key ideas');
+    await user.click(within(record).getByRole('button', { name: 'Save the record' }));
+    expect((await screen.findByText(/^Working on:/)).parentElement).toHaveTextContent(
+      'Pause before key ideas',
+    );
     await user.click(screen.getByRole('checkbox', { name: 'Show my rank to the organisation' }));
     await waitFor(() =>
       expect(
@@ -128,7 +132,9 @@ describe('trainer programme journey', () => {
     await user.selectOptions(screen.getByLabelText('Profile'), 'Tina');
     await user.click(await screen.findByRole('link', { name: 'Trainers' }));
     await user.click(await screen.findByRole('link', { name: 'Tom' }));
-    expect(await screen.findByRole('cell', { name: 'Pause before key ideas' })).toBeInTheDocument();
+    expect((await screen.findByText(/^Working on:/)).parentElement).toHaveTextContent(
+      'Pause before key ideas',
+    );
     // His coach starts from the grade, then reads the logbook
     expect(
       screen
