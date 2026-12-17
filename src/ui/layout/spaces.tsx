@@ -118,6 +118,11 @@ export function useSpaces(): Space[] {
           label: 'gaps.link',
           about: 'space.about.gaps',
         },
+        rights.author && {
+          to: '/catalog/work',
+          label: 'work.link',
+          about: 'space.about.work',
+        },
         rights.stats && {
           to: '/stats',
           label: 'nav.stats',

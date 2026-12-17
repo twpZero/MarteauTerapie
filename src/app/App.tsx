@@ -42,6 +42,7 @@ const PersonPage = lazy(() =>
   import('@/ui/people/PersonPage').then((m) => ({ default: m.PersonPage })),
 );
 const GapsPage = lazy(() => import('@/ui/catalog/GapsPage').then((m) => ({ default: m.GapsPage })));
+const WorkPage = lazy(() => import('@/ui/catalog/WorkPage').then((m) => ({ default: m.WorkPage })));
 const PathPage = lazy(() => import('@/ui/catalog/PathPage').then((m) => ({ default: m.PathPage })));
 const SkillTreePage = lazy(() =>
   import('@/ui/competency/SkillTreePage').then((m) => ({ default: m.SkillTreePage })),
@@ -209,6 +210,7 @@ const routes = [
       { path: 'catalog', element: org(<CatalogPage />) },
       { path: 'catalog/access', element: org(<AccessGridPage />) },
       { path: 'catalog/gaps', element: org(<GapsPage />) },
+      { path: 'catalog/work', element: org(<WorkPage />) },
       { path: 'courses/:courseId', element: org(<CoursePage />) },
       { path: 'courses/:courseId/edit', element: org(<CourseEditor />) },
       { path: 'courses/:courseId/lessons/:lessonId', element: org(<LessonPage />) },

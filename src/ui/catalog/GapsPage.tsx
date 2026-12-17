@@ -8,6 +8,7 @@ import {
   foundationsOf,
   levelInfo,
   localizedStep,
+  profileOfArea,
   stepOf,
   type Competency,
 } from '@/modules/competency';
@@ -79,6 +80,7 @@ function Gaps({ author, sessions }: { author: boolean; sessions: boolean }) {
     .filter(([, role]) => role === 'member')
     .map(([u]) => u);
   const skills = skillsOf(area);
+  const workProfile = profileOfArea(area);
   const started = useRuntimeState((r) => {
     const out = new Map<string, number>();
     if (learners.length === 0) return out;
@@ -176,6 +178,13 @@ function Gaps({ author, sessions }: { author: boolean; sessions: boolean }) {
       </p>
       <h1>{t('gaps.title')}</h1>
       <p className="lead">{t('gaps.intro')}</p>
+      {author && (
+        <p>
+          <Link to={`/catalog/work${workProfile ? `?profile=${workProfile}` : ''}`}>
+            {t('work.fromGaps')} →
+          </Link>
+        </p>
+      )}
       <div className="inline">
         <AreaSelect label={t('gaps.area')} value={area} onChange={(v) => set('area', v)} />
         {groups.length > 0 && (
