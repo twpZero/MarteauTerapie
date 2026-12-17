@@ -64,6 +64,7 @@ export function SkillTreePage() {
           <Link to="/competencies/forge">{t('forge.title')}</Link>
           <Link to="/competencies/profiles">{t('profiles.title')}</Link>
           {staff && <Link to="/competencies/coverage">{t('coverage.title')}</Link>}
+          {staff && <Link to="/catalog/gaps">{t('gaps.link')}</Link>}
           {manager && <Link to="/competencies/manage">{t('skills.manage')}</Link>}
         </span>
       </div>

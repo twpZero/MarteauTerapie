@@ -27,6 +27,11 @@ export function CatalogPage() {
   const { t } = useI18n();
   const { tenantId, userId } = useOrg();
   const author = useRuntimeState((r) => can(r.state, tenantId, userId, 'content.author'));
+  const planner = useRuntimeState(
+    (r) =>
+      can(r.state, tenantId, userId, 'content.author') ||
+      can(r.state, tenantId, userId, 'sessions.manage'),
+  );
   const courses = useRuntimeState((r) =>
     Object.values(catalogOf(r.state).courses).filter(
       (x) => x.tenant === tenantId && canSeeCourse(r.state, tenantId, userId, x.id),
@@ -42,9 +47,10 @@ export function CatalogPage() {
     <section className="stack">
       <h1>{t('catalog.title')}</h1>
       <p className="lead">{t('catalog.intro')}</p>
-      {author && (
-        <p>
-          <Link to="/catalog/access">{t('accessGrid.link')}</Link>
+      {planner && (
+        <p className="inline">
+          {author && <Link to="/catalog/access">{t('accessGrid.link')}</Link>}
+          <Link to="/catalog/gaps">{t('gaps.link')}</Link>
         </p>
       )}
       {author && <NewContent />}

@@ -2073,6 +2073,7 @@ label.file-button:focus-within {
 /* ---- skill picker (M54) ---- */
 .tag.tag--warn {
   margin-left: 0;
+  white-space: nowrap;
   background: #b45309;
   color: #fff;
 }
@@ -2096,9 +2097,18 @@ label.file-button:focus-within {
   flex: none;
 }
 /* Long area names must not push the page sideways on a phone */
-.skill-picker label {
+.skill-picker label,
+.inline > label {
   min-width: 0;
   max-width: 100%;
+}
+
+/* ---- what the catalog misses (M55): the chosen skills stay in sight ---- */
+.gaps-action {
+  position: sticky;
+  bottom: 0;
+  z-index: 1;
+  box-shadow: 0 -4px 12px #0000001a;
 }
 .skill-picker input[type='search'] {
   max-width: 100%;

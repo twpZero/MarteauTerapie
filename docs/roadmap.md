@@ -1,7 +1,7 @@
 # Roadmap
 
 Milestones are vertical slices: each ships working, tested features on GitHub Pages.
-M0 to M54 are done.
+M0 to M55 are done.
 
 | #   | Milestone           | Content                                                                                                                                                                    |
 | --- | ------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -60,6 +60,7 @@ M0 to M54 are done.
 | M52 | Forge links         | Links run in the gaps between tiles; a tap shows a tile's links, a second opens it                                                                                         |
 | M53 | Person page         | A page per person: avatar, badges, levels, forge and links to coverage, time and stats                                                                                     |
 | M54 | Skill picker        | One picker for courses and sessions: search or browse by area, with what teaches each skill                                                                                |
+| M55 | Catalog gaps        | What the catalog misses per job profile or area, with a group's progress; gaps become a draft course                                                                       |
 
 ## Carried over
 
