@@ -155,3 +155,19 @@ existing features faster to use and easier to find, with as few new events as po
   Sealing it for the learner and the staff would fail until the learner's key arrives.
 - Storing the focus as alignments on the session: alignments grant points on completion,
   which a session doesn't have.
+
+## Amendment: session wrap-up (M43)
+
+- After a session, `sessions/:id/wrap-up` gathers what is left on one screen: the
+  learners not marked yet (one tap each, or everyone left present at once), the rating
+  grid of the session's focus for the learners present or late, the rubric evaluations,
+  and, for a trainer in the programme, the action point of the logbook.
+- A checklist at the top says what is done; ratings and evaluations count once the
+  register is complete, so "nobody rated" never reads as done because nobody is marked.
+- The inbox sends ended sessions there, rather than to live mode or the session page;
+  live mode and the session page link to it too.
+- The action point is written into the logbook week of the session. An existing week
+  keeps its hours, evidence and measures; a new one starts with the hours of the
+  sessions taught that week and no deliberate practice, to complete in the logbook.
+- Nothing new is stored: the page dispatches the same attendance, rating, evaluation and
+  logbook events as the other screens.
