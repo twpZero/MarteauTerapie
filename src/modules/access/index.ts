@@ -8,13 +8,8 @@ import {
   type StateView,
 } from '@/core';
 import { groupsOf } from '../groups';
-import { can, memberOf, type Affiliation } from '../tenancy';
+import { can, memberOf } from '../tenancy';
 
-/**
- * internal: only internal members (and users granted by name) may access.
- * external: may also be shared with external members.
- */
-export type Classification = Affiliation;
 export type Permission = 'view' | 'review' | 'edit';
 export type Grantee =
   { kind: 'user'; id: string } | { kind: 'group'; id: string } | { kind: 'tenant' };
@@ -28,7 +23,6 @@ export interface Resource {
   ref: ObjectRef;
   tenant: string;
   owner: string;
-  classification: Classification;
   grants: Grant[];
 }
 
@@ -55,8 +49,8 @@ export function resourceOf(state: StateView, tenant: string, ref: ObjectRef): Re
 /**
  * The single permission check used by every module and the UI.
  * Admins see everything; owners can do anything on their resources; otherwise a grant is
- * needed, and internal resources never reach external members except through a grant
- * addressed to them personally.
+ * needed, to them, one of their groups or the whole organisation. Who is in or out is
+ * decided by the organisation and its groups, not by labelling content or people.
  */
 export function canAccess(
   state: StateView,
@@ -72,20 +66,13 @@ export function canAccess(
   if (!resource) return false;
   if (resource.owner === userId) return true;
 
-  const blockedByAudience =
-    resource.classification === 'internal' && member.affiliation === 'external';
   const myGroups = new Set(groupsOf(state, tenant, userId).map((g) => g.id));
   return resource.grants.some((g) => {
     if (!covers(g.permission, permission)) return false;
     if (g.to.kind === 'user') return g.to.id === userId;
-    if (blockedByAudience) return false;
     if (g.to.kind === 'group') return myGroups.has(g.to.id);
     return true; // whole organisation
   });
-}
-
-interface ClassificationPayload {
-  classification: Classification;
 }
 
 const update = (s: AccessState, key: string, f: (r: Resource) => Resource): AccessState => {
@@ -107,16 +94,10 @@ export const accessProjection = defineProjection<AccessState>({
               ref: e.object,
               tenant: e.context.tenant,
               owner: e.actor,
-              classification: (e.payload as ClassificationPayload).classification,
               grants: [],
             },
           },
         };
-      case 'access.resource.classified':
-        return update(s, key, (r) => ({
-          ...r,
-          classification: (e.payload as ClassificationPayload).classification,
-        }));
       case 'access.grant.given':
         return update(s, key, (r) => {
           const g = e.payload as Grant;
@@ -133,11 +114,15 @@ export const accessProjection = defineProjection<AccessState>({
   },
 });
 
-const classificationErrors = (p: unknown) => {
-  const c = (p as Partial<ClassificationPayload>).classification;
-  return c === 'internal' || c === 'external'
+/**
+ * Resources were once labelled internal or external. Events from then still carry the
+ * label: it is accepted and ignored.
+ */
+const legacyClassificationErrors = (p: unknown) => {
+  const c = (p as { classification?: unknown } | undefined)?.classification;
+  return c === undefined || c === 'internal' || c === 'external'
     ? []
-    : ['classification must be internal or external'];
+    : ['classification is no longer used'];
 };
 const grantErrors = (p: unknown): string[] => {
   const g = p as Partial<Grant>;
@@ -163,14 +148,15 @@ export const accessModule = defineModule({
   eventTypes: {
     'access.resource.registered': {
       verb: Verbs.created,
-      validate: classificationErrors,
+      validate: legacyClassificationErrors,
       authorize: (e, state) =>
         !resourceOf(state, e.context.tenant, e.object) &&
         can(state, e.context.tenant, e.actor, 'content.author'),
     },
+    /** No longer written: kept so that older logs still replay. */
     'access.resource.classified': {
       verb: Verbs.updated,
-      validate: classificationErrors,
+      validate: legacyClassificationErrors,
       authorize: mayAdminister,
     },
     'access.grant.given': { verb: Verbs.updated, validate: grantErrors, authorize: mayAdminister },
@@ -196,29 +182,12 @@ export const accessModule = defineModule({
 const ctx = (tenant: string) => ({ tenant, scope: { kind: 'tenant' as const } });
 
 export const accessDrafts = {
-  register: (
-    actor: string,
-    tenant: string,
-    ref: ObjectRef,
-    classification: Classification,
-  ): EventDraft => ({
+  register: (actor: string, tenant: string, ref: ObjectRef): EventDraft => ({
     type: 'access.resource.registered',
     actor,
     object: ref,
     context: ctx(tenant),
-    payload: { classification },
-  }),
-  classify: (
-    actor: string,
-    tenant: string,
-    ref: ObjectRef,
-    classification: Classification,
-  ): EventDraft => ({
-    type: 'access.resource.classified',
-    actor,
-    object: ref,
-    context: ctx(tenant),
-    payload: { classification },
+    payload: {},
   }),
   grant: (actor: string, tenant: string, ref: ObjectRef, grant: Grant): EventDraft => ({
     type: 'access.grant.given',

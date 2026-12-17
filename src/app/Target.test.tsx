@@ -18,7 +18,6 @@ describe('target job', () => {
     await runtime.dispatch(
       catalogDrafts.createCourse(tom, org, 'ir-101', {
         title: 'Incident response 101',
-        classification: 'internal',
       }),
     );
     await runtime.dispatch(catalogDrafts.publishCourse(tom, org, 'ir-101'));

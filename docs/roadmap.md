@@ -1,7 +1,7 @@
 # Roadmap
 
 Milestones are vertical slices: each ships working, tested features on GitHub Pages.
-M0 to M56 are done.
+M0 to M57 are done.
 
 | #   | Milestone           | Content                                                                                                                                                                    |
 | --- | ------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -62,6 +62,7 @@ M0 to M56 are done.
 | M54 | Skill picker        | One picker for courses and sessions: search or browse by area, with what teaches each skill                                                                                |
 | M55 | Catalog gaps        | What the catalog misses per job profile or area, with a group's progress; gaps become a draft course                                                                       |
 | M56 | Gaps by level       | The gaps page shows levels taught and what each skill builds on; drafts aim at the first missing level                                                                     |
+| M57 | Groups decide       | No more internal/external labels on people or content: organisations and groups decide who sees what                                                                       |
 
 ## Carried over
 

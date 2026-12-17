@@ -1,7 +1,6 @@
 import { alignmentsFor } from '@/modules/competency';
 import { useState, type FormEvent } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import type { Classification } from '@/modules/access';
 import {
   canSeeCourse,
   canSeePath,
@@ -140,15 +139,14 @@ function NewContent() {
   const navigate = useNavigate();
   const [kind, setKind] = useState<'course' | 'path'>('course');
   const [title, setTitle] = useState('');
-  const [classification, setClassification] = useState<Classification>('internal');
   const create = useAction(async () => {
     if (kind === 'course') {
       const id = newId('course');
-      await dispatch(c.createCourse(userId, tenantId, id, { title, classification }));
+      await dispatch(c.createCourse(userId, tenantId, id, { title }));
       navigate(`/courses/${id}/edit`);
     } else {
       const id = newId('path');
-      await dispatch(c.createPath(userId, tenantId, id, { title, classification, courses: [] }));
+      await dispatch(c.createPath(userId, tenantId, id, { title, courses: [] }));
       navigate(`/paths/${id}`);
     }
   });
@@ -168,16 +166,6 @@ function NewContent() {
       <label>
         {t('common.title')}
         <input value={title} onChange={(e) => setTitle(e.target.value)} required maxLength={120} />
-      </label>
-      <label>
-        {t('catalog.classification')}
-        <select
-          value={classification}
-          onChange={(e) => setClassification(e.target.value as Classification)}
-        >
-          <option value="internal">{t('affiliation.internal')}</option>
-          <option value="external">{t('affiliation.external')}</option>
-        </select>
       </label>
       <button type="submit" disabled={create.pending}>
         {t('catalog.create')}

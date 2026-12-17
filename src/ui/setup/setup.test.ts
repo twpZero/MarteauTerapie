@@ -52,7 +52,6 @@ describe('organisation setup', () => {
       tenancyDrafts.invite('eve', 'solo', {
         code: 'solo-invite-1',
         roles: ['student'],
-        affiliation: 'internal',
       }),
     );
     expect(setupOf(h.runtime.state, 'solo').done.invites).toBe(true);

@@ -227,7 +227,6 @@ describe('assessment: ratings in live sessions', () => {
     await run(
       catalogDrafts.createCourse('tom', 'acme', 'ir-101', {
         title: 'Incident response',
-        classification: 'internal',
       }),
     );
     await run(

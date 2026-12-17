@@ -46,7 +46,7 @@ type H = Awaited<ReturnType<typeof setup>>;
 
 /** tom's published course with `n` empty lessons, open to the organisation. */
 async function course(h: H, id = 'c1', n = 2) {
-  await h.run(c.createCourse('tom', 'acme', id, { title: id, classification: 'internal' }));
+  await h.run(c.createCourse('tom', 'acme', id, { title: id }));
   for (let i = 1; i <= n; i++) await h.run(c.createLesson('tom', 'acme', id, `${id}-l${i}`, 'L'));
   await h.run(c.publishCourse('tom', 'acme', id));
   await h.run(

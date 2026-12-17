@@ -106,9 +106,7 @@ describe.each([
     const b = await device(connect, 'b');
     await a.user('olga');
     await a.runtime.dispatch(d.create('olga', 'acme', 'ACME'));
-    await a.runtime.dispatch(
-      d.invite('olga', 'acme', { code: 'code-1234', roles: ['student'], affiliation: 'internal' }),
-    );
+    await a.runtime.dispatch(d.invite('olga', 'acme', { code: 'code-1234', roles: ['student'] }));
     const key = await a.sync.enable('acme');
 
     // Sam opens the invite link on his own device

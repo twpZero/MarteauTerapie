@@ -29,9 +29,7 @@ async function setup() {
   const run = (draft: EventDraft) => h.runtime.dispatch(draft);
   await run(groupDrafts.create('tom', 'acme', 'blue', 'Blue team'));
   await run(groupDrafts.addMember('tom', 'acme', 'blue', 'sara'));
-  await run(
-    c.createCourse('tom', 'acme', 'web', { title: 'Web basics', classification: 'internal' }),
-  );
+  await run(c.createCourse('tom', 'acme', 'web', { title: 'Web basics' }));
   await run(c.createLesson('tom', 'acme', 'web', 'l1', 'HTTP'));
   await run(c.createLesson('tom', 'acme', 'web', 'l2', 'TLS'));
   await run(c.publishCourse('tom', 'acme', 'web'));
@@ -92,9 +90,7 @@ describe('next step', () => {
 
     // A started skill beats the streak, with a course that teaches it
     const skill = ecsfItemId('soft', 'Work under pressure');
-    await h.run(
-      c.createCourse('tom', 'acme', 'more', { title: 'More web', classification: 'internal' }),
-    );
+    await h.run(c.createCourse('tom', 'acme', 'more', { title: 'More web' }));
     await h.run(c.publishCourse('tom', 'acme', 'more'));
     await h.run(
       accessDrafts.grant(

@@ -1,12 +1,6 @@
 import { useState, type FormEvent } from 'react';
 import type { ObjectRef } from '@/core';
-import {
-  accessDrafts as a,
-  resourceOf,
-  type Classification,
-  type Grant,
-  type Permission,
-} from '@/modules/access';
+import { accessDrafts as a, resourceOf, type Grant, type Permission } from '@/modules/access';
 import { groupsState } from '@/modules/groups';
 import { ErrorText } from '../common/ErrorText';
 import { useDisplayNames } from '../common/names';
@@ -15,7 +9,7 @@ import { useI18n } from '../i18n/I18nProvider';
 import { useRuntimeState } from '../runtime/RuntimeProvider';
 import { useOrg } from '../session/RequireOrg';
 
-/** Audience and grants of any resource (course, path, later videos...). */
+/** Who may use a resource (course, path, later videos...): the organisation, groups, people. */
 export function SharingPanel({ resource }: { resource: ObjectRef }) {
   const { t } = useI18n();
   const { tenantId, userId, tenant, dispatch } = useOrg();
@@ -49,21 +43,7 @@ export function SharingPanel({ resource }: { resource: ObjectRef }) {
   return (
     <section className="card stack" aria-labelledby="sharing-title">
       <h2 id="sharing-title">{t('share.title')}</h2>
-      <label>
-        {t('share.audience')}
-        <select
-          value={res.classification}
-          onChange={(e) =>
-            void action.run(
-              a.classify(userId, tenantId, resource, e.target.value as Classification),
-            )
-          }
-        >
-          <option value="internal">{t('affiliation.internal')}</option>
-          <option value="external">{t('affiliation.external')}</option>
-        </select>
-      </label>
-      <p className="hint">{t('org.affiliationHelp')}</p>
+      <p className="hint">{t('share.hint')}</p>
       <h3>{t('share.grants')}</h3>
       {res.grants.length === 0 ? (
         <p className="muted">{t('share.none')}</p>

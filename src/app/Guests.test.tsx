@@ -18,7 +18,6 @@ describe('attendees without an account', () => {
     expect(within(section).getByText('Every member has an account.')).toBeInTheDocument();
     const form = within(section).getByRole('form', { name: 'Add the attendee' });
     await user.type(within(form).getByLabelText('Attendee name'), 'Paul');
-    await user.selectOptions(within(form).getByLabelText('Affiliation'), 'External');
     await user.click(within(form).getByRole('button', { name: 'Add the attendee' }));
     expect(await within(section).findByText(/Send this link to Paul only/)).toBeInTheDocument();
     const oldLink = within(section).getByTestId('claim-link').textContent!;
@@ -28,7 +27,7 @@ describe('attendees without an account', () => {
     const paul = Object.values(tenancyOf(runtime.state).tenants[tenant]!.members).find(
       (m) => m.guest,
     )!;
-    expect(paul).toMatchObject({ roles: ['student'], affiliation: 'external' });
+    expect(paul).toMatchObject({ roles: ['student'] });
     expect(JSON.stringify(await first.store.all())).not.toMatch(/claim-[a-z0-9]{20}/);
 
     // Staff work with the attendee like any learner.

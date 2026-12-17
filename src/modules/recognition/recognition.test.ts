@@ -53,7 +53,7 @@ type H = Awaited<ReturnType<typeof setup>>;
 
 /** tom's published course "c1" with one empty lesson "l1", open to the organisation. */
 async function course(h: H, id = 'c1') {
-  await h.run(c.createCourse('tom', 'acme', id, { title: id, classification: 'internal' }));
+  await h.run(c.createCourse('tom', 'acme', id, { title: id }));
   await h.run(c.createLesson('tom', 'acme', id, `${id}-l1`, 'Lesson'));
   await h.run(c.publishCourse('tom', 'acme', id));
   await h.run(
@@ -399,7 +399,6 @@ describe('recognition: organisation rules', () => {
       tenancyDrafts.invite('olga', 'acme', {
         code: 'invite-nina-code',
         roles: ['student'],
-        affiliation: 'internal',
       }),
     );
     await h.run(tenancyDrafts.join('nina', 'acme', 'invite-nina-code'));

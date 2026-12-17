@@ -42,14 +42,14 @@ const quizSpec: QuizSpec = {
 };
 
 /** tom authors "web-101" (2 lessons, a quiz and a flag), shared with group "blue" (sara, xena). */
-async function setup(classification: 'internal' | 'external' = 'internal') {
+async function setup() {
   const h = await acme([groupsModule, accessModule, catalogModule]);
   const run = (d: Parameters<typeof h.runtime.dispatch>[0]) => h.runtime.dispatch(d);
   await run(groupDrafts.create('tom', 'acme', 'blue', 'Blue team'));
   await run(groupDrafts.addMember('tom', 'acme', 'blue', 'sara'));
   await run(groupDrafts.addMember('tom', 'acme', 'blue', 'xena'));
 
-  await run(c.createCourse('tom', 'acme', 'web-101', { title: 'Web basics', classification }));
+  await run(c.createCourse('tom', 'acme', 'web-101', { title: 'Web basics' }));
   await run(c.createLesson('tom', 'acme', 'web-101', 'l1', 'HTTP'));
   await run(
     c.updateLesson('tom', 'acme', 'l1', {
@@ -100,7 +100,6 @@ describe('catalog: authoring', () => {
     const h = await setup();
     expect(resourceOf(h.s(), 'acme', { kind: 'course', id: 'web-101' })).toMatchObject({
       owner: 'tom',
-      classification: 'internal',
     });
     expect(derived(h, 'access.resource.registered')[0]?.derived).toBe(true);
     expect(catalogOf(h.s()).courses['web-101']).toMatchObject({
@@ -116,13 +115,11 @@ describe('catalog: authoring', () => {
 
   it('lets only authors create and only editors change content', async () => {
     const h = await setup();
+    await expect(h.run(c.createCourse('sara', 'acme', 'mine', { title: 'Mine' }))).rejects.toThrow(
+      'Not allowed',
+    );
     await expect(
-      h.run(c.createCourse('sara', 'acme', 'mine', { title: 'Mine', classification: 'internal' })),
-    ).rejects.toThrow('Not allowed');
-    await expect(
-      h.run(
-        c.createCourse('tina', 'acme', 'web-101', { title: 'Dup', classification: 'internal' }),
-      ),
+      h.run(c.createCourse('tina', 'acme', 'web-101', { title: 'Dup' })),
     ).rejects.toThrow('Not allowed');
     await expect(
       h.run(c.updateCourse('tina', 'acme', 'web-101', { title: 'Hijack' })),
@@ -156,8 +153,11 @@ describe('catalog: authoring', () => {
   it('validates content', async () => {
     const h = await setup();
     await expect(
-      h.run(c.createCourse('tom', 'acme', 'x', { title: ' ', classification: 'secret' as never })),
-    ).rejects.toThrow(/title is required.*classification/);
+      h.run({
+        ...c.createCourse('tom', 'acme', 'x', { title: ' ' }),
+        payload: { title: ' ', summary: '', classification: 'secret' },
+      }),
+    ).rejects.toThrow(/title is required.*classification is no longer used/);
     await expect(
       h.run(c.updateCourse('tom', 'acme', 'web-101', { title: 'x'.repeat(121) })),
     ).rejects.toThrow('at most 120');
@@ -253,14 +253,19 @@ describe('catalog: visibility', () => {
     expect(canSeeCourse(h.s(), 'acme', 'tom', 'ghost')).toBe(false);
   });
 
-  it('keeps internal courses from external members of the group', async () => {
-    const internal = await setup('internal');
-    expect(canSeeCourse(internal.s(), 'acme', 'xena', 'web-101')).toBe(false);
+  it('lets the group decide who follows a course, outside learners included', async () => {
+    const h = await setup();
+    expect(canSeeCourse(h.s(), 'acme', 'xena', 'web-101')).toBe(true);
+    expect(canSeeCourse(h.s(), 'acme', 'sam', 'web-101')).toBe(false);
     await expect(
-      internal.run(c.attempt('xena', 'acme', 'x-quiz', { answers: { q1: ['a'] } })),
+      h.run(c.attempt('sam', 'acme', 'x-quiz', { answers: { q1: ['a'] } })),
     ).rejects.toThrow('Not allowed');
-    const external = await setup('external');
-    expect(canSeeCourse(external.s(), 'acme', 'xena', 'web-101')).toBe(true);
+    // Courses written before carry an audience label, read and ignored
+    await h.run({
+      ...c.createCourse('tom', 'acme', 'old', { title: 'Old' }),
+      payload: { title: 'Old', summary: '', classification: 'internal' },
+    });
+    expect(canSeeCourse(h.s(), 'acme', 'tom', 'old')).toBe(true);
   });
 
   it('hides archived courses and freezes them', async () => {
@@ -395,7 +400,6 @@ describe('catalog: learning', () => {
     await h.run(
       c.createCourse('tom', 'acme', 'web-201', {
         title: 'Web attacks',
-        classification: 'internal',
       }),
     );
     await h.run(
@@ -473,7 +477,6 @@ describe('catalog: learning paths', () => {
       h.run(
         c.createPath('tom', 'acme', 'p1', {
           title: 'Web track',
-          classification: 'internal',
           courses: ['ghost'],
         }),
       ),
@@ -481,7 +484,6 @@ describe('catalog: learning paths', () => {
     await h.run(
       c.createPath('tom', 'acme', 'p1', {
         title: 'Web track',
-        classification: 'internal',
         courses: ['web-101'],
       }),
     );
@@ -537,10 +539,9 @@ describe('catalog: learning paths', () => {
       h.run({
         ...c.createPath('tom', 'acme', 'p2', {
           title: 'x',
-          classification: 'internal',
           courses: [],
         }),
-        payload: { title: 'x', classification: 'internal' },
+        payload: { title: 'x' },
       }),
     ).rejects.toThrow('courses must be a list');
     await h.run(c.unpublishPath('tom', 'acme', 'p1'));
@@ -561,7 +562,7 @@ describe('catalog: training paths', () => {
     ]);
     const run = (d: Parameters<typeof h.runtime.dispatch>[0]) => h.runtime.dispatch(d);
     for (const id of ['web', 'net', 'extra']) {
-      await run(c.createCourse('tom', 'acme', id, { title: id, classification: 'internal' }));
+      await run(c.createCourse('tom', 'acme', id, { title: id }));
       await run(c.createLesson('tom', 'acme', id, `${id}-l1`, 'Only lesson'));
       await run(c.publishCourse('tom', 'acme', id));
       await run(
@@ -601,7 +602,6 @@ describe('catalog: training paths', () => {
     await run(
       c.createPath('tom', 'acme', 'track', {
         title: 'Track',
-        classification: 'internal',
         sections,
         order,
       }),

@@ -67,7 +67,7 @@ async function setup(spec: Partial<LabSpec> = {}) {
   ]);
   const run = (draft: EventDraft) => h.runtime.dispatch(draft);
   const s = () => h.runtime.state;
-  await run(c.createCourse('tom', 'acme', 'c1', { title: 'Recon', classification: 'internal' }));
+  await run(c.createCourse('tom', 'acme', 'c1', { title: 'Recon' }));
   await run(c.createLesson('tom', 'acme', 'c1', 'l1', 'Lab'));
   await run(
     c.createExercise('tom', 'acme', 'l1', 'x1', {

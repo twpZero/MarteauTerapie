@@ -13,17 +13,9 @@ import { GLOBAL_TENANT, identityOf } from '../identity';
 export const ROLES = ['owner', 'admin', 'teacher', 'student', 'analyst'] as const;
 export type Role = (typeof ROLES)[number];
 
-/**
- * Internal members belong to the organisation (staff, enrolled students).
- * External members are partners or outside learners: they only see content
- * classified as external or explicitly shared with them.
- */
-export type Affiliation = 'internal' | 'external';
-
 export interface Member {
   userId: string;
   roles: Role[];
-  affiliation: Affiliation;
   joinedAt: string;
   /** Invite code they joined with (absent for the creator) */
   invite?: string;
@@ -60,7 +52,6 @@ export function guestOf(
 export interface Invite {
   code: string;
   roles: Role[];
-  affiliation: Affiliation;
   createdBy: string;
   expiresAt?: string;
   maxUses: number;
@@ -136,7 +127,7 @@ export function tenantsOf(state: StateView, userId: string): Tenant[] {
   return Object.values(tenancyOf(state).tenants).filter((t) => t.members[userId]);
 }
 
-/** Joined with an invite that makes them a trainer, internal or external. */
+/** Joined with an invite that makes them a trainer. */
 export function invitedAsTrainer(state: StateView, tenant: string, userId: string): boolean {
   const t = tenancyOf(state).tenants[tenant];
   const code = t?.members[userId]?.invite;
@@ -160,7 +151,6 @@ interface NamePayload {
 interface InvitePayload {
   code: string;
   roles: Role[];
-  affiliation: Affiliation;
   expiresAt?: string;
   maxUses: number;
   trainer?: boolean;
@@ -171,12 +161,8 @@ interface JoinPayload {
 interface RolesPayload {
   roles: Role[];
 }
-interface AffiliationPayload {
-  affiliation: Affiliation;
-}
 interface GuestPayload {
   name: string;
-  affiliation: Affiliation;
   claimHash: string;
 }
 
@@ -210,7 +196,6 @@ export const tenancyProjection = defineProjection<TenancyState>({
                 [e.actor]: {
                   userId: e.actor,
                   roles: ['owner'],
-                  affiliation: 'internal',
                   joinedAt: e.time,
                 },
               },
@@ -229,7 +214,6 @@ export const tenancyProjection = defineProjection<TenancyState>({
             [p.code]: {
               code: p.code,
               roles: p.roles,
-              affiliation: p.affiliation,
               createdBy: e.actor,
               ...(p.expiresAt ? { expiresAt: p.expiresAt } : {}),
               maxUses: p.maxUses,
@@ -256,7 +240,6 @@ export const tenancyProjection = defineProjection<TenancyState>({
             [e.object.id]: {
               userId: e.object.id,
               roles: ['student'],
-              affiliation: p.affiliation,
               joinedAt: e.time,
               guest: { name: p.name.trim(), claimHash: p.claimHash, by: e.actor, at: e.time },
             },
@@ -293,7 +276,6 @@ export const tenancyProjection = defineProjection<TenancyState>({
               [e.actor]: {
                 userId: e.actor,
                 roles: invite.roles,
-                affiliation: invite.affiliation,
                 joinedAt: e.time,
                 invite: code,
               },
@@ -304,13 +286,6 @@ export const tenancyProjection = defineProjection<TenancyState>({
       case 'tenancy.member.rolesChanged':
         return updateTenant(s, id, (t) =>
           updateMember(t, e.object.id, (m) => ({ ...m, roles: (e.payload as RolesPayload).roles })),
-        );
-      case 'tenancy.member.affiliationChanged':
-        return updateTenant(s, id, (t) =>
-          updateMember(t, e.object.id, (m) => ({
-            ...m,
-            affiliation: (e.payload as AffiliationPayload).affiliation,
-          })),
         );
       case 'tenancy.member.removed':
         return updateTenant(s, id, (t) => {
@@ -334,8 +309,12 @@ const rolesErrors = (roles: unknown): string[] =>
   Array.isArray(roles) && roles.length > 0 && roles.every((r) => ROLES.includes(r as Role))
     ? []
     : [`roles must be a non-empty list of ${ROLES.join(', ')}`];
-const affiliationErrors = (a: unknown): string[] =>
-  a === 'internal' || a === 'external' ? [] : ['affiliation must be internal or external'];
+/**
+ * Members were once internal or external; organisations and groups now draw that line.
+ * Older events keep the label: it is accepted and ignored.
+ */
+const legacyAffiliationErrors = (a: unknown): string[] =>
+  a === undefined || a === 'internal' || a === 'external' ? [] : ['affiliation is no longer used'];
 const CODE = /^[A-Za-z0-9_-]{8,64}$/;
 
 const guestNameErrors = (p: unknown): string[] => {
@@ -392,7 +371,7 @@ export const tenancyModule = defineModule({
             : ['code must be 8-64 letters, digits, - or _']),
           ...rolesErrors(v.roles),
           ...(v.roles?.includes('owner') ? ['owner cannot be granted by invite'] : []),
-          ...affiliationErrors(v.affiliation),
+          ...legacyAffiliationErrors((p as { affiliation?: unknown }).affiliation),
           ...(Number.isInteger(v.maxUses) && v.maxUses! > 0
             ? []
             : ['maxUses must be a positive integer']),
@@ -441,9 +420,10 @@ export const tenancyModule = defineModule({
       validate: (p) => rolesErrors((p as RolesPayload).roles),
       authorize: mayChangeRoles,
     },
+    /** No longer written: kept so that older logs still replay. */
     'tenancy.member.affiliationChanged': {
       verb: Verbs.updated,
-      validate: (p) => affiliationErrors((p as AffiliationPayload).affiliation),
+      validate: (p) => legacyAffiliationErrors((p as { affiliation?: unknown }).affiliation),
       authorize: (e, state) =>
         !!memberOf(state, e.context.tenant, e.object.id) &&
         can(state, e.context.tenant, e.actor, 'tenant.manage'),
@@ -465,7 +445,7 @@ export const tenancyModule = defineModule({
       verb: Verbs.created,
       validate: (p) => [
         ...guestNameErrors(p),
-        ...affiliationErrors((p as GuestPayload).affiliation),
+        ...legacyAffiliationErrors((p as { affiliation?: unknown }).affiliation),
         ...hashErrors(p),
       ],
       authorize: (e, state) => {
@@ -598,7 +578,6 @@ export const tenancyDrafts = {
     invite: {
       code: string;
       roles: Role[];
-      affiliation: Affiliation;
       maxUses?: number;
       expiresAt?: string;
       trainer?: boolean;
@@ -630,30 +609,18 @@ export const tenancyDrafts = {
     context: ctx(tenant),
     payload: { roles },
   }),
-  setAffiliation: (
-    actor: string,
-    tenant: string,
-    userId: string,
-    affiliation: Affiliation,
-  ): EventDraft => ({
-    type: 'tenancy.member.affiliationChanged',
-    actor,
-    object: { kind: 'user', id: userId },
-    context: ctx(tenant),
-    payload: { affiliation },
-  }),
   /** Someone who attends without an account; `code` goes in their claim link only. */
   addGuest: (
     actor: string,
     tenant: string,
     userId: string,
-    guest: { name: string; affiliation: Affiliation; code: string },
+    guest: { name: string; code: string },
   ): EventDraft => ({
     type: 'tenancy.guest.added',
     actor,
     object: { kind: 'user', id: userId },
     context: ctx(tenant),
-    payload: { name: guest.name, affiliation: guest.affiliation, claimHash: claimHash(guest.code) },
+    payload: { name: guest.name, claimHash: claimHash(guest.code) },
   }),
   /** A new claim link for an attendee; the previous one stops working. */
   relinkGuest: (actor: string, tenant: string, userId: string, code: string): EventDraft => ({

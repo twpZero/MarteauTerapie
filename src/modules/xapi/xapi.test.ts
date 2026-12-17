@@ -75,9 +75,7 @@ describe('statement mapping', () => {
 
   it('carries results and names from the organisation', async () => {
     const h = await org();
-    await h.runtime.dispatch(
-      c.createCourse('tom', 'acme', 'c1', { title: 'Recon 101', classification: 'internal' }),
-    );
+    await h.runtime.dispatch(c.createCourse('tom', 'acme', 'c1', { title: 'Recon 101' }));
     const s = h.runtime.state;
     const completed = statementFor(
       event('catalog.course.completed', { object: { kind: 'course', id: 'c1' } }),

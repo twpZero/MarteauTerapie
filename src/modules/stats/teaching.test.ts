@@ -86,7 +86,7 @@ describe('stats: teaching', () => {
     await run(cl.schedule('tom', 'acme', 's3', session('2026-01-07T09:00:00.000Z', 7)));
     await run(cl.cancel('tom', 'acme', 's3', 'Strike'));
     await run(cl.schedule('tina', 'acme', 's4', session('2026-03-01T09:00:00.000Z', 1)));
-    await run(c.createCourse('tina', 'acme', 'web', { title: 'Web', classification: 'internal' }));
+    await run(c.createCourse('tina', 'acme', 'web', { title: 'Web' }));
     const now = '2026-02-01T00:00:00.000Z';
     expect(teachingOf(h.runtime.state, 'acme', 'tom', now)).toMatchObject({
       sessions: 2,

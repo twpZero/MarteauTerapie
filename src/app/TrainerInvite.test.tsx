@@ -6,7 +6,7 @@ import { accessDrafts } from '@/modules/access';
 import { createProfile, startApp, switchTo } from './testing/journey';
 
 describe('trainers on their content', () => {
-  it('invites an external trainer, and shows their ring on courses once they show their rank', async () => {
+  it('invites a trainer from outside, and shows their ring on courses once they show their rank', async () => {
     const { user, runtime } = await startApp();
     await createProfile(user, 'Olga');
     await user.type(screen.getByLabelText('Organisation name'), 'ACME');
@@ -15,11 +15,10 @@ describe('trainers on their content', () => {
     const olga = Object.values(tenancyOf(runtime.state).tenants[org]!.members)[0]!.userId;
     await runtime.dispatch(trainersDrafts.importFramework(olga, org, cyberTrainers));
 
-    // An external trainer invite
+    // A trainer invite
     await user.click(await screen.findByRole('link', { name: 'Organisation' }));
     const form = await screen.findByRole('form', { name: 'New invite' });
     await user.selectOptions(within(form).getByLabelText('Role'), 'Trainer');
-    await user.selectOptions(within(form).getByLabelText('Affiliation'), 'External');
     expect(
       within(form).getByText(/enrolled in the trainer programme as soon as they join/),
     ).toBeInTheDocument();
@@ -33,14 +32,13 @@ describe('trainers on their content', () => {
     const xavier = Object.values(tenancyOf(runtime.state).tenants[org]!.members).find(
       (m) => m.userId !== olga,
     )!;
-    expect(xavier).toMatchObject({ roles: ['teacher'], affiliation: 'external' });
+    expect(xavier).toMatchObject({ roles: ['teacher'] });
     expect(activeTrainer(runtime.state, org, xavier.userId)).toBeDefined();
 
-    // Xavier writes a course for internal learners
+    // Xavier writes a course
     await runtime.dispatch(
       catalogDrafts.createCourse(xavier.userId, org, 'dfir', {
         title: 'DFIR basics',
-        classification: 'internal',
       }),
     );
     await runtime.dispatch(

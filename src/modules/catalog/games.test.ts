@@ -21,7 +21,7 @@ const spec: GameSpec = { html, height: 480, passScore: 70 };
 async function setup() {
   const h = await acme([groupsModule, accessModule, catalogModule]);
   const run = (d: Parameters<typeof h.runtime.dispatch>[0]) => h.runtime.dispatch(d);
-  await run(c.createCourse('tom', 'acme', 'games', { title: 'Games', classification: 'internal' }));
+  await run(c.createCourse('tom', 'acme', 'games', { title: 'Games' }));
   await run(c.createLesson('tom', 'acme', 'games', 'l1', 'Ports'));
   await run(c.publishCourse('tom', 'acme', 'games'));
   await run(

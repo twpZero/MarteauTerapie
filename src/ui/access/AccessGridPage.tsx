@@ -2,19 +2,16 @@ import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import type { EventDraft } from '@/core';
 import {
-  accessDrafts as a,
   mayShare,
   permissionOf,
   resourceOf,
   setPermissionDrafts,
-  type Classification,
   type Grantee,
   type Permission,
   type Resource,
 } from '@/modules/access';
 import { catalogOf } from '@/modules/catalog';
 import { groupsState, type Group } from '@/modules/groups';
-import { tenancyOf } from '@/modules/tenancy';
 import { ErrorText } from '../common/ErrorText';
 import { NotFound } from '../common/NotFound';
 import { useAction } from '../common/useAction';
@@ -65,15 +62,6 @@ export function AccessGridPage() {
       .filter((g) => g.tenant === tenantId && !g.archived)
       .sort((x, y) => x.name.localeCompare(y.name)),
   );
-  // Groups with external members: an internal course never reaches them through the group.
-  const withExternals = useRuntimeState((r) => {
-    const members = tenancyOf(r.state).tenants[tenantId]?.members ?? {};
-    return new Set(
-      groups
-        .filter((g) => Object.keys(g.members).some((u) => members[u]?.affiliation === 'external'))
-        .map((g) => g.id),
-    );
-  });
   const [selected, setSelected] = useState<Set<string>>(new Set());
   const run = useAction(async (drafts: EventDraft[]) => {
     for (const d of drafts) await dispatch(d);
@@ -123,7 +111,6 @@ export function AccessGridPage() {
                 />
               </th>
               <th scope="col">{t('accessGrid.content')}</th>
-              <th scope="col">{t('share.audience')}</th>
               {columns.map((c) => (
                 <th scope="col" key={granteeKey(c.to)}>
                   {c.name}
@@ -146,33 +133,8 @@ export function AccessGridPage() {
                   <Link to={row.link}>{row.title}</Link>{' '}
                   <span className="muted">· {t(`accessGrid.kind.${row.kind}`)}</span>
                 </th>
-                <td>
-                  <select
-                    aria-label={t('accessGrid.audienceOf', { name: row.title })}
-                    value={row.resource.classification}
-                    disabled={run.pending}
-                    onChange={(e) =>
-                      void run.run([
-                        a.classify(
-                          userId,
-                          tenantId,
-                          row.resource.ref,
-                          e.target.value as Classification,
-                        ),
-                      ])
-                    }
-                  >
-                    <option value="internal">{t('affiliation.internal')}</option>
-                    <option value="external">{t('affiliation.external')}</option>
-                  </select>
-                </td>
                 {columns.map((c) => {
                   const held = permissionOf(row.resource, c.to);
-                  const hidden =
-                    !!held &&
-                    row.resource.classification === 'internal' &&
-                    !!c.group &&
-                    withExternals.has(c.group.id);
                   return (
                     <td key={granteeKey(c.to)} className={held ? 'is-granted' : undefined}>
                       <select
@@ -197,15 +159,6 @@ export function AccessGridPage() {
                           </option>
                         ))}
                       </select>
-                      {hidden && (
-                        <span className="hint" title={t('accessGrid.externalsLeftOut')}>
-                          {' '}
-                          ⚠
-                          <span className="visually-hidden">
-                            {t('accessGrid.externalsLeftOut')}
-                          </span>
-                        </span>
-                      )}
                     </td>
                   );
                 })}
@@ -219,7 +172,7 @@ export function AccessGridPage() {
   );
 }
 
-/** Change the selected rows at once: one grantee's permission, or the audience. */
+/** Change one grantee's permission on the selected rows at once. */
 function BulkBar({
   rows,
   columns,
@@ -236,7 +189,6 @@ function BulkBar({
   const { t, tn } = useI18n();
   const [who, setWho] = useState('tenant');
   const [what, setWhat] = useState<'' | Permission>('view');
-  const [audience, setAudience] = useState<Classification>('internal');
   const to = columns.find((c) => granteeKey(c.to) === who)?.to ?? { kind: 'tenant' };
   const none = rows.length === 0;
   return (
@@ -274,27 +226,6 @@ function BulkBar({
       </label>
       <button type="submit" disabled={none || pending}>
         {t('accessGrid.apply')}
-      </button>
-      <label>
-        {t('share.audience')}
-        <select value={audience} onChange={(e) => setAudience(e.target.value as Classification)}>
-          <option value="internal">{t('affiliation.internal')}</option>
-          <option value="external">{t('affiliation.external')}</option>
-        </select>
-      </label>
-      <button
-        type="button"
-        className="secondary"
-        disabled={none || pending}
-        onClick={() =>
-          onApply(
-            rows
-              .filter((r) => r.resource.classification !== audience)
-              .map((r) => a.classify(userId, r.resource.tenant, r.resource.ref, audience)),
-          )
-        }
-      >
-        {t('accessGrid.setAudience')}
       </button>
     </form>
   );

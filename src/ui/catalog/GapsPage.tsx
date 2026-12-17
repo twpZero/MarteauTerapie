@@ -145,9 +145,7 @@ function Gaps({ author, sessions }: { author: boolean; sessions: boolean }) {
   const allShown = shownIds.length > 0 && shownIds.every((id) => selected.includes(id));
 
   const action = useAction(async (id: string, name: string) => {
-    await dispatch(
-      c.createCourse(userId, tenantId, id, { title: name, classification: 'internal' }),
-    );
+    await dispatch(c.createCourse(userId, tenantId, id, { title: name }));
     for (const skill of chosen) {
       await dispatch(
         d.align(userId, tenantId, { kind: 'course', id }, skill.id, {

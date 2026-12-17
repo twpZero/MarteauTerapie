@@ -17,9 +17,7 @@ describe('PDFs in lessons', () => {
     await acmeWith(user, []);
     const tenant = Object.keys(tenancyOf(runtime.state).tenants)[0]!;
     const tom = Object.values(tenancyOf(runtime.state).tenants[tenant]!.members)[0]!.userId;
-    await runtime.dispatch(
-      c.createCourse(tom, tenant, 'web', { title: 'Web basics', classification: 'internal' }),
-    );
+    await runtime.dispatch(c.createCourse(tom, tenant, 'web', { title: 'Web basics' }));
     await runtime.dispatch(c.createLesson(tom, tenant, 'web', 'l1', 'HTTP'));
     window.location.hash = '#/courses/web/lessons/l1/edit';
     const form = await screen.findByRole('form', { name: 'Edit lesson' });

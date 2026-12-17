@@ -26,7 +26,6 @@ describe('trainer invites', () => {
     await h.run(t.join('eve', 'acme', 'trainer-ext-01'));
     expect(memberOf(h.runtime.state, 'acme', 'eve')).toMatchObject({
       roles: ['teacher'],
-      affiliation: 'external',
       invite: 'trainer-ext-01',
     });
     expect(h.trainer('eve')).toMatchObject({ coaches: [] });
@@ -39,7 +38,6 @@ describe('trainer invites', () => {
     await h.run(
       c.createCourse('eve', 'acme', 'forensics', {
         title: 'Forensics',
-        classification: 'internal',
       }),
     );
     expect(
@@ -63,7 +61,6 @@ describe('trainer invites', () => {
         t.invite('olga', 'acme', {
           code: 'student-trainer',
           roles: ['student'],
-          affiliation: 'internal',
           trainer: true,
         }),
       ),

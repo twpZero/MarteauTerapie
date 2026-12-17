@@ -62,9 +62,7 @@ async function seeded() {
 async function withCourse(h: H) {
   await h.run(groupDrafts.create('tom', 'acme', 'blue', 'Blue team'));
   await h.run(groupDrafts.addMember('tom', 'acme', 'blue', 'sara'));
-  await h.run(
-    c.createCourse('tom', 'acme', 'web-101', { title: 'Web', classification: 'internal' }),
-  );
+  await h.run(c.createCourse('tom', 'acme', 'web-101', { title: 'Web' }));
   await h.run(c.createLesson('tom', 'acme', 'web-101', 'l1', 'Recon'));
   await h.run(
     c.createExercise('tom', 'acme', 'l1', 'x1', {
@@ -527,7 +525,6 @@ describe('competency: content coverage', () => {
     await h.run(
       c.createPath('tom', 'acme', 'p1', {
         title: 'Pentest',
-        classification: 'internal',
         courses: ['web-101'],
       }),
     );

@@ -5,7 +5,6 @@ import {
   inviteUsable,
   ROLES,
   tenancyDrafts as d,
-  type Affiliation,
   type Member,
   type Role,
   type Tenant,
@@ -45,7 +44,7 @@ function Organisation({ tenant, userId }: { tenant: Tenant; userId: string }) {
       {invite && <Invites tenant={tenant} userId={userId} manage={manage} />}
       {invite && <Guests tenant={tenant} userId={userId} />}
       {recover && <AccountRecovery tenant={tenant} userId={userId} />}
-      <p className="hint">{t('org.affiliationHelp')}</p>
+      <p className="hint">{t('org.groupsHelp')}</p>
     </section>
   );
 }
@@ -97,7 +96,6 @@ function Members({ tenant, userId, manage }: { tenant: Tenant; userId: string; m
           <tr>
             <th scope="col">{t('org.col.member')}</th>
             <th scope="col">{t('org.col.roles')}</th>
-            <th scope="col">{t('org.col.affiliation')}</th>
             <th scope="col">{t('org.col.actions')}</th>
           </tr>
         </thead>
@@ -129,29 +127,6 @@ function Members({ tenant, userId, manage }: { tenant: Tenant; userId: string; m
                   </fieldset>
                 ) : (
                   m.roles.map((r) => t(`role.${r}`)).join(', ')
-                )}
-              </td>
-              <td>
-                {manage ? (
-                  <select
-                    aria-label={t('org.affiliationOf', { name: name(m.userId) })}
-                    value={m.affiliation}
-                    onChange={(e) =>
-                      void action.run(
-                        d.setAffiliation(
-                          userId,
-                          tenant.id,
-                          m.userId,
-                          e.target.value as Affiliation,
-                        ),
-                      )
-                    }
-                  >
-                    <option value="internal">{t('affiliation.internal')}</option>
-                    <option value="external">{t('affiliation.external')}</option>
-                  </select>
-                ) : (
-                  t(`affiliation.${m.affiliation}`)
                 )}
               </td>
               <td>
@@ -188,7 +163,6 @@ function Invites({ tenant, userId, manage }: { tenant: Tenant; userId: string; m
   const runtime = useRuntime();
   // "trainer" is a teacher who joins the trainer programme on arrival
   const [role, setRole] = useState<Role | 'trainer'>('student');
-  const [affiliation, setAffiliation] = useState<Affiliation>('internal');
   const [maxUses, setMaxUses] = useState(1);
   const [created, setCreated] = useState<string | null>(null);
   const now = new Date().toISOString();
@@ -204,7 +178,6 @@ function Invites({ tenant, userId, manage }: { tenant: Tenant; userId: string; m
       d.invite(userId, tenant.id, {
         code,
         roles: [role === 'trainer' ? 'teacher' : role],
-        affiliation,
         maxUses,
         ...(role === 'trainer' ? { trainer: true } : {}),
       }),
@@ -236,16 +209,6 @@ function Invites({ tenant, userId, manage }: { tenant: Tenant; userId: string; m
                 {r === 'trainer' ? t('org.inviteTrainer') : t(`role.${r}`)}
               </option>
             ))}
-          </select>
-        </label>
-        <label>
-          {t('org.inviteAffiliation')}
-          <select
-            value={affiliation}
-            onChange={(e) => setAffiliation(e.target.value as Affiliation)}
-          >
-            <option value="internal">{t('affiliation.internal')}</option>
-            <option value="external">{t('affiliation.external')}</option>
           </select>
         </label>
         <label>
@@ -295,7 +258,6 @@ function Invites({ tenant, userId, manage }: { tenant: Tenant; userId: string; m
               <span>
                 {i.trainer ? t('org.inviteTrainer') : i.roles.map((r) => t(`role.${r}`)).join(', ')}
               </span>
-              <span>{t(`affiliation.${i.affiliation}`)}</span>
               <span>{t('org.uses', { uses: i.uses, max: i.maxUses })}</span>
               {inviteUsable(i, now) && linkFor(i.code) && (
                 <CopyButton
