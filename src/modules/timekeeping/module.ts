@@ -69,7 +69,20 @@ export function providerErrors(p: unknown): string[] {
 export function certificateErrors(p: unknown): string[] {
   const c = (p ?? {}) as Partial<Record<keyof CertificatePayload, unknown>>;
   const errors: string[] = [];
-  if (!isRef(c.course)) errors.push('course');
+  const scopes = (['course', 'path', 'group'] as const).filter((k) => c[k] !== undefined);
+  if (scopes.length !== 1) errors.push('one of course, path or group');
+  for (const k of scopes) if (!isRef(c[k])) errors.push(k);
+  // A group's training has no title of its own: the certificate names it.
+  const titled = typeof c.title === 'string' && !!c.title.trim();
+  if (!isText(c.title, 200) || (c.group !== undefined && !titled)) errors.push('title');
+  if (
+    c.sessions !== undefined &&
+    (c.group === undefined ||
+      !Array.isArray(c.sessions) ||
+      c.sessions.length > 500 ||
+      !c.sessions.every(isRef))
+  )
+    errors.push('sessions');
   if (!isDay(c.from)) errors.push('from');
   if (!isDay(c.to)) errors.push('to');
   if (isDay(c.from) && isDay(c.to) && (c.from as string) > (c.to as string)) {

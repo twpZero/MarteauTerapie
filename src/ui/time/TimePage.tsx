@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { Link, Navigate } from 'react-router-dom';
+import { catalogOf } from '@/modules/catalog';
 import { groupsState, learnersOfGroup } from '@/modules/groups';
 import { learnersInScope } from '@/modules/stats';
 import { learnerTime } from '@/modules/timekeeping';
@@ -38,6 +39,12 @@ export function TimePage() {
       .map((u) => ({ learner: u, time: learnerTime(r.state, tenantId, u, period) }))
       .sort((a, b) => name(a.learner).localeCompare(name(b.learner))),
   );
+  const paths = useRuntimeState((r) =>
+    Object.values(catalogOf(r.state).paths)
+      .filter((p) => p.tenant === tenantId && !p.archived)
+      .sort((a, b) => a.title.localeCompare(b.title, locale)),
+  );
+  const [path, setPath] = useState('');
   const locked = useLockedRecords(learners);
   if (!rights.team) return <Navigate to="/time/me" replace />;
 
@@ -126,6 +133,45 @@ export function TimePage() {
         </div>
       )}
       <p className="hint">{t('time.howCounted')}</p>
+      {(groups.length > 0 || paths.length > 0) && (
+        <section className="card stack" aria-labelledby="training-certificates">
+          <h2 id="training-certificates">{t('time.trainingCertificates')}</h2>
+          <p className="hint">{t('time.trainingCertificatesHint')}</p>
+          {group ? (
+            <p>
+              <Link to={`/time/training?group=${group}&from=${period.from}&to=${period.to}`}>
+                {t('time.forGroupSessions', {
+                  name: groups.find((g) => g.id === group)?.name ?? '',
+                })}
+              </Link>
+            </p>
+          ) : (
+            groups.length > 0 && <p className="hint">{t('time.pickGroup')}</p>
+          )}
+          {paths.length > 0 && (
+            <div className="inline">
+              <label>
+                {t('time.trainingPath')}
+                <select value={path} onChange={(e) => setPath(e.target.value)}>
+                  <option value="">{t('time.choosePath')}</option>
+                  {paths.map((p) => (
+                    <option key={p.id} value={p.id}>
+                      {p.title}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              {path && (
+                <Link
+                  to={`/time/training?path=${path}${group ? `&within=${group}` : ''}&from=${period.from}&to=${period.to}`}
+                >
+                  {t('time.forPath')}
+                </Link>
+              )}
+            </div>
+          )}
+        </section>
+      )}
       <div>
         <button type="button" className="secondary" onClick={exportCsv}>
           {t('time.exportCsv')}

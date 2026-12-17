@@ -9,8 +9,10 @@ import {
   attendedMinutes,
   certificateErrors,
   certificatesOf,
+  groupTrainingTime,
   learnerTime,
   modalityOf,
+  pathTime,
   providerErrors,
   providerReady,
   timeErrors,
@@ -209,6 +211,86 @@ describe('timekeeping: hours', () => {
     expect(learnerTime(h.s(), 'acme', 'sam')).toMatchObject({ realised: 0, courses: [] });
   });
 
+  it('adds up a training path, and a group’s sessions over a few days', async () => {
+    const h = await setup();
+    await h.run(
+      c.createCourse('tom', 'acme', 'net-201', { title: 'Networks', classification: 'internal' }),
+    );
+    await h.run(c.createLesson('tom', 'acme', 'net-201', 'n1', 'Routing'));
+    await h.run(c.updateLesson('tom', 'acme', 'n1', { title: 'Routing', blocks: [], minutes: 60 }));
+    await h.run(c.publishCourse('tom', 'acme', 'net-201'));
+    await h.run(
+      accessDrafts.grant(
+        'tom',
+        'acme',
+        { kind: 'course', id: 'net-201' },
+        { to: { kind: 'group', id: 'blue' }, permission: 'view' },
+      ),
+    );
+    await h.run(
+      c.createPath('tom', 'acme', 'soc', {
+        title: 'SOC analyst',
+        classification: 'internal',
+        courses: ['web-101', 'net-201'],
+      }),
+    );
+    await h.run(c.completeLesson('sara', 'acme', 'web-101', 'l1'));
+    await h.run(c.completeLesson('sara', 'acme', 'net-201', 'n1'));
+    // Blue's day in the room on web-101, and the red group's online lecture of the same
+    // course, which Sara joined too
+    await h.run(cl.schedule('tom', 'acme', 'room', lecture('room', { kind: 'none' })));
+    await h.run(cl.mark('tom', 'acme', 'room', { learner: 'sara', status: 'present' }));
+    await h.run(groupDrafts.create('tom', 'acme', 'red', 'Red team'));
+    await h.run(groupDrafts.addMember('tom', 'acme', 'red', 'sara'));
+    await h.run(
+      cl.schedule('tom', 'acme', 'red-web', {
+        ...lecture('red', { kind: 'room', room: 'r1' }),
+        groups: ['red'],
+        start: at('07', '09:00'),
+        end: at('07', '10:00'),
+      }),
+    );
+    await h.run(cl.mark('tom', 'acme', 'red-web', { learner: 'sara', status: 'present' }));
+
+    const path = pathTime(h.s(), 'acme', 'sara', 'soc');
+    expect(path).toMatchObject({
+      title: 'SOC analyst',
+      realised: 30 + 120 + 60 + 60,
+      first: '2026-01-06',
+      last: '2026-01-08',
+      modality: 'mixed',
+    });
+    expect(path!.courses.map((x) => [x.course, x.realised])).toEqual([
+      ['web-101', 210],
+      ['net-201', 60],
+    ]);
+
+    // Blue's training: its own session, and the self-paced work in its course
+    const blue = groupTrainingTime(h.s(), 'acme', 'sara', 'blue');
+    expect(blue).toMatchObject({
+      title: 'Blue team',
+      realised: 30 + 120,
+      first: '2026-01-06',
+      last: '2026-01-08',
+      modality: 'mixed',
+    });
+    expect(blue!.sessions.map((a) => a.session.id)).toEqual(['room']);
+    // Only the days of the sessions: the room alone
+    expect(
+      groupTrainingTime(h.s(), 'acme', 'sara', 'blue', { from: '2026-01-06', to: '2026-01-06' }),
+    ).toMatchObject({ realised: 120, modality: 'inPerson' });
+    expect(groupTrainingTime(h.s(), 'acme', 'sara', 'red')).toMatchObject({
+      realised: 30 + 60,
+      modality: 'distance',
+    });
+    expect(groupTrainingTime(h.s(), 'acme', 'sam', 'blue')).toMatchObject({
+      realised: 0,
+      sessions: [],
+    });
+    expect(pathTime(h.s(), 'acme', 'sara', 'ghost')).toBeUndefined();
+    expect(groupTrainingTime(h.s(), 'acme', 'sara', 'ghost')).toBeUndefined();
+  });
+
   it('uses the organisation time zone for days', async () => {
     const h = await setup();
     await h.run(
@@ -313,7 +395,20 @@ describe('timekeeping: certificates', () => {
       'modality',
     ]);
     expect(certificateErrors({ ...ok, course: '', employer: 1 })).toEqual(['course', 'employer']);
-    expect(certificateErrors(undefined)).toContain('course');
+    expect(certificateErrors(undefined)).toContain('one of course, path or group');
+    // A training path, or a group's sessions with the title it is printed with
+    expect(certificateErrors({ ...ok, course: undefined, path: 'soc' })).toEqual([]);
+    const group = { ...ok, course: undefined, group: 'blue', sessions: ['s1', 's2'] };
+    expect(certificateErrors({ ...group, title: 'SOC week' })).toEqual([]);
+    expect(certificateErrors({ ...group, title: ' ' })).toEqual(['title']);
+    expect(certificateErrors({ ...ok, path: 'soc', sessions: ['s1'] })).toEqual([
+      'one of course, path or group',
+      'sessions',
+    ]);
+    expect(certificateErrors({ ...group, title: 'x'.repeat(201), sessions: 's1' })).toEqual([
+      'title',
+      'sessions',
+    ]);
     expect(providerErrors({ name: 'x'.repeat(201), colour: 'red' })).toEqual([
       'unknown field colour',
       'name',
