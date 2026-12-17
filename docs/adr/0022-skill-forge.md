@@ -58,3 +58,17 @@ that feel, on the platform's theme: a hammer that mends, _marteau thérapie_.
   what is tagged with them.
 - A target job that is a NICE work role opens its category with that role chosen.
 - The NICE arrangement shows only once the NICE framework is imported.
+
+## Amendment: the class forge (M45)
+
+- Staff who run sessions can draw the forge of a group ("Whose forge", or the link on
+  the group coverage page). The URL keeps the group, so a forge can be shared with a
+  co-teacher.
+- A group's tile is lit once at least half its learners started the skill, the threshold
+  the coverage page already uses for gaps; its rivets show the share of the group. A tile
+  glows ("ready for the group") when what it builds on is lit: those are the natural
+  candidates for the next session's focus, and the side panel plans a session on one
+  in a click.
+- A group forge has no locked state: locks belong to each learner.
+- It shows what the coverage page already shows to the same people, as a picture: no new
+  access and nothing stored.
