@@ -40,7 +40,34 @@ describe('forge layout', () => {
     expect(near.tiles.filter((p) => p.tier === 1).map((p) => p.id)).toEqual(['aa', 'bb']);
     const loop = layoutBranch([skill('x', 'y'), skill('y', 'x')], (c) => c.name);
     expect(loop.tiles).toHaveLength(2);
-    expect(layoutBranch([], (c) => c.name)).toEqual({ tiles: [], tiers: 0, columns: 0 });
+    expect(layoutBranch([], (c) => c.name)).toEqual({
+      tiles: [],
+      tiers: 0,
+      rows: 0,
+      columns: 0,
+    });
+  });
+
+  it('wraps a wide tier over even rows, centring the short ones', () => {
+    const wide = layoutBranch(
+      [skill('a'), ...'bcdefgh'.split('').map((id) => skill(id, 'a'))],
+      (c) => c.name,
+      3,
+    );
+    // 7 items under a limit of 3: three rows of 3, 3 and 1
+    expect([wide.tiers, wide.rows, wide.columns]).toEqual([2, 4, 3]);
+    const at = (id: string) => wide.tiles.find((p) => p.id === id)!;
+    expect([at('a').row, at('a').x]).toEqual([0, 1]);
+    expect([at('b').row, at('b').column, at('b').x]).toEqual([1, 0, 0]);
+    expect([at('e').row, at('e').column]).toEqual([2, 0]);
+    expect([at('h').row, at('h').x]).toEqual([3, 1]);
+    // 4 items under a limit of 3 make two rows of 2, not 3 and 1
+    const even = layoutBranch(
+      'abcd'.split('').map((id) => skill(id)),
+      (c) => c.name,
+      3,
+    );
+    expect([even.rows, even.columns]).toEqual([2, 2]);
   });
 
   it('draws octagons and hashes ids the same way every time', () => {

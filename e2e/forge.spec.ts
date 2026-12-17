@@ -89,4 +89,23 @@ test('the skill forge lights the tiles a learner earned, by role or by aptitude'
       path: process.env.FORGE_SHOT.replace('.png', '-nice.png'),
       fullPage: true,
     });
+
+  // The widest branch wraps its tiers: no tile runs off the board, on a desk or a phone.
+  await page.getByRole('button', { name: 'Aptitudes' }).click();
+  await page.getByRole('button', { name: /^Knowledge:/ }).click();
+  const scroll = page.locator('.forge-board__scroll');
+  const fits = () => scroll.evaluate((el) => el.scrollWidth <= el.clientWidth);
+  await expect.poll(fits).toBe(true);
+  if (process.env.FORGE_SHOT)
+    await page.screenshot({
+      path: process.env.FORGE_SHOT.replace('.png', '-knowledge.png'),
+      fullPage: true,
+    });
+  await page.setViewportSize({ width: 390, height: 844 });
+  await expect.poll(fits).toBe(true);
+  if (process.env.FORGE_SHOT)
+    await page.screenshot({
+      path: process.env.FORGE_SHOT.replace('.png', '-mobile.png'),
+      fullPage: true,
+    });
 });

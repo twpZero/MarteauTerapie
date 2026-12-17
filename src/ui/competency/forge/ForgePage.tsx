@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import {
   APTITUDE_DIMENSION,
@@ -31,9 +31,33 @@ const MODES = [
 type Mode = (typeof MODES)[number]['id'];
 
 const X = 80;
-const Y = 104;
+/** Between rows of a tier, and the extra gap that sets tiers apart */
+const ROW = 88;
+const TIER_GAP = 28;
 const R = 30;
-const PAD = 48;
+const PAD = 40;
+/** Columns before the board is measured, and in tests */
+const UNMEASURED = 10;
+
+/** How many tiles fit across an element, following its size. */
+function useColumns() {
+  const ref = useRef<HTMLDivElement>(null);
+  const [columns, setColumns] = useState(UNMEASURED);
+  useLayoutEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    const measure = () => {
+      const width = el.clientWidth;
+      if (width > 0) setColumns(Math.max(2, Math.floor((width - 2 * PAD) / X)));
+    };
+    measure();
+    if (typeof ResizeObserver === 'undefined') return;
+    const observer = new ResizeObserver(measure);
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, []);
+  return [ref, columns] as const;
+}
 
 /**
  * The skill forge: competencies as octagonal tiles, in branches around a hub. A tile is
@@ -273,7 +297,8 @@ function Branch({
 }) {
   const { t } = useI18n();
   const { name, label } = useLocalized();
-  const layout = useMemo(() => layoutBranch(items, name), [items, name]);
+  const [board, fit] = useColumns();
+  const layout = useMemo(() => layoutBranch(items, name, fit), [items, name, fit]);
   const [inspected, setInspected] = useState<string>();
   const level = (id: string) => tiles.get(id)?.level ?? 0;
   const started = (id: string) => tiles.get(id)?.started ?? false;
@@ -295,16 +320,15 @@ function Branch({
       .find((v) => v?.dimension === APTITUDE_DIMENSION)
       ?.id.replace('aptitude.', '') ?? 'other';
   const pos = new Map(
-    layout.tiles.map((p) => {
-      const width = layout.columns * X;
-      const row = layout.tiles.filter((x) => x.tier === p.tier).length;
-      const offset = (width - row * X) / 2;
-      return [p.id, { x: PAD + offset + p.column * X + X / 2, y: PAD + p.tier * Y }];
-    }),
+    layout.tiles.map((p) => [
+      p.id,
+      { x: PAD + p.x * X + X / 2, y: PAD + p.row * ROW + p.tier * TIER_GAP },
+    ]),
   );
   const byId = new Map(items.map((c) => [c.id, c]));
   const width = Math.max(1, layout.columns) * X + PAD * 2;
-  const height = Math.max(1, layout.tiers) * Y + PAD;
+  const height =
+    Math.max(0, layout.rows - 1) * ROW + Math.max(0, layout.tiers - 1) * TIER_GAP + PAD * 2;
   const shown = (inspected && byId.get(inspected)) || undefined;
   const done = items.filter((c) => started(c.id)).length;
 
@@ -321,7 +345,7 @@ function Branch({
         <p className="muted">{t('forge.noItems')}</p>
       ) : (
         <div className="forge-board">
-          <div className="forge-board__scroll">
+          <div className="forge-board__scroll" ref={board}>
             <svg
               width={width}
               height={height}
