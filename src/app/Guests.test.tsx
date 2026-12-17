@@ -2,7 +2,7 @@ import { cleanup, screen, waitFor, within } from '@testing-library/react';
 import { groupsOf } from '@/modules/groups';
 import { identityOf } from '@/modules/identity';
 import { tenancyOf } from '@/modules/tenancy';
-import { acmeWith, createGroup, scheduleSession, startApp } from './testing/journey';
+import { acmeWith, createGroup, scheduleSession, startApp, openPage } from './testing/journey';
 
 const hashOf = (link: string) => link.slice(link.indexOf('#'));
 
@@ -13,7 +13,7 @@ describe('attendees without an account', () => {
     await acmeWith(user, []);
     const tenant = Object.keys(tenancyOf(runtime.state).tenants)[0]!;
 
-    await user.click(await screen.findByRole('link', { name: 'Organisation' }));
+    await openPage(user, 'Organisation');
     const section = await screen.findByRole('region', { name: 'Attendees without an account' });
     expect(within(section).getByText('Every member has an account.')).toBeInTheDocument();
     const form = within(section).getByRole('form', { name: 'Add the attendee' });
@@ -43,7 +43,7 @@ describe('attendees without an account', () => {
       expect.objectContaining({ learner: paul.userId }),
     ]);
 
-    await user.click(screen.getByRole('link', { name: 'Organisation' }));
+    await openPage(user, 'Organisation');
     const again = await screen.findByRole('region', { name: 'Attendees without an account' });
     await user.click(within(again).getByRole('button', { name: 'New claim link for Paul' }));
     await waitFor(() =>

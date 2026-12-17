@@ -1,7 +1,7 @@
 import { screen, waitFor, within } from '@testing-library/react';
 import { competencyDrafts, ecsfSkills } from '@/modules/competency';
 import { tenancyOf } from '@/modules/tenancy';
-import { createProfile, importFrameworks, startApp } from './testing/journey';
+import { createProfile, importFrameworks, startApp, openPage } from './testing/journey';
 
 describe('ECSF skill tree', () => {
   it('nests the ECSF items and says what each one builds on', async () => {
@@ -12,7 +12,7 @@ describe('ECSF skill tree', () => {
     await importFrameworks(user);
 
     // The tree nests the pentester's path under its foundations
-    await user.click(screen.getByRole('link', { name: 'Skills' }));
+    await openPage(user, 'Skills');
     const tools = await screen.findByRole('link', {
       name: 'Use penetration testing tools effectively',
     });

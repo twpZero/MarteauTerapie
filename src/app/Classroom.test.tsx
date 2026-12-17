@@ -4,6 +4,7 @@ import { InMemoryEventStore, isSealedPayload } from '@/core';
 import { App } from './App';
 import { createRuntime } from './createRuntime';
 import { memoryDevice } from './memoryDevice';
+import { openPage } from './testing/journey';
 
 type User = ReturnType<typeof userEvent.setup>;
 
@@ -34,7 +35,7 @@ describe('classroom journey', () => {
     await createProfile(user, 'Tom');
     await user.type(screen.getByLabelText('Organisation name'), 'ACME');
     await user.click(screen.getByRole('button', { name: 'Create' }));
-    await user.click(await screen.findByRole('link', { name: 'Organisation' }));
+    await openPage(user, 'Organisation');
     const uses = await screen.findByLabelText('Number of uses');
     await user.clear(uses);
     await user.type(uses, '5');
@@ -45,7 +46,7 @@ describe('classroom journey', () => {
     await user.selectOptions(screen.getByLabelText('Profile'), 'Tom');
 
     // A group of learners
-    await user.click(await screen.findByRole('link', { name: 'Groups' }));
+    await openPage(user, 'Groups');
     const groupForm = await screen.findByRole('form', { name: 'Create group' });
     await user.type(within(groupForm).getByLabelText('Name'), 'Blue team');
     await user.click(within(groupForm).getByRole('button', { name: 'Create group' }));
@@ -57,7 +58,7 @@ describe('classroom journey', () => {
     await waitFor(() => expect(within(card).getByText('3 members')).toBeInTheDocument());
 
     // Evaluation criteria
-    await user.click(screen.getByRole('link', { name: 'Sessions' }));
+    await openPage(user, 'Sessions');
     await user.click(await screen.findByRole('link', { name: 'Evaluation criteria' }));
     await user.click(await screen.findByRole('button', { name: 'New rubric' }));
     const editor = screen.getByRole('form', { name: 'Rubric' });
@@ -67,7 +68,7 @@ describe('classroom journey', () => {
     expect(await screen.findByRole('table', { name: 'Lab report' })).toBeInTheDocument();
 
     // A session for the group
-    await user.click(screen.getByRole('link', { name: 'Sessions' }));
+    await openPage(user, 'Sessions');
     await user.click(await screen.findByRole('button', { name: 'Schedule a session' }));
     const form = screen.getByRole('form', { name: 'Schedule a session' });
     await user.type(within(form).getByLabelText('Title'), 'Network scanning');
@@ -128,7 +129,7 @@ describe('classroom journey', () => {
 
     // Sara sees her own record and the criteria
     await user.selectOptions(screen.getByLabelText('Profile'), 'Sara');
-    await user.click(await screen.findByRole('link', { name: 'Sessions' }));
+    await openPage(user, 'Sessions');
     expect(await screen.findByTestId('my-attendance')).toHaveTextContent(
       'Your attendance: 100% over 1 session',
     );

@@ -1,5 +1,4 @@
-import { personPath } from '../people/access';
-import { NavLink, Outlet, useMatch } from 'react-router-dom';
+import { NavLink, Outlet, useLocation, useMatch } from 'react-router-dom';
 import { useI18n } from '../i18n/I18nProvider';
 import type { Locale } from '../i18n/messages';
 import { GameChip } from '../gamification/GameChip';
@@ -9,10 +8,8 @@ import { Onboarding } from '../session/Onboarding';
 import { useSession } from '../session/SessionProvider';
 import { SyncChip } from '../sync/SyncChip';
 import { CredentialSigner } from '../credentials/CredentialSigner';
-import { useRuntimeState } from '../runtime/RuntimeProvider';
-import { hasStats, statsScope } from '@/modules/stats';
-import { can } from '@/modules/tenancy';
-import { inProgramme } from '@/modules/trainers';
+import { placeOf, useSpaces } from './spaces';
+import { SpaceTabs } from './SpaceTabs';
 
 const NEW_PROFILE = '__new__';
 
@@ -28,15 +25,9 @@ export function Shell() {
   const claiming = useMatch('/claim');
   // Anyone shown a credential can check it, without a profile.
   const verifying = useMatch('/verify');
-  const integrations = useRuntimeState((r) =>
-    user && tenant ? can(r.state, tenant.id, user.id, 'credentials.issue') : false,
-  );
-  const stats = useRuntimeState((r) =>
-    user && tenant ? hasStats(statsScope(r.state, tenant.id, user.id)) : false,
-  );
-  const trainers = useRuntimeState((r) =>
-    user && tenant ? inProgramme(r.state, tenant.id, user.id) : false,
-  );
+  const spaces = useSpaces();
+  const { pathname } = useLocation();
+  const place = placeOf(spaces, pathname);
   return (
     <div className="shell">
       <a className="skip-link" href="#main">
@@ -48,25 +39,22 @@ export function Shell() {
           <span className="brand__tagline">{t('app.tagline')}</span>
         </div>
         {user && (
-          <nav aria-label={t('nav.main')}>
-            <NavLink to="/" end>
-              {t('nav.home')}
-            </NavLink>
-            {tenant && user && <NavLink to={personPath(user.id)}>{t('nav.me')}</NavLink>}
-            {tenant && <NavLink to="/catalog">{t('nav.catalog')}</NavLink>}
-            {tenant && <NavLink to="/sessions">{t('nav.sessions')}</NavLink>}
-            {stats && <NavLink to="/stats">{t('nav.stats')}</NavLink>}
-            {tenant && <NavLink to="/time">{t('nav.time')}</NavLink>}
-            {trainers && <NavLink to="/trainers">{t('nav.trainers')}</NavLink>}
-            {tenant && <NavLink to="/labs">{t('nav.labs')}</NavLink>}
-            {tenant && <NavLink to="/competencies">{t('nav.skills')}</NavLink>}
-            {tenant && <NavLink to="/badges">{t('nav.badges')}</NavLink>}
-            {tenant && <NavLink to="/feedback">{t('nav.feedback')}</NavLink>}
-            {tenant && <NavLink to="/organisation">{t('nav.organisation')}</NavLink>}
-            {tenant && <NavLink to="/groups">{t('nav.groups')}</NavLink>}
-            {integrations && <NavLink to="/integrations">{t('nav.integrations')}</NavLink>}
-            <NavLink to="/activity">{t('nav.activity')}</NavLink>
-            <NavLink to="/devices">{t('nav.devices')}</NavLink>
+          <nav className="main-nav" aria-label={t('nav.main')}>
+            {spaces.map((space) => (
+              <NavLink
+                key={space.id}
+                to={space.to}
+                end={space.id === 'home'}
+                className={({ isActive }) =>
+                  isActive || place?.space.id === space.id ? 'active' : undefined
+                }
+              >
+                <span className="main-nav__icon" aria-hidden="true">
+                  {space.icon}
+                </span>
+                <span className="main-nav__label">{t(space.label)}</span>
+              </NavLink>
+            ))}
           </nav>
         )}
         <div className="shell__controls">
@@ -114,6 +102,7 @@ export function Shell() {
       <main id="main" className="shell__main">
         {user || pairing || recovering || claiming || verifying ? (
           <LearningClock>
+            {user && <SpaceTabs />}
             <Outlet />
           </LearningClock>
         ) : (

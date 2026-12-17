@@ -3,7 +3,14 @@ import { catalogDrafts } from '@/modules/catalog';
 import { competencyDrafts as d, ecsfItemId } from '@/modules/competency';
 import { identityOf } from '@/modules/identity';
 import { tenancyOf } from '@/modules/tenancy';
-import { acmeWith, createGroup, importFrameworks, startApp, switchTo } from './testing/journey';
+import {
+  acmeWith,
+  createGroup,
+  importFrameworks,
+  startApp,
+  switchTo,
+  openPage,
+} from './testing/journey';
 
 describe('what the catalog misses', () => {
   it('lists the skills no course teaches and drafts a course for some of them', async () => {
@@ -31,7 +38,7 @@ describe('what the catalog misses', () => {
       }),
     );
 
-    await user.click(screen.getByRole('link', { name: 'Courses' }));
+    await openPage(user, 'Courses');
     await user.click(await screen.findByRole('link', { name: 'What the catalog misses' }));
     await user.selectOptions(
       await screen.findByLabelText('Job profile or area'),

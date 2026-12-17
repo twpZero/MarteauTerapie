@@ -4,7 +4,7 @@ import { identityOf } from '@/modules/identity';
 import { keyringOf, memberKeys } from '@/modules/keyring';
 import { recognitionDrafts } from '@/modules/recognition';
 import { tenancyOf } from '@/modules/tenancy';
-import { acmeWith, importFrameworks, startApp, switchTo } from './testing/journey';
+import { acmeWith, importFrameworks, startApp, switchTo, openPage } from './testing/journey';
 
 describe('person page', () => {
   it('shows a person’s badges and forge, to them and to staff only', async () => {
@@ -30,7 +30,7 @@ describe('person page', () => {
     await runtime.dispatch(recognitionDrafts.award(tom, tenant.id, 'helper', sara));
 
     // Tom runs sessions: a member's name opens their page
-    await user.click(screen.getByRole('link', { name: 'Organisation' }));
+    await openPage(user, 'Organisation');
     await user.click(await screen.findByRole('link', { name: 'Sara' }));
     expect(await screen.findByRole('heading', { level: 1, name: 'Sara' })).toBeInTheDocument();
     const summary = screen.getByLabelText('At a glance');
@@ -50,7 +50,7 @@ describe('person page', () => {
 
     // Ali opens their own page from the menu, not Sara's
     await switchTo(user, 'Ali');
-    await user.click(screen.getByRole('link', { name: 'My profile' }));
+    await openPage(user, 'My profile');
     expect(await screen.findByRole('heading', { level: 1, name: 'Ali' })).toBeInTheDocument();
     expect(screen.getByText('No badges yet.')).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Share my portfolio' })).toBeInTheDocument();
@@ -71,7 +71,7 @@ describe('person page', () => {
       expect(memberKeys(keyringOf(runtime.state, tenant.id), ali)).toHaveLength(1),
     );
     await switchTo(user, 'Ali');
-    await user.click(screen.getByRole('link', { name: 'My profile' }));
+    await openPage(user, 'My profile');
     let legal2 = await screen.findByRole('form', { name: 'Legal name' });
     await user.clear(within(legal2).getByLabelText('My legal name'));
     await user.type(within(legal2).getByLabelText('My legal name'), 'Alice Durand');
@@ -98,7 +98,7 @@ describe('person page', () => {
 
     window.location.hash = `#/people/${sara}`;
     expect(await screen.findByRole('heading', { name: '404' })).toBeInTheDocument();
-    await user.click(screen.getByRole('link', { name: 'Organisation' }));
+    await openPage(user, 'Organisation');
     expect(await screen.findByRole('cell', { name: /^Sara/ })).toBeInTheDocument();
     expect(screen.queryByRole('link', { name: 'Sara' })).not.toBeInTheDocument();
 

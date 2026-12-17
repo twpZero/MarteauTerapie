@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import { menuHas, openPage } from './nav';
 
 test.use({ locale: 'en-GB', viewport: { width: 1280, height: 900 } });
 
@@ -22,7 +23,7 @@ test('a trainer logs his week and claims a badge; the manager reads it and award
   await olga.getByLabel('Organisation name').fill('ACME');
   await olga.getByRole('button', { name: 'Create', exact: true }).click();
   await expect(olga.getByRole('link', { name: /^Sync: Connected/ })).toBeVisible();
-  await olga.getByRole('link', { name: 'Organisation' }).click();
+  await openPage(olga, 'Organisation');
   await olga.getByLabel('Role').selectOption({ label: 'Teacher' });
   await olga.getByRole('button', { name: 'Create invite' }).click();
   const link = await olga.getByTestId('invite-link').innerText();
@@ -33,10 +34,10 @@ test('a trainer logs his week and claims a badge; the manager reads it and award
   await expect(tom.getByRole('heading', { name: 'Join ACME' })).toBeVisible({ timeout: 30_000 });
   await tom.getByRole('button', { name: 'Join' }).click();
   await expect(tom.getByTestId('my-roles')).toBeVisible();
-  await expect(tom.getByRole('link', { name: 'Trainers' })).toHaveCount(0);
+  expect(await menuHas(tom, 'Trainers')).toBe(false);
 
   // Olga starts the programme and enrols Tom
-  await olga.getByRole('link', { name: 'Trainers' }).click();
+  await openPage(olga, 'Trainers');
   await olga.getByRole('button', { name: 'Use this framework' }).click();
   await expect(olga.getByLabel('Member')).toContainText('Tom', { timeout: 30_000 });
   await olga.getByLabel('Member').selectOption({ label: 'Tom' });
@@ -44,7 +45,7 @@ test('a trainer logs his week and claims a badge; the manager reads it and award
   await expect(olga.getByRole('link', { name: 'Tom' })).toBeVisible();
 
   // Tom's device receives it: he adds a flight record and claims a badge checked on his work
-  await tom.getByRole('link', { name: 'Trainers' }).click({ timeout: 30_000 });
+  await openPage(tom, 'Trainers', { timeout: 30_000 });
   await tom.getByRole('link', { name: 'Tom' }).click();
   await expect(tom.getByRole('heading', { name: 'Logbook' })).toBeVisible();
   const week = tom.getByRole('form', { name: 'Add a flight record' });

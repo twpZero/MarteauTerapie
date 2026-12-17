@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import { openPage } from './nav';
 
 test.use({ locale: 'en-GB' });
 
@@ -20,11 +21,11 @@ test('a learner contains an incident in a practice lab', async ({ page }) => {
   await createProfile(page, 'Tom');
   await page.getByLabel('Organisation name').fill('ACME');
   await page.getByRole('button', { name: 'Create', exact: true }).click();
-  await page.getByRole('link', { name: 'Organisation' }).click();
+  await openPage(page, 'Organisation');
   await page.getByRole('button', { name: 'Create invite' }).click();
   const token = await page.getByTestId('invite-token').innerText();
 
-  await page.getByRole('link', { name: 'Courses', exact: true }).click();
+  await openPage(page, 'Courses');
   const create = page.getByRole('form', { name: 'New course' });
   await create.getByLabel('Title').fill('Incident response');
   await create.getByRole('button', { name: 'Create' }).click();
@@ -46,7 +47,7 @@ test('a learner contains an incident in a practice lab', async ({ page }) => {
   await createProfile(page, 'Sara');
   await page.getByLabel('Invite code or link').fill(token);
   await page.getByRole('button', { name: 'Join' }).click();
-  await page.getByRole('link', { name: 'Labs' }).click();
+  await openPage(page, 'Labs');
   await page.getByRole('link', { name: 'Contain a crypto miner' }).click();
 
   const lab = page.getByRole('article', { name: 'Contain a crypto miner' });

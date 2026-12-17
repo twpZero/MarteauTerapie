@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import { openPage } from './nav';
 
 test.use({ locale: 'en-GB' });
 
@@ -8,23 +9,20 @@ async function createProfile(page: Page, name: string) {
   await expect(page.getByText(`Hello ${name}`)).toBeVisible();
 }
 
-const feedbackLink = (page: Page) => page.getByRole('link', { name: 'Feedback', exact: true });
-
 test('a review on a skill request becomes aptitude points after a reload', async ({ page }) => {
   await page.goto('/');
   await createProfile(page, 'Tom');
   await page.getByLabel('Organisation name').fill('ACME');
   await page.getByRole('button', { name: 'Create', exact: true }).click();
-  await page.getByRole('link', { name: 'Organisation' }).click();
+  await openPage(page, 'Organisation');
   await page.getByRole('button', { name: 'Create invite' }).click();
   const token = await page.getByTestId('invite-token').innerText();
-  await page.getByRole('link', { name: 'Skills' }).click();
-  await page.getByRole('link', { name: 'Manage the framework' }).first().click();
+  await openPage(page, 'Manage the framework');
   await page.getByRole('button', { name: 'Import all' }).click();
   await expect(page.getByText('Imported', { exact: true })).toHaveCount(5);
 
   // One review is enough in this organisation
-  await feedbackLink(page).click();
+  await openPage(page, 'Feedback');
   const settings = page.getByRole('form', { name: 'Feedback settings' });
   await settings.getByLabel('Reviews needed').fill('1');
   await settings.getByRole('button', { name: 'Save' }).click();
@@ -34,7 +32,7 @@ test('a review on a skill request becomes aptitude points after a reload', async
   await createProfile(page, 'Sara');
   await page.getByLabel('Invite code or link').fill(token);
   await page.getByRole('button', { name: 'Join' }).click();
-  await feedbackLink(page).click();
+  await openPage(page, 'Feedback');
   await page.getByRole('link', { name: 'Ask for feedback' }).click();
   const form = page.getByRole('form', { name: 'Ask for feedback' });
   await form.getByLabel(/^Skill/).selectOption({ label: 'Networking fundamentals' });
@@ -44,14 +42,14 @@ test('a review on a skill request becomes aptitude points after a reload', async
   await expect(page.getByRole('heading', { name: 'Packet capture analysis' })).toBeVisible();
 
   await page.getByLabel('Profile').selectOption({ label: 'Tom' });
-  await feedbackLink(page).click();
+  await openPage(page, 'Feedback');
   await page.getByRole('link', { name: 'Packet capture analysis' }).click();
   await page.getByRole('group', { name: 'Overall' }).getByRole('radio', { name: '4' }).check();
   await page.getByRole('button', { name: 'Send' }).click();
   await expect(page.getByText('Thanks, it is saved.')).toBeVisible();
 
   await page.getByLabel('Profile').selectOption({ label: 'Sara' });
-  await feedbackLink(page).click();
+  await openPage(page, 'Feedback');
   await page.getByRole('link', { name: 'Packet capture analysis' }).click();
   await page.getByRole('button', { name: 'Close the request' }).click();
   await expect(

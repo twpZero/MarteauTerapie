@@ -3,7 +3,7 @@ import { accessDrafts } from '@/modules/access';
 import { catalogDrafts } from '@/modules/catalog';
 import { competencyDrafts, ecsfItemId } from '@/modules/competency';
 import { tenancyOf } from '@/modules/tenancy';
-import { acmeWith, importFrameworks, startApp, switchTo } from './testing/journey';
+import { acmeWith, importFrameworks, startApp, switchTo, openPage } from './testing/journey';
 
 describe('target job', () => {
   it('lets a learner aim for a job and focuses home, skills and courses on it', async () => {
@@ -57,12 +57,12 @@ describe('target job', () => {
     ).toBeInTheDocument();
 
     // Courses that help are tagged
-    await user.click(screen.getByRole('link', { name: 'Courses' }));
+    await openPage(user, 'Courses');
     const course = await screen.findByRole('article', { name: 'Incident response 101' });
     expect(within(course).getByText('For your target job')).toBeInTheDocument();
 
     // The skill tree shows the target's items only, unless asked otherwise
-    await user.click(screen.getByRole('link', { name: 'Skills' }));
+    await openPage(user, 'Skills');
     const only = await screen.findByLabelText('Only Cyber Incident Responder');
     expect(only).toBeChecked();
     const count = () => Number(/(\d+)/.exec(screen.getByText(/^\d+ competenc/).textContent!)![1]);

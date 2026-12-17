@@ -4,7 +4,7 @@ import { requestFor } from '@/modules/credentials';
 import { recognitionDrafts as r } from '@/modules/recognition';
 import { tenancyOf } from '@/modules/tenancy';
 import { decodePortfolio, encodePortfolio, portfolioPath } from '@/ui/portfolio/portfolio';
-import { acmeWith, importFrameworks, startApp, switchTo } from './testing/journey';
+import { acmeWith, importFrameworks, startApp, switchTo, openPage } from './testing/journey';
 
 const badge = (name: string) => ({
   name,
@@ -34,7 +34,7 @@ describe('portfolio', () => {
     await runtime.dispatch(competencyDrafts.setTarget(sara, org, ecsfProfileId('responder')));
 
     // One of the badges gets an Open Badges credential, signed on Tom's device
-    await user.click(await screen.findByRole('link', { name: 'Integrations' }));
+    await openPage(user, 'Integrations');
     await user.click(
       await screen.findByRole('button', { name: 'Issue credentials from this device' }),
     );

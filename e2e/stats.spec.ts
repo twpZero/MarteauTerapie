@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import { menuHas, openPage } from './nav';
 
 test.use({ locale: 'en-GB', viewport: { width: 1280, height: 900 } });
 
@@ -29,14 +30,14 @@ test('a group’s stats viewer sees its learners’ attendance and progress, and
   await tom.getByLabel('Organisation name').fill('ACME');
   await tom.getByRole('button', { name: 'Create', exact: true }).click();
   await expect(tom.getByRole('link', { name: /^Sync: Connected/ })).toBeVisible();
-  await tom.getByRole('link', { name: 'Organisation' }).click();
+  await openPage(tom, 'Organisation');
   await tom.getByLabel('Number of uses').fill('3');
   await tom.getByRole('button', { name: 'Create invite' }).click();
   const token = await tom.getByTestId('invite-token').innerText();
   const link = await tom.getByTestId('invite-link').innerText();
 
   // A course of two lessons, shared with the organisation
-  await tom.getByRole('link', { name: 'Courses', exact: true }).click();
+  await openPage(tom, 'Courses');
   const create = tom.getByRole('form', { name: 'New course' });
   await create.getByLabel('Title').fill('Recon 101');
   await create.getByRole('button', { name: 'Create' }).click();
@@ -58,7 +59,7 @@ test('a group’s stats viewer sees its learners’ attendance and progress, and
 
   // Sara finishes the first lesson; Sam misses the flag
   await joinHere(tom, 'Sara', token);
-  await tom.getByRole('link', { name: 'Courses', exact: true }).click();
+  await openPage(tom, 'Courses');
   await tom.getByRole('link', { name: 'Recon 101' }).click();
   await tom.getByRole('link', { name: 'Start' }).click();
   await tom.getByLabel('Flag', { exact: true }).fill('flag{ADMIN}');
@@ -66,7 +67,7 @@ test('a group’s stats viewer sees its learners’ attendance and progress, and
   await tom.getByRole('button', { name: 'Mark lesson as complete' }).click();
   await expect(tom.getByRole('link', { name: 'Next lesson' })).toBeVisible();
   await joinHere(tom, 'Sam', token);
-  await tom.getByRole('link', { name: 'Courses', exact: true }).click();
+  await openPage(tom, 'Courses');
   await tom.getByRole('link', { name: 'Recon 101' }).click();
   await tom.getByRole('link', { name: 'Start' }).click();
   await tom.getByLabel('Flag', { exact: true }).fill('flag{nope}');
@@ -80,11 +81,11 @@ test('a group’s stats viewer sees its learners’ attendance and progress, and
   await expect(ana.getByRole('heading', { name: 'Join ACME' })).toBeVisible({ timeout: 30_000 });
   await ana.getByRole('button', { name: 'Join' }).click();
   await expect(ana.getByTestId('my-roles')).toBeVisible();
-  await expect(ana.getByRole('link', { name: 'Statistics' })).toHaveCount(0);
+  expect(await menuHas(ana, 'Statistics')).toBe(false);
 
   // Two groups; Ana follows the blue one only
   await tom.getByLabel('Profile').selectOption({ label: 'Tom' });
-  await tom.getByRole('link', { name: 'Groups' }).click();
+  await openPage(tom, 'Groups');
   const groupForm = tom.getByRole('form', { name: 'Create group' });
   for (const [group, learner] of [
     ['Blue team', 'Sara'],
@@ -105,7 +106,7 @@ test('a group’s stats viewer sees its learners’ attendance and progress, and
   await expect(blue.getByText('stats viewer', { exact: true })).toBeVisible();
 
   // A past session for both groups, and its register
-  await tom.getByRole('link', { name: 'Sessions' }).click();
+  await openPage(tom, 'Sessions');
   await tom.getByRole('button', { name: 'Schedule a session' }).click();
   const form = tom.getByRole('form', { name: 'Schedule a session' });
   await form.getByLabel('Title').fill('Recon lab');
@@ -119,7 +120,7 @@ test('a group’s stats viewer sees its learners’ attendance and progress, and
   await expect(tom.getByText('Register saved')).toBeVisible();
 
   // The teacher sees both groups
-  await tom.getByRole('link', { name: 'Statistics' }).click();
+  await openPage(tom, 'Statistics');
   const tiles = tom.getByLabel('Key figures');
   await expect(tiles).toContainText('Attendance rate50%');
   await expect(tom.getByRole('row', { name: /Blue team/ })).toBeVisible();
@@ -132,8 +133,7 @@ test('a group’s stats viewer sees its learners’ attendance and progress, and
   await tom.screenshot({ path: test.info().outputPath('course.png'), fullPage: true });
 
   // Ana's device gets the blue group's keys: she sees Sara's record, and nothing of Sam
-  await expect(ana.getByRole('link', { name: 'Statistics' })).toBeVisible({ timeout: 30_000 });
-  await ana.getByRole('link', { name: 'Statistics' }).click();
+  await openPage(ana, 'Statistics', { timeout: 30_000 });
   await expect(ana.getByRole('row', { name: /Blue team/ })).toBeVisible();
   await expect(ana.getByRole('row', { name: /Red team/ })).toHaveCount(0);
   await ana.getByRole('link', { name: 'Blue team' }).click();

@@ -1,4 +1,4 @@
-import { render, screen, waitFor } from '@testing-library/react';
+import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { requestFor } from '@/modules/credentials';
 import { identityOf } from '@/modules/identity';
@@ -7,6 +7,7 @@ import { tenancyOf } from '@/modules/tenancy';
 import { App } from './App';
 import { createRuntime } from './createRuntime';
 import { memoryDevice } from './memoryDevice';
+import { openPage } from './testing/journey';
 
 type User = ReturnType<typeof userEvent.setup>;
 
@@ -30,7 +31,7 @@ describe('badge credentials', () => {
     await createProfile(user, 'Tom');
     await user.type(screen.getByLabelText('Organisation name'), 'ACME');
     await user.click(screen.getByRole('button', { name: 'Create' }));
-    await user.click(await screen.findByRole('link', { name: 'Organisation' }));
+    await openPage(user, 'Organisation');
     await user.click(await screen.findByRole('button', { name: 'Create invite' }));
     const token = (await screen.findByTestId('invite-token')).textContent!;
     await user.selectOptions(screen.getByLabelText('Profile'), 'New profile…');
@@ -60,7 +61,7 @@ describe('badge credentials', () => {
 
     // Tom makes this device the issuer
     await user.selectOptions(screen.getByLabelText('Profile'), 'Tom');
-    await user.click(await screen.findByRole('link', { name: 'Integrations' }));
+    await openPage(user, 'Integrations');
     await user.click(
       await screen.findByRole('button', { name: 'Issue credentials from this device' }),
     );
@@ -85,7 +86,11 @@ describe('badge credentials', () => {
     expect(asked.recipient?.name).toBe('Sara Martin');
     expect(asked.recipient?.email?.hash).toMatch(/^sha256\$[0-9a-f]{64}$/);
     expect(JSON.stringify(runtime.state.get('credentials'))).not.toMatch(/example\.org/i);
-    expect(screen.queryByRole('link', { name: 'Integrations' })).not.toBeInTheDocument();
+    expect(
+      within(screen.getByRole('navigation', { name: 'Main' })).queryByRole('link', {
+        name: /Manage/,
+      }),
+    ).not.toBeInTheDocument();
 
     // Back on Tom's profile, the device signs it in the background
     await user.selectOptions(screen.getByLabelText('Profile'), 'Tom');

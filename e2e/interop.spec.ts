@@ -1,5 +1,6 @@
 import { readFile } from 'node:fs/promises';
 import { expect, test, type Page, type Route } from '@playwright/test';
+import { openPage } from './nav';
 
 test.use({ locale: 'en-GB' });
 
@@ -49,11 +50,11 @@ test('a badge becomes a verifiable credential, and learning reaches the LRS', as
   await createProfile(page, 'Tom');
   await page.getByLabel('Organisation name').fill('ACME');
   await page.getByRole('button', { name: 'Create', exact: true }).click();
-  await page.getByRole('link', { name: 'Organisation' }).click();
+  await openPage(page, 'Organisation');
   await page.getByRole('button', { name: 'Create invite' }).click();
   const token = await page.getByTestId('invite-token').innerText();
 
-  await page.getByRole('link', { name: 'Courses', exact: true }).click();
+  await openPage(page, 'Courses');
   const create = page.getByRole('form', { name: 'New course' });
   await create.getByLabel('Title').fill('Recon 101');
   await create.getByRole('button', { name: 'Create' }).click();
@@ -62,8 +63,7 @@ test('a badge becomes a verifiable credential, and learning reaches the LRS', as
   await page.getByRole('link', { name: '← Edit course' }).click();
   await page.getByRole('button', { name: 'Publish' }).click();
   await page.getByRole('button', { name: 'Share' }).click();
-  await page.getByRole('link', { name: 'Badges' }).click();
-  await page.getByRole('link', { name: 'Manage recognition' }).click();
+  await openPage(page, 'Manage recognition');
   await page.getByRole('button', { name: 'New badge' }).click();
   const badge = page.getByRole('form', { name: 'New badge' });
   await badge.getByLabel('Name').fill('First steps');
@@ -72,7 +72,7 @@ test('a badge becomes a verifiable credential, and learning reaches the LRS', as
   await expect(page.getByRole('link', { name: 'First steps' })).toBeVisible();
 
   // Tom makes this device the issuer, and connects the LRS
-  await page.getByRole('link', { name: 'Integrations' }).click();
+  await openPage(page, 'Integrations');
   await page.getByRole('button', { name: 'Issue credentials from this device' }).click();
   await expect(page.getByTestId('issuer-did')).toHaveText(/^did:key:z6Mk/);
   const form = page.getByRole('form', { name: 'Learning record store' });
@@ -92,7 +92,7 @@ test('a badge becomes a verifiable credential, and learning reaches the LRS', as
   await createProfile(page, 'Sara');
   await page.getByLabel('Invite code or link').fill(token);
   await page.getByRole('button', { name: 'Join' }).click();
-  await page.getByRole('link', { name: 'Courses', exact: true }).click();
+  await openPage(page, 'Courses');
   await page.getByRole('link', { name: 'Recon 101' }).click();
   await page.getByRole('link', { name: 'Start' }).click();
   await page.getByRole('button', { name: 'Mark lesson as complete' }).click();
@@ -106,7 +106,7 @@ test('a badge becomes a verifiable credential, and learning reaches the LRS', as
     .toEqual(['Sara completed robots.txt', 'Sara completed Recon 101', 'Sara earned First steps']);
 
   // Sara asks for her credential; Tom's device signs it once he is back
-  await page.getByRole('link', { name: 'Badges' }).click();
+  await openPage(page, 'Badges');
   await page
     .getByRole('region', { name: 'Earned' })
     .getByRole('link', { name: 'First steps' })
@@ -114,10 +114,10 @@ test('a badge becomes a verifiable credential, and learning reaches the LRS', as
   await page.getByRole('button', { name: 'Get the credential' }).click();
   await expect(page.getByTestId('credential-pending')).toBeVisible();
   await page.getByLabel('Profile').selectOption({ label: 'Tom' });
-  await page.getByRole('link', { name: 'Integrations' }).click();
+  await openPage(page, 'Integrations');
   await expect(page.getByTestId('pending-count')).toHaveText('0 waiting to be signed');
   await page.getByLabel('Profile').selectOption({ label: 'Sara' });
-  await page.getByRole('link', { name: 'Badges' }).click();
+  await openPage(page, 'Badges');
   await page
     .getByRole('region', { name: 'Earned' })
     .getByRole('link', { name: 'First steps' })

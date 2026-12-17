@@ -621,6 +621,7 @@ See [ADR 14](adr/0014-skill-level-scale.md).
 - M56 ([ADR 25](adr/0025-skill-picker-and-content-coverage.md)): `contentCoverage` gives each skill the highest level its courses and paths reach; the gaps page splits skills into not taught, some levels and every level, lists foundations with their coverage, adds untaught foundations to a choice, and drafts courses at the first missing level.
 - M57 ([ADR 26](adr/0026-groups-not-audience-labels.md)): no affiliation on members, invites and attendees, no classification on resources; `canAccess` follows grants only; older events keep their label, accepted and ignored.
 - M58 ([ADR 27](adr/0027-legal-name.md)): `tenancy.member.legalNameSet`, sealed with the member key (`legalNameOf`); `ui/people/legalName` (`useOfficialName`, `LegalNameForm`) on the person page and certificates; signed certificates keep `learnerName` and `signatoryName`; badge requests start from it.
+- M59: role spaces (ADR 28). `ui/layout/spaces.tsx` describes the five spaces and their tabs by right; `placeOf` maps any address to its space and tab; the shell shows the spaces as the main menu (bottom bar on phones) and the tabs of the current space above each page; `/learn`, `/teach`, `/manage` and `/me` list their tabs as cards.
 
 ## Path to a backend (no domain refactor)
 

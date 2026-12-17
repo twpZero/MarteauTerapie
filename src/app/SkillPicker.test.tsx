@@ -2,7 +2,7 @@ import { screen, within } from '@testing-library/react';
 import { competencyDrafts as d, ecsfItemId } from '@/modules/competency';
 import { identityOf } from '@/modules/identity';
 import { tenancyOf } from '@/modules/tenancy';
-import { acmeWith, createGroup, importFrameworks, startApp } from './testing/journey';
+import { acmeWith, createGroup, importFrameworks, startApp, openPage } from './testing/journey';
 
 describe('skill picker', () => {
   it('browses an area and shows what teaches each skill and who started it', async () => {
@@ -18,7 +18,7 @@ describe('skill picker', () => {
     await runtime.dispatch(d.grant(id('Tom'), tenant.id, threats, id('Sara'), { level: 1 }));
 
     // A course teaches Cyber threats
-    await user.click(screen.getByRole('link', { name: 'Courses' }));
+    await openPage(user, 'Courses');
     const create = await screen.findByRole('form', { name: 'New course' });
     await user.type(within(create).getByLabelText('Title'), 'Threats 101');
     await user.click(within(create).getByRole('button', { name: 'Create' }));
@@ -38,7 +38,7 @@ describe('skill picker', () => {
     expect(await within(align).findByText(/level 1, 10 points/)).toBeInTheDocument();
 
     // Planning a session for the group: coverage and the group's progress, gaps on demand
-    await user.click(screen.getByRole('link', { name: 'Sessions' }));
+    await openPage(user, 'Sessions');
     await user.click(await screen.findByRole('button', { name: 'Schedule a session' }));
     const form = screen.getByRole('form', { name: 'Schedule a session' });
     await user.click(within(form).getByLabelText('Blue team'));

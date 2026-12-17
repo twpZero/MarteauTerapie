@@ -10,6 +10,7 @@ import { tenancyOf } from '@/modules/tenancy';
 import { App } from './App';
 import { createRuntime } from './createRuntime';
 import { memoryDevice } from './memoryDevice';
+import { openPage } from './testing/journey';
 
 type User = ReturnType<typeof userEvent.setup>;
 
@@ -57,7 +58,7 @@ describe('statistics journey', () => {
     await createProfile(user, 'Tom');
     await user.type(screen.getByLabelText('Organisation name'), 'ACME');
     await user.click(screen.getByRole('button', { name: 'Create' }));
-    await user.click(await screen.findByRole('link', { name: 'Organisation' }));
+    await openPage(user, 'Organisation');
     const uses = await screen.findByLabelText('Number of uses');
     await user.clear(uses);
     await user.type(uses, '2');
@@ -73,7 +74,9 @@ describe('statistics journey', () => {
     await join(user, 'Sam', learners);
     await join(user, 'Ana', viewer);
     expect(screen.getByTestId('my-roles')).toHaveTextContent('Stats viewer');
-    expect(screen.getByRole('link', { name: 'Statistics' })).toBeInTheDocument();
+    expect(
+      within(screen.getByRole('navigation', { name: 'Main' })).getByRole('link', { name: /Teach/ }),
+    ).toBeInTheDocument();
     await user.selectOptions(screen.getByLabelText('Profile'), 'Tom');
 
     // What happened this term, recorded directly
@@ -115,7 +118,7 @@ describe('statistics journey', () => {
     await run(cl.mark(tom, tenant, 's1', { learner: sam, status: 'absent' }));
 
     // The teacher's overview
-    await user.click(await screen.findByRole('link', { name: 'Statistics' }));
+    await openPage(user, 'Statistics');
     expect(
       await screen.findByRole('heading', { name: 'Statistics', level: 1 }),
     ).toBeInTheDocument();
@@ -165,7 +168,11 @@ describe('statistics journey', () => {
     // Learners have no statistics page
     await user.selectOptions(screen.getByLabelText('Profile'), 'Sara');
     await waitFor(() =>
-      expect(screen.queryByRole('link', { name: 'Statistics' })).not.toBeInTheDocument(),
+      expect(
+        within(screen.getByRole('navigation', { name: 'Main' })).queryByRole('link', {
+          name: /Teach/,
+        }),
+      ).not.toBeInTheDocument(),
     );
     expect(await screen.findByRole('heading', { name: '404' })).toBeInTheDocument();
   });
