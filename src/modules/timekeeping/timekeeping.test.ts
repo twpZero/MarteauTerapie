@@ -75,9 +75,7 @@ async function setup() {
   await run(groupDrafts.create('tom', 'acme', 'blue', 'Blue team'));
   await run(groupDrafts.addMember('tom', 'acme', 'blue', 'sara'));
   await run(groupDrafts.addMember('tom', 'acme', 'blue', 'sam'));
-  await run(
-    c.createCourse('tom', 'acme', 'web-101', { title: 'Web basics', classification: 'internal' }),
-  );
+  await run(c.createCourse('tom', 'acme', 'web-101', { title: 'Web basics' }));
   await run(c.createLesson('tom', 'acme', 'web-101', 'l1', 'HTTP'));
   await run(c.updateLesson('tom', 'acme', 'l1', { title: 'HTTP', blocks: [], minutes: 30 }));
   await run(c.createLesson('tom', 'acme', 'web-101', 'l2', 'Recon'));
@@ -213,9 +211,7 @@ describe('timekeeping: hours', () => {
 
   it('adds up a training path, and a group’s sessions over a few days', async () => {
     const h = await setup();
-    await h.run(
-      c.createCourse('tom', 'acme', 'net-201', { title: 'Networks', classification: 'internal' }),
-    );
+    await h.run(c.createCourse('tom', 'acme', 'net-201', { title: 'Networks' }));
     await h.run(c.createLesson('tom', 'acme', 'net-201', 'n1', 'Routing'));
     await h.run(c.updateLesson('tom', 'acme', 'n1', { title: 'Routing', blocks: [], minutes: 60 }));
     await h.run(c.publishCourse('tom', 'acme', 'net-201'));
@@ -230,7 +226,6 @@ describe('timekeeping: hours', () => {
     await h.run(
       c.createPath('tom', 'acme', 'soc', {
         title: 'SOC analyst',
-        classification: 'internal',
         courses: ['web-101', 'net-201'],
       }),
     );

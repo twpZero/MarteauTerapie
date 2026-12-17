@@ -1,5 +1,4 @@
 import type { EventDraft, RequirementExpr } from '@/core';
-import type { Classification } from '../access';
 import type { Block, PathContent } from './types';
 
 const ctx = (tenant: string) => ({ tenant, scope: { kind: 'tenant' as const } });
@@ -27,7 +26,7 @@ export const catalogDrafts = {
     actor: string,
     tenant: string,
     id: string,
-    info: { title: string; summary?: string; classification: Classification },
+    info: { title: string; summary?: string },
   ) => draft('catalog.course.created', actor, tenant, course(id), { summary: '', ...info }),
   updateCourse: (
     actor: string,
@@ -89,7 +88,7 @@ export const catalogDrafts = {
     actor: string,
     tenant: string,
     id: string,
-    info: { title: string; summary?: string; classification: Classification } & PathContent,
+    info: { title: string; summary?: string } & PathContent,
   ) => draft('catalog.path.created', actor, tenant, path(id), { summary: '', ...info }),
   updatePath: (
     actor: string,

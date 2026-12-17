@@ -70,9 +70,7 @@ async function setup() {
   await run(groupDrafts.create('tom', 'acme', 'blue', 'Blue team'));
   await run(groupDrafts.addMember('tom', 'acme', 'blue', 'sara'));
   await run(groupDrafts.addMember('tom', 'acme', 'blue', 'sam'));
-  await run(
-    c.createCourse('tom', 'acme', 'web-101', { title: 'Web basics', classification: 'internal' }),
-  );
+  await run(c.createCourse('tom', 'acme', 'web-101', { title: 'Web basics' }));
   await run(c.createLesson('tom', 'acme', 'web-101', 'l1', 'HTTP'));
   await run(
     c.createExercise('tom', 'acme', 'l1', 'x-quiz', { title: 'Ports', kind: 'quiz', spec: quiz }),
@@ -169,15 +167,12 @@ describe('stats: scope', () => {
 
   it('finds the courses a group takes', async () => {
     const h = await setup();
-    await h.run(
-      c.createCourse('tom', 'acme', 'net-101', { title: 'Networks', classification: 'internal' }),
-    );
+    await h.run(c.createCourse('tom', 'acme', 'net-101', { title: 'Networks' }));
     await h.run(c.publishCourse('tom', 'acme', 'net-101'));
     await h.run(
       c.createPath('tom', 'acme', 'p1', {
         title: 'Track',
         courses: ['net-101'],
-        classification: 'internal',
       }),
     );
     await h.run(c.publishPath('tom', 'acme', 'p1'));

@@ -18,9 +18,7 @@ describe('training paths', () => {
       ['web', 'Web basics'],
       ['net', 'Networks'],
     ] as const) {
-      await runtime.dispatch(
-        c.createCourse(tom, tenant, id, { title, classification: 'internal' }),
-      );
+      await runtime.dispatch(c.createCourse(tom, tenant, id, { title }));
       await runtime.dispatch(c.createLesson(tom, tenant, id, `${id}-1`, 'First'));
       await runtime.dispatch(
         c.updateLesson(tom, tenant, `${id}-1`, { title: 'First', blocks: [], minutes: 40 }),
@@ -31,7 +29,6 @@ describe('training paths', () => {
     await runtime.dispatch(
       c.createPath(tom, tenant, 'track', {
         title: 'Blue track',
-        classification: 'internal',
         courses: ['web'],
       }),
     );

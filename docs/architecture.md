@@ -114,7 +114,7 @@ Evaluated against projections; cycles are rejected when content is saved.
 | Module       | Responsibility                                                                                               |
 | ------------ | ------------------------------------------------------------------------------------------------------------ |
 | identity     | users, profiles, roles (student, teacher, admin), keys                                                       |
-| tenancy      | tenants, internal vs external content, sharing between tenants                                               |
+| tenancy      | tenants, members, invites, sharing between tenants                                                           |
 | groups       | groups of users; visibility grants given to groups                                                           |
 | catalog      | learning paths → courses → lessons → exercises; courseware basics                                            |
 | competency   | competencies with dimensions (domain, job, category, framework), skill trees, framework mappings (ECSF/NICE) |
@@ -140,7 +140,7 @@ in core knows a module exists.
   (IndexedDB); a new device is added with `identity.key.added`, signed by an existing key.
   A guard rejects any event whose signing key does not belong to its actor.
 - **Organisations (tenants):** the creator is owner. Members join with invite codes
-  (roles, internal/external affiliation, max uses, expiry, revocation). Teachers may only
+  (roles, max uses, expiry, revocation). Teachers may only
   invite students. There is always at least one owner. A guard rejects events inside an
   organisation from non-members.
 - **Capabilities** are a role → capability table (`tenant.manage`, `members.invite`,
@@ -148,11 +148,11 @@ in core knows a module exists.
   `can(state, tenant, user, capability)` rather than checking roles.
 - **Groups:** created by teachers and admins; their creator manages them. Members are
   learners, managers or stats viewers (M12).
-- **Access:** content registers itself as a resource (owner + internal/external
-  classification). Owners and admins grant `view`, `review` or `edit` to a user, a group or
-  the whole organisation. `canAccess()` is the single check every module and screen uses.
-  Internal content never reaches an external member, except through a grant made to them
-  by name (e.g. an outside expert reviewer).
+- **Access:** content registers itself as a resource, owned by its author. Owners and
+  admins grant `view`, `review` or `edit` to a user, a group or the whole organisation.
+  `canAccess()` is the single check every module and screen uses. Organisations and groups
+  draw the line between insiders and outsiders: there is no audience label on content or
+  people ([ADR 26](adr/0026-groups-not-audience-labels.md)).
 
 ## Catalog (M2)
 
@@ -566,8 +566,8 @@ See [ADR 14](adr/0014-skill-level-scale.md).
   `identifiersOf` writes the OB 3.0 identifiers. Trainer awards keep their `event`.
   `ui/credentials/Recipient` hashes the email on the device.
 - M32: `permissionOf`, `setPermissionDrafts` and `mayShare` in the access module;
-  `ui/access/AccessGridPage` at `/catalog/access` writes the same grant, revoke and
-  classify events as the share panel, so the grid is only a faster way to make them.
+  `ui/access/AccessGridPage` at `/catalog/access` writes the same grant and revoke
+  events as the share panel, so the grid is only a faster way to make them.
 - M33 ([ADR 17](adr/0017-training-paths.md)): paths have `sections` of `PathStep`s
   (course, lab, session; optional or not) and an `order`; `pathContent` reads older paths
   as one section. `requiredSteps`, `stepDone` and `pathDone` decide completion, from a
@@ -619,6 +619,7 @@ See [ADR 14](adr/0014-skill-level-scale.md).
 - M54 ([ADR 25](adr/0025-skill-picker-and-content-coverage.md)): `SkillPicker` (search, browse by ECSF profile, aptitude or NICE role, gaps only) in the alignment panel and the session focus, fed by `contentCoverage` (competency module) and the session's learners.
 - M55 ([ADR 25](adr/0025-skill-picker-and-content-coverage.md)): `/catalog/gaps` (`GapsPage`) lists an area's skills no course teaches, with a group's progress, and turns chosen gaps into an aligned draft course or a session focus; areas shared with the picker (`useAreas`, `AreaSelect`).
 - M56 ([ADR 25](adr/0025-skill-picker-and-content-coverage.md)): `contentCoverage` gives each skill the highest level its courses and paths reach; the gaps page splits skills into not taught, some levels and every level, lists foundations with their coverage, adds untaught foundations to a choice, and drafts courses at the first missing level.
+- M57 ([ADR 26](adr/0026-groups-not-audience-labels.md)): no affiliation on members, invites and attendees, no classification on resources; `canAccess` follows grants only; older events keep their label, accepted and ignored.
 
 ## Path to a backend (no domain refactor)
 

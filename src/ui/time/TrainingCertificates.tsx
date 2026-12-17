@@ -3,7 +3,6 @@ import { Link, Navigate, useNavigate, useParams, useSearchParams } from 'react-r
 import { catalogOf } from '@/modules/catalog';
 import { groupsState, learnersOfGroup } from '@/modules/groups';
 import { learnersInScope } from '@/modules/stats';
-import { memberOf } from '@/modules/tenancy';
 import {
   certificatesOf,
   timekeepingDrafts as d,
@@ -193,10 +192,7 @@ export function TrainingCertificatesPage() {
         signed: certificatesOf(r.state, tenantId, learner).find((c) =>
           coversTraining(c, scope, period),
         ),
-        employer:
-          memberOf(r.state, tenantId, learner)?.affiliation === 'external'
-            ? ''
-            : (provider.name ?? tenant.name),
+        employer: provider.name ?? tenant.name,
       }))
       .filter((row) => row.signed || (row.training?.realised ?? 0) > 0)
       .sort((a, b) => name(a.learner).localeCompare(name(b.learner), locale));

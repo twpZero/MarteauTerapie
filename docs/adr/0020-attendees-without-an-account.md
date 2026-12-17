@@ -18,7 +18,8 @@ can't make an account for someone else.
 ### Staff keep an id for the attendee (M36)
 
 - Whoever can invite members (`members.invite`) adds an attendee by name and
-  affiliation (`tenancy.guest.added`). The attendee becomes a member with the student
+  (`tenancy.guest.added`; older events also carry an affiliation, now ignored, see
+  [ADR 26](0026-groups-not-audience-labels.md)). The attendee becomes a member with the student
   role, under a new id, marked as waiting for its owner. They show in groups, registers,
   evaluations and stats like any learner, under the name staff gave.
 - The id can't be one that already has an account or another attendee.

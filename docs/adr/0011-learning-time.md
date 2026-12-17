@@ -88,7 +88,8 @@ it.
 - Learning time has a "Certificates for a training" panel: pick the group (and the
   period) for its sessions, or a path. Its page lists every learner who followed the
   training, their hours, dates and whether a certificate is signed, and signs the rest
-  in one go, naming the organisation as employer except for external learners, whose
-  employer is added on their own certificate. A learner's page links the trainings they
+  in one go, naming the organisation as employer; another employer is set on the
+  learner's own certificate (since [ADR 26](0026-groups-not-audience-labels.md), no
+  affiliation picks it). A learner's page links the trainings they
   followed over the period.
 - Who may sign doesn't change: owners and admins.

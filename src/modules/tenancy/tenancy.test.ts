@@ -22,19 +22,14 @@ async function setup() {
   await h.user('eve'); // outsider
   const run = h.runtime;
   await run.dispatch(d.create('olga', 'acme', 'ACME Academy'));
-  await run.dispatch(
-    d.invite('olga', 'acme', { code: 'admin-code-1', roles: ['admin'], affiliation: 'internal' }),
-  );
+  await run.dispatch(d.invite('olga', 'acme', { code: 'admin-code-1', roles: ['admin'] }));
   await run.dispatch(d.join('adam', 'acme', 'admin-code-1'));
-  await run.dispatch(
-    d.invite('adam', 'acme', { code: 'teacher-code', roles: ['teacher'], affiliation: 'internal' }),
-  );
+  await run.dispatch(d.invite('adam', 'acme', { code: 'teacher-code', roles: ['teacher'] }));
   await run.dispatch(d.join('tom', 'acme', 'teacher-code'));
   await run.dispatch(
     d.invite('tom', 'acme', {
       code: 'student-code',
       roles: ['student'],
-      affiliation: 'external',
       maxUses: 2,
     }),
   );
@@ -47,11 +42,10 @@ describe('tenancy module', () => {
     const h = await setup();
     const acme = tenancyOf(h.runtime.state).tenants.acme!;
     expect(acme.name).toBe('ACME Academy');
-    expect(acme.members.olga).toMatchObject({ roles: ['owner'], affiliation: 'internal' });
+    expect(acme.members.olga).toMatchObject({ roles: ['owner'] });
     expect(memberOf(h.runtime.state, 'acme', 'tom')?.roles).toEqual(['teacher']);
     expect(memberOf(h.runtime.state, 'acme', 'sara')).toMatchObject({
       roles: ['student'],
-      affiliation: 'external',
     });
     expect(tenantsOf(h.runtime.state, 'sara').map((t) => t.id)).toEqual(['acme']);
     expect(tenantsOf(h.runtime.state, 'eve')).toEqual([]);
@@ -110,7 +104,6 @@ describe('tenancy module', () => {
           d.invite('tom', 'acme', {
             code: 'sneaky-teacher',
             roles: ['teacher'],
-            affiliation: 'internal',
           }),
         ),
       ).rejects.toThrow('Not allowed');
@@ -119,7 +112,6 @@ describe('tenancy module', () => {
           d.invite('sara', 'acme', {
             code: 'student-made',
             roles: ['student'],
-            affiliation: 'internal',
           }),
         ),
       ).rejects.toThrow('Not allowed');
@@ -132,22 +124,18 @@ describe('tenancy module', () => {
           d.invite('olga', 'acme', {
             code: 'short',
             roles: ['owner'],
-            affiliation: 'x' as never,
             maxUses: 0,
           }),
         ),
-      ).rejects.toThrow(/code must be.*owner cannot.*affiliation.*maxUses/);
+      ).rejects.toThrow(/code must be.*owner cannot.*maxUses/);
       await expect(
-        h.runtime.dispatch(
-          d.invite('olga', 'acme', { code: 'empty-roles', roles: [], affiliation: 'internal' }),
-        ),
+        h.runtime.dispatch(d.invite('olga', 'acme', { code: 'empty-roles', roles: [] })),
       ).rejects.toThrow('roles must be');
       await expect(
         h.runtime.dispatch(
           d.invite('olga', 'acme', {
             code: 'teacher-code',
             roles: ['student'],
-            affiliation: 'internal',
           }),
         ),
       ).rejects.toThrow('Not allowed'); // code already used
@@ -166,7 +154,6 @@ describe('tenancy module', () => {
         d.invite('olga', 'acme', {
           code: 'revoked-code',
           roles: ['student'],
-          affiliation: 'internal',
         }),
       );
       await h.runtime.dispatch(d.revokeInvite('olga', 'acme', 'revoked-code'));
@@ -179,7 +166,6 @@ describe('tenancy module', () => {
         d.invite('olga', 'acme', {
           code: 'expiring-code',
           roles: ['student'],
-          affiliation: 'internal',
           expiresAt: soon,
         }),
       );
@@ -201,7 +187,6 @@ describe('tenancy module', () => {
         d.invite('tom', 'acme', {
           code: 'tom-invite',
           roles: ['student'],
-          affiliation: 'internal',
         }),
       );
       await expect(
@@ -266,7 +251,6 @@ describe('tenancy module', () => {
         d.invite('olga', 'acme', {
           code: 'otto-invite',
           roles: ['teacher'],
-          affiliation: 'internal',
         }),
       );
       await h.runtime.dispatch(d.join('otto', 'acme', 'otto-invite'));
@@ -294,16 +278,25 @@ describe('tenancy module', () => {
       ]);
     });
 
-    it('changes affiliation', async () => {
+    it('still reads the affiliations of older logs, and ignores them', async () => {
       const h = await setup();
-      await h.runtime.dispatch(d.setAffiliation('adam', 'acme', 'sara', 'internal'));
-      expect(memberOf(h.runtime.state, 'acme', 'sara')?.affiliation).toBe('internal');
-      await expect(
-        h.runtime.dispatch(d.setAffiliation('tom', 'acme', 'sara', 'external')),
-      ).rejects.toThrow('Not allowed');
-      await expect(
-        h.runtime.dispatch(d.setAffiliation('adam', 'acme', 'sara', 'alien' as never)),
-      ).rejects.toThrow('affiliation must be');
+      const old = (affiliation: string, actor = 'adam') =>
+        h.runtime.dispatch({
+          ...d.setRoles(actor, 'acme', 'sara', ['student']),
+          type: 'tenancy.member.affiliationChanged',
+          payload: { affiliation },
+        });
+      await old('external');
+      expect(memberOf(h.runtime.state, 'acme', 'sara')).not.toHaveProperty('affiliation');
+      await expect(old('internal', 'tom')).rejects.toThrow('Not allowed');
+      await expect(old('alien')).rejects.toThrow('affiliation is no longer used');
+      await h.runtime.dispatch({
+        ...d.invite('olga', 'acme', { code: 'legacy-invite', roles: ['student'] }),
+        payload: { code: 'legacy-invite', roles: ['student'], maxUses: 1, affiliation: 'internal' },
+      });
+      expect(tenancyOf(h.runtime.state).tenants.acme!.invites['legacy-invite']).not.toHaveProperty(
+        'affiliation',
+      );
     });
   });
 
@@ -365,21 +358,18 @@ describe('tenancy: attendees without an account', () => {
   it('keeps an id for an attendee, that only their claim code takes over', async () => {
     const h = await acme();
     const add = (actor: string, id: string, code = 'claim-code-1234') =>
-      h.runtime.dispatch(
-        d.addGuest(actor, 'acme', id, { name: ' Gary Guest ', affiliation: 'external', code }),
-      );
+      h.runtime.dispatch(d.addGuest(actor, 'acme', id, { name: ' Gary Guest ', code }));
     await expect(add('sara', 'guest-1')).rejects.toThrow('Not allowed');
     await expect(add('tom', 'sara')).rejects.toThrow('Not allowed');
     await expect(
       h.runtime.dispatch({
-        ...d.addGuest('tom', 'acme', 'guest-1', { name: '', affiliation: 'internal', code: 'x' }),
+        ...d.addGuest('tom', 'acme', 'guest-1', { name: '', code: 'x' }),
         payload: { name: ' ', affiliation: 'nowhere', claimHash: 'abc' },
       }),
     ).rejects.toThrow('name is required');
     await add('tom', 'guest-1');
     expect(memberOf(h.runtime.state, 'acme', 'guest-1')).toMatchObject({
       roles: ['student'],
-      affiliation: 'external',
       guest: { name: 'Gary Guest', claimHash: claimHash('claim-code-1234'), by: 'tom' },
     });
     expect(JSON.stringify(h.runtime.log())).not.toContain('claim-code-1234');
@@ -446,7 +436,6 @@ describe('tenancy: attendees without an account', () => {
     await h.runtime.dispatch(
       d.addGuest('tom', 'acme', 'guest-2', {
         name: 'Gina',
-        affiliation: 'internal',
         code: 'c0de-c0de',
       }),
     );

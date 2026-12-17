@@ -94,3 +94,9 @@ bring the programme to where trainers work.
   counts teaching outside the platform (and the logbook is theirs to read).
 - The teacher chooses whether to include sessions, courses and labs written, and their
   micro-badges, each with the day it was confirmed.
+
+## Amendment (M57)
+
+Affiliations are gone ([ADR 26](0026-groups-not-audience-labels.md)): a trainer invite no
+longer says internal or external, and what a trainer sees follows the groups they are in
+and what is shared with them, like anyone.

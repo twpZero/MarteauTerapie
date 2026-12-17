@@ -256,9 +256,7 @@ describe('feedback: settings', () => {
 
 describe('feedback: course ratings and teacher badges', () => {
   async function course(h: H) {
-    await h.run(
-      c.createCourse('tom', 'acme', 'c1', { title: 'Recon', classification: 'internal' }),
-    );
+    await h.run(c.createCourse('tom', 'acme', 'c1', { title: 'Recon' }));
     await h.run(c.createLesson('tom', 'acme', 'c1', 'l1', 'Lesson'));
     await h.run(c.publishCourse('tom', 'acme', 'c1'));
     await h.run(

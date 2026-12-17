@@ -39,7 +39,7 @@ async function setup(order: 'free' | 'sequential') {
     ['net', 'Networks'],
     ['hidden', 'Hidden'],
   ] as const) {
-    await run(c.createCourse('tom', 'acme', id, { title, classification: 'internal' }));
+    await run(c.createCourse('tom', 'acme', id, { title }));
     await run(c.createLesson('tom', 'acme', id, `${id}-1`, 'One'));
     await run(c.updateLesson('tom', 'acme', `${id}-1`, { title: 'One', blocks: [], minutes: 30 }));
     await run(c.createLesson('tom', 'acme', id, `${id}-2`, 'Two'));
@@ -66,7 +66,6 @@ async function setup(order: 'free' | 'sequential') {
   await run(
     c.createPath('tom', 'acme', 'track', {
       title: 'Track',
-      classification: 'internal',
       order,
       sections: [
         {

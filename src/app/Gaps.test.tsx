@@ -20,7 +20,6 @@ describe('what the catalog misses', () => {
     await runtime.dispatch(
       catalogDrafts.createCourse(tom, tenant.id, 'c1', {
         title: 'Threats 101',
-        classification: 'internal',
       }),
     );
     await runtime.dispatch(

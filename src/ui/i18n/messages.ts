@@ -39,7 +39,6 @@ export const en = {
   'catalog.none': 'Nothing shared with you yet.',
   'catalog.newCourse': 'New course',
   'catalog.newPath': 'New learning path',
-  'catalog.classification': 'Audience',
   'catalog.create': 'Create',
   'catalog.draft': 'draft',
   'catalog.by': 'By',
@@ -301,7 +300,8 @@ export const en = {
     "Live sessions guide learners to the next session of a course. They are always optional: attendance is private and can't complete a path.",
 
   'share.title': 'Sharing',
-  'share.audience': 'Audience',
+  'share.hint':
+    'Share with the whole organisation, a group or one person: groups decide who follows what.',
   'share.grants': 'Shared with',
   'share.none': 'Not shared yet: only you and admins can see it.',
   'share.with': 'Share with',
@@ -323,10 +323,7 @@ export const en = {
   'accessGrid.kind.path': 'path',
   'accessGrid.selectAll': 'Select all',
   'accessGrid.select': 'Select {name}',
-  'accessGrid.audienceOf': 'Audience of {name}',
   'accessGrid.cell': '{who} on {name}',
-  'accessGrid.externalsLeftOut':
-    "This group has external members: they won't see an internal course unless it's shared with them by name.",
   'accessGrid.hint':
     "Review and edit include view. People shared with by name are on each course's page.",
   'accessGrid.bulk': 'Change the selected rows',
@@ -335,7 +332,6 @@ export const en = {
   'accessGrid.who': 'For',
   'accessGrid.noAccess': 'No access',
   'accessGrid.apply': 'Apply',
-  'accessGrid.setAudience': 'Set the audience',
 
   'common.save': 'Save',
   'common.cancel': 'Cancel',
@@ -402,8 +398,6 @@ export const en = {
   'role.teacher': 'Teacher',
   'role.student': 'Student',
   'role.analyst': 'Stats viewer',
-  'affiliation.internal': 'Internal',
-  'affiliation.external': 'External',
 
   'onboarding.title': 'Welcome',
   'onboarding.intro':
@@ -857,16 +851,13 @@ export const en = {
   'org.members': 'Members',
   'org.col.member': 'Member',
   'org.col.roles': 'Roles',
-  'org.col.affiliation': 'Affiliation',
   'org.col.actions': 'Actions',
   'org.rolesOf': 'Roles of {name}',
-  'org.affiliationOf': 'Affiliation of {name}',
   'org.removeMember': 'Remove {name}',
   'org.leave': 'Leave organisation',
   'org.invites': 'Invites',
   'org.newInvite': 'New invite',
   'org.inviteRole': 'Role',
-  'org.inviteAffiliation': 'Affiliation',
   'org.inviteUses': 'Number of uses',
   'org.createInvite': 'Create invite',
   'org.inviteTrainer': 'Trainer',
@@ -877,8 +868,8 @@ export const en = {
   'org.revoke': 'Revoke',
   'org.revoked': 'revoked',
   'org.noInvites': 'No invites yet.',
-  'org.affiliationHelp':
-    'Internal members see internal content shared with them. External members only see external content, or content shared with them by name.',
+  'org.groupsHelp':
+    'Who follows what is decided by groups: put outside learners or partners in their own groups and share content with those groups.',
 
   'groups.title': 'Groups',
   'groups.intro': 'Group students and teachers, then share content with a whole group at once.',
@@ -2157,7 +2148,6 @@ export const fr: Record<MessageKey, string> = {
   'catalog.none': 'Rien n’est encore partagé avec vous.',
   'catalog.newCourse': 'Nouveau cours',
   'catalog.newPath': 'Nouveau parcours',
-  'catalog.classification': 'Public',
   'catalog.create': 'Créer',
   'catalog.draft': 'brouillon',
   'catalog.by': 'Par',
@@ -2422,7 +2412,8 @@ export const fr: Record<MessageKey, string> = {
     'Les sessions en direct mènent à la prochaine session d’un cours. Elles sont toujours facultatives : la présence est privée et ne peut pas terminer un parcours.',
 
   'share.title': 'Partage',
-  'share.audience': 'Public',
+  'share.hint':
+    'Partagez avec toute l’organisation, un groupe ou une personne : les groupes décident qui suit quoi.',
   'share.grants': 'Partagé avec',
   'share.none': 'Pas encore partagé : seuls vous et les administrateurs le voient.',
   'share.with': 'Partager avec',
@@ -2444,10 +2435,7 @@ export const fr: Record<MessageKey, string> = {
   'accessGrid.kind.path': 'parcours',
   'accessGrid.selectAll': 'Tout sélectionner',
   'accessGrid.select': 'Sélectionner {name}',
-  'accessGrid.audienceOf': 'Public de {name}',
   'accessGrid.cell': '{who} sur {name}',
-  'accessGrid.externalsLeftOut':
-    'Ce groupe a des membres externes : ils ne verront pas un cours interne, sauf s’il leur est partagé nommément.',
   'accessGrid.hint':
     'Évaluer et modifier incluent voir. Les partages nominatifs sont sur la page de chaque cours.',
   'accessGrid.bulk': 'Modifier les lignes sélectionnées',
@@ -2456,7 +2444,6 @@ export const fr: Record<MessageKey, string> = {
   'accessGrid.who': 'Pour',
   'accessGrid.noAccess': 'Aucun accès',
   'accessGrid.apply': 'Appliquer',
-  'accessGrid.setAudience': 'Définir le public',
 
   'common.save': 'Enregistrer',
   'common.cancel': 'Annuler',
@@ -2524,8 +2511,6 @@ export const fr: Record<MessageKey, string> = {
   'role.teacher': 'Enseignant',
   'role.student': 'Étudiant',
   'role.analyst': 'Lecteur des statistiques',
-  'affiliation.internal': 'Interne',
-  'affiliation.external': 'Externe',
 
   'onboarding.title': 'Bienvenue',
   'onboarding.intro':
@@ -2993,16 +2978,13 @@ export const fr: Record<MessageKey, string> = {
   'org.members': 'Membres',
   'org.col.member': 'Membre',
   'org.col.roles': 'Rôles',
-  'org.col.affiliation': 'Rattachement',
   'org.col.actions': 'Actions',
   'org.rolesOf': 'Rôles de {name}',
-  'org.affiliationOf': 'Rattachement de {name}',
   'org.removeMember': 'Retirer {name}',
   'org.leave': 'Quitter l’organisation',
   'org.invites': 'Invitations',
   'org.newInvite': 'Nouvelle invitation',
   'org.inviteRole': 'Rôle',
-  'org.inviteAffiliation': 'Rattachement',
   'org.inviteUses': 'Nombre d’utilisations',
   'org.createInvite': 'Créer l’invitation',
   'org.inviteTrainer': 'Formateur',
@@ -3013,8 +2995,8 @@ export const fr: Record<MessageKey, string> = {
   'org.revoke': 'Révoquer',
   'org.revoked': 'révoquée',
   'org.noInvites': 'Aucune invitation pour le moment.',
-  'org.affiliationHelp':
-    'Les membres internes voient le contenu interne partagé avec eux. Les membres externes ne voient que le contenu externe, ou celui partagé avec eux nommément.',
+  'org.groupsHelp':
+    'Les groupes décident qui suit quoi : placez les apprenants extérieurs ou les partenaires dans leurs propres groupes et partagez les contenus avec ces groupes.',
 
   'groups.title': 'Groupes',
   'groups.intro':

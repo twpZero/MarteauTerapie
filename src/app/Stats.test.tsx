@@ -85,9 +85,7 @@ describe('statistics journey', () => {
     await run(groupDrafts.create(tom, tenant, 'blue', 'Blue team'));
     await run(groupDrafts.addMember(tom, tenant, 'blue', sara));
     await run(groupDrafts.addMember(tom, tenant, 'blue', sam));
-    await run(
-      c.createCourse(tom, tenant, 'web', { title: 'Web basics', classification: 'internal' }),
-    );
+    await run(c.createCourse(tom, tenant, 'web', { title: 'Web basics' }));
     await run(c.createLesson(tom, tenant, 'web', 'l1', 'HTTP'));
     await run(
       c.createExercise(tom, tenant, 'l1', 'x1', { title: 'Ports', kind: 'quiz', spec: quiz }),

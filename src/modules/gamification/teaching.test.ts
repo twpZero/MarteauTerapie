@@ -37,14 +37,13 @@ async function setup() {
 describe('gamification: rewards for teaching', () => {
   it('pays for publishing a course or a path, once each', async () => {
     const h = await setup();
-    await h.run(c.createCourse('tom', 'acme', 'web', { title: 'Web', classification: 'internal' }));
+    await h.run(c.createCourse('tom', 'acme', 'web', { title: 'Web' }));
     await h.run(c.publishCourse('tom', 'acme', 'web'));
     await h.run(c.unpublishCourse('tom', 'acme', 'web'));
     await h.run(c.publishCourse('tom', 'acme', 'web'));
     await h.run(
       c.createPath('tom', 'acme', 'blue', {
         title: 'Blue',
-        classification: 'internal',
         courses: ['web'],
       }),
     );
@@ -103,7 +102,7 @@ describe('gamification: rewards for teaching', () => {
       'catalog.course.published': { xp: 0, coins: 0 },
     };
     await h.run(g.saveSettings('olga', 'acme', { ...DEFAULT_SETTINGS, rewards }));
-    await h.run(c.createCourse('tom', 'acme', 'web', { title: 'Web', classification: 'internal' }));
+    await h.run(c.createCourse('tom', 'acme', 'web', { title: 'Web' }));
     await h.run(c.publishCourse('tom', 'acme', 'web'));
     expect(h.rewards('tom')).toEqual([]);
     expect(TEACHING.every((type) => type in DEFAULT_SETTINGS.rewards)).toBe(true);

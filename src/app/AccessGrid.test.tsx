@@ -1,8 +1,8 @@
 import { screen, waitFor, within } from '@testing-library/react';
-import { permissionOf, resourceOf } from '@/modules/access';
+import { canAccess, permissionOf, resourceOf } from '@/modules/access';
 import { catalogDrafts as c } from '@/modules/catalog';
 import { groupsState } from '@/modules/groups';
-import { tenancyDrafts, tenancyOf } from '@/modules/tenancy';
+import { tenancyOf } from '@/modules/tenancy';
 import { acmeWith, createGroup, startApp } from './testing/journey';
 
 describe('who can access what', () => {
@@ -19,9 +19,7 @@ describe('who can access what', () => {
       ['web', 'Web basics'],
       ['net', 'Network basics'],
     ] as const)
-      await runtime.dispatch(
-        c.createCourse(tom, tenant, id, { title, classification: 'internal' }),
-      );
+      await runtime.dispatch(c.createCourse(tom, tenant, id, { title }));
     const held = (id: string, to: Parameters<typeof permissionOf>[1]) =>
       permissionOf(resourceOf(runtime.state, tenant, { kind: 'course', id })!, to);
 
@@ -49,18 +47,10 @@ describe('who can access what', () => {
       expect(held('net', { kind: 'group', id: team })).toBe('review');
     });
 
-    // Sara is external: an internal course does not reach her through the group
-    await runtime.dispatch(tenancyDrafts.setAffiliation(tom, tenant, sara, 'external'));
-    expect((await screen.findAllByText(/This group has external members/)).length).toBeGreaterThan(
-      0,
-    );
-    await user.selectOptions(within(bulk).getByLabelText('Audience'), 'External');
-    await user.click(within(bulk).getByRole('button', { name: 'Set the audience' }));
-    await waitFor(() =>
-      expect(screen.queryAllByText(/This group has external members/)).toHaveLength(0),
-    );
-    expect(resourceOf(runtime.state, tenant, { kind: 'course', id: 'net' })!.classification).toBe(
-      'external',
+    // Sara reaches both through her group, with no other label to set
+    expect(screen.queryByLabelText(/^Audience/)).toBeNull();
+    expect(canAccess(runtime.state, tenant, sara, { kind: 'course', id: 'net' }, 'review')).toBe(
+      true,
     );
   });
 });

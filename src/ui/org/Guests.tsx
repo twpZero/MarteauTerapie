@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from 'react';
-import { tenancyDrafts as d, type Affiliation, type Tenant } from '@/modules/tenancy';
+import { tenancyDrafts as d, type Tenant } from '@/modules/tenancy';
 import { ErrorText } from '../common/ErrorText';
 import { newId } from '../common/ids';
 import { useAction } from '../common/useAction';
@@ -19,14 +19,13 @@ export function Guests({ tenant, userId }: { tenant: Tenant; userId: string }) {
   const synced = useSyncStatus(tenant.id).link !== 'off';
   const key = synced ? sync.keyFor(tenant.id) : undefined;
   const [name, setName] = useState('');
-  const [affiliation, setAffiliation] = useState<Affiliation>('internal');
   // The code is only known right after it is made: the log keeps its hash.
   const [link, setLink] = useState<{ guest: string; name: string; code: string }>();
 
   const add = useAction(async () => {
     const guest = newId('guest', 16);
     const code = newId('claim', 20);
-    await runtime.dispatch(d.addGuest(userId, tenant.id, guest, { name, affiliation, code }));
+    await runtime.dispatch(d.addGuest(userId, tenant.id, guest, { name, code }));
     setLink({ guest, name: name.trim(), code });
     setName('');
   });
@@ -59,16 +58,6 @@ export function Guests({ tenant, userId }: { tenant: Tenant; userId: string }) {
             maxLength={80}
             autoComplete="off"
           />
-        </label>
-        <label>
-          {t('org.inviteAffiliation')}
-          <select
-            value={affiliation}
-            onChange={(e) => setAffiliation(e.target.value as Affiliation)}
-          >
-            <option value="internal">{t('affiliation.internal')}</option>
-            <option value="external">{t('affiliation.external')}</option>
-          </select>
         </label>
         <button type="submit" disabled={add.pending || !name.trim()}>
           {t('guests.add')}

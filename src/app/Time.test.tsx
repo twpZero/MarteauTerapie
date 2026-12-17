@@ -60,9 +60,7 @@ describe('learning time journey', () => {
     );
     const [olga, sara] = [id('Olga'), id('Sara')];
     const run = (d: EventDraft) => act(() => runtime.dispatch(d).then(() => undefined));
-    await run(
-      c.createCourse(olga, tenant, 'web', { title: 'Web basics', classification: 'internal' }),
-    );
+    await run(c.createCourse(olga, tenant, 'web', { title: 'Web basics' }));
     await run(c.createLesson(olga, tenant, 'web', 'l1', 'HTTP'));
     await run(c.publishCourse(olga, tenant, 'web'));
     await run(

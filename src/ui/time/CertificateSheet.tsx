@@ -1,5 +1,4 @@
 import { useState, type ReactNode } from 'react';
-import { memberOf } from '@/modules/tenancy';
 import {
   timekeepingDrafts as d,
   timekeepingOf,
@@ -15,14 +14,10 @@ import { useOrg } from '../session/RequireOrg';
 import { useTimeRights } from './parts';
 import { decimalHours, longDay } from './period';
 
-/** The employer a certificate names by default: the organisation, for its own staff. */
-export function useDefaultEmployer(learner: string): string {
+/** The employer a certificate names by default, the organisation: the trainer can change it. */
+export function useDefaultEmployer(): string {
   const { tenantId, tenant } = useOrg();
-  return useRuntimeState((r) =>
-    memberOf(r.state, tenantId, learner)?.affiliation === 'external'
-      ? ''
-      : (timekeepingOf(r.state, tenantId).provider.name ?? tenant.name),
-  );
+  return useRuntimeState((r) => timekeepingOf(r.state, tenantId).provider.name ?? tenant.name);
 }
 
 /**
@@ -53,7 +48,7 @@ export function CertificateSheet({
   const rights = useTimeRights(learner);
   const name = useDisplayNames();
   const provider = useRuntimeState((r) => timekeepingOf(r.state, tenantId).provider);
-  const byDefault = useDefaultEmployer(learner);
+  const byDefault = useDefaultEmployer();
   const [employer, setEmployer] = useState(byDefault);
   const sign = useAction(async () => {
     if (!draft) return;

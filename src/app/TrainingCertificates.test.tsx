@@ -118,9 +118,7 @@ describe('training certificates', () => {
       ['web', 'w1', 90],
       ['net', 'n1', 30],
     ] as const) {
-      await runtime.dispatch(
-        cat.createCourse(tom, tenant, course, { title: course, classification: 'internal' }),
-      );
+      await runtime.dispatch(cat.createCourse(tom, tenant, course, { title: course }));
       await runtime.dispatch(cat.createLesson(tom, tenant, course, lesson, lesson));
       await runtime.dispatch(
         cat.updateLesson(tom, tenant, lesson, { title: lesson, blocks: [], minutes }),
@@ -139,7 +137,6 @@ describe('training certificates', () => {
     await runtime.dispatch(
       cat.createPath(tom, tenant, 'soc', {
         title: 'SOC analyst',
-        classification: 'internal',
         courses: ['web', 'net'],
       }),
     );

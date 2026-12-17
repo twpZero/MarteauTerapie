@@ -51,11 +51,12 @@ const infoErrors = (p: unknown) => {
   return [...text(v.title, 'title', 120), ...text(v.summary, 'summary', 1000, false)];
 };
 
-const classificationErrors = (p: unknown) => {
+/** Content was once labelled internal or external: older events keep the label, ignored. */
+const legacyClassificationErrors = (p: unknown) => {
   const c = (p as { classification?: unknown }).classification;
-  return c === 'internal' || c === 'external'
+  return c === undefined || c === 'internal' || c === 'external'
     ? []
-    : ['classification must be internal or external'];
+    : ['classification is no longer used'];
 };
 
 const isId = (v: unknown) => typeof v === 'string' && /^[\w-]{1,64}$/.test(v);
@@ -210,7 +211,7 @@ export function createCatalogModule(kinds: Record<string, ExerciseKind>) {
       // ---- authoring: courses ----
       'catalog.course.created': {
         verb: Verbs.created,
-        validate: (p) => [...infoErrors(p), ...classificationErrors(p)],
+        validate: (p) => [...infoErrors(p), ...legacyClassificationErrors(p)],
         authorize: (e, state) =>
           unused(e, state) && can(state, tenantOf(e), e.actor, 'content.author'),
       },
@@ -299,7 +300,7 @@ export function createCatalogModule(kinds: Record<string, ExerciseKind>) {
       // ---- authoring: learning paths ----
       'catalog.path.created': {
         verb: Verbs.created,
-        validate: (p) => [...infoErrors(p), ...classificationErrors(p), ...pathErrors(p)],
+        validate: (p) => [...infoErrors(p), ...legacyClassificationErrors(p), ...pathErrors(p)],
         authorize: (e, state) =>
           unused(e, state) &&
           can(state, tenantOf(e), e.actor, 'content.author') &&
@@ -378,7 +379,7 @@ export function createCatalogModule(kinds: Record<string, ExerciseKind>) {
           {
             type: 'access.resource.registered',
             object: { kind: 'course', id: '{{event.object.id}}' },
-            payload: { classification: '{{event.payload.classification}}' },
+            payload: {},
           },
         ],
       },
@@ -390,7 +391,7 @@ export function createCatalogModule(kinds: Record<string, ExerciseKind>) {
           {
             type: 'access.resource.registered',
             object: { kind: 'path', id: '{{event.object.id}}' },
-            payload: { classification: '{{event.payload.classification}}' },
+            payload: {},
           },
         ],
       },
