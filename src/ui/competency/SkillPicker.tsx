@@ -1,24 +1,12 @@
 import { useId, useState } from 'react';
-import {
-  APTITUDE_DIMENSION,
-  contentCoverage,
-  levelInfo,
-  type Competency,
-  type DimensionValue,
-} from '@/modules/competency';
+import { contentCoverage, levelInfo, type Competency } from '@/modules/competency';
 import { useI18n } from '../i18n/I18nProvider';
 import { useRuntimeState } from '../runtime/RuntimeProvider';
 import { useOrg } from '../session/RequireOrg';
 import { useFramework, useLocalized } from './common';
-import { itemsOf, valuesUnder } from './forge/branches';
+import { AreaSelect, useAreas, useKindOf } from './areas';
 
 const PAGE = 20;
-/** Ways to browse, in the order the menu lists them; NICE borrows ECSF items. */
-const AREAS = [
-  { dimension: 'ecsf', crosswalk: false },
-  { dimension: APTITUDE_DIMENSION, crosswalk: false },
-  { dimension: 'nice', crosswalk: true },
-] as const;
 
 /**
  * Finds a skill to add: by words in its name, description or areas, or by browsing a job
@@ -59,27 +47,14 @@ export function SkillPicker({
     return out;
   });
 
-  const areas = AREAS.flatMap(({ dimension, crosswalk }) => {
-    const dim = framework.dimensions[dimension];
-    if (!dim) return [];
-    const values = Object.values(framework.values).filter((v) => v.dimension === dimension);
-    const sorted = (list: DimensionValue[]) =>
-      [...list].sort((a, b) => loc.label(a).localeCompare(loc.label(b), locale));
-    const options = sorted(values.filter((v) => !v.parent)).flatMap((top) => [
-      { value: top, depth: 0 },
-      ...sorted(values.filter((v) => v.parent === top.id)).map((v) => ({ value: v, depth: 1 })),
-    ]);
-    return [{ dimension: dim, crosswalk, options }];
-  });
-  const crosswalk = areas.some((a) => a.crosswalk && a.options.some((o) => o.value.id === area));
+  const { skillsOf } = useAreas();
+  const kindOf = useKindOf();
 
   const words = query.trim().toLocaleLowerCase(locale).split(/\s+/).filter(Boolean);
   const browsing = words.length > 0 || !!area || gapsOnly;
   const results = (() => {
     if (!browsing) return [];
-    const pool = area
-      ? itemsOf(framework, valuesUnder(framework, area), { crosswalk })
-      : Object.values(framework.competencies).filter((c) => !c.archived);
+    const pool = skillsOf(area);
     const text = (c: Competency) =>
       [loc.name(c), loc.describe(c), ...c.tags.map((tag) => loc.label(framework.values[tag]))]
         .join(' ')
@@ -99,8 +74,6 @@ export function SkillPicker({
       .sort((a, b) => byName(a) - byName(b) || loc.name(a).localeCompare(loc.name(b), locale));
   })();
 
-  const kindOf = (c: Competency) =>
-    c.tags.map((tag) => framework.values[tag]).find((v) => v?.dimension === APTITUDE_DIMENSION);
   const taught = (c: Competency) => {
     const content = coverage.get(c.id);
     const courses = content?.courses ?? [];
@@ -131,28 +104,14 @@ export function SkillPicker({
             }}
           />
         </label>
-        <label>
-          {t('picker.area')}
-          <select
-            value={area}
-            onChange={(e) => {
-              setArea(e.target.value);
-              setShown(PAGE);
-            }}
-          >
-            <option value="">{t('picker.allAreas')}</option>
-            {areas.map((a) => (
-              <optgroup key={a.dimension.id} label={loc.name(a.dimension)}>
-                {a.options.map(({ value, depth }) => (
-                  <option key={value.id} value={value.id}>
-                    {depth ? '— ' : ''}
-                    {loc.label(value)}
-                  </option>
-                ))}
-              </optgroup>
-            ))}
-          </select>
-        </label>
+        <AreaSelect
+          label={t('picker.area')}
+          value={area}
+          onChange={(next) => {
+            setArea(next);
+            setShown(PAGE);
+          }}
+        />
         <label className="check">
           <input
             type="checkbox"
