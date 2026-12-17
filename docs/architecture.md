@@ -609,6 +609,8 @@ See [ADR 14](adr/0014-skill-level-scale.md).
 - M46: `coachingDue` (trainers) says whether a logbook is quiet or an observation due;
   `inboxOf` lists them for coaches, skipping records this device can't open.
 - M47: the starter bundle (2026.4) locks nothing and clears the five locks it once set.
+- M48 ([ADR 23](adr/0023-older-browsers.md)): `installCurveFallback` (core/crypto) wraps
+  `crypto.subtle` with @noble/curves when the browser misses Ed25519 or X25519.
 
 ## Path to a backend (no domain refactor)
 

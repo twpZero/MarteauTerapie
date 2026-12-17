@@ -1,7 +1,7 @@
 # Roadmap
 
 Milestones are vertical slices: each ships working, tested features on GitHub Pages.
-M0 to M47 are done.
+M0 to M48 are done.
 
 | #   | Milestone           | Content                                                                                                                                                                    |
 | --- | ------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -53,6 +53,7 @@ M0 to M47 are done.
 | M45 | Class forge         | Staff draw a group's forge: tiles lit where most of the group started, glowing where it is ready, planning a session in a click                                            |
 | M46 | Coach inbox         | The inbox tells coaches about a trainer quiet for two weeks or due an observation, with the next session they teach                                                        |
 | M47 | Starter unlocked    | The five starter locks become recommendations, so earned levels always count; the update clears them, organisations keep their own                                         |
+| M48 | Older browsers      | Ed25519 and X25519 in JavaScript where WebCrypto lacks them (older Opera), and a message instead of a blank page                                                           |
 
 ## Carried over
 
