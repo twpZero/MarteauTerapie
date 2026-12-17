@@ -110,3 +110,15 @@ Trainers page; importing it again replaces the framework and keeps every record.
   sessions and the plan.
 - The page lists its parts in a menu that stays at the top while scrolling. The router
   owns the URL's `#`, so the menu scrolls and moves focus instead of changing the URL.
+
+## Amendment: a pre-filled logbook (M42)
+
+- While last week is missing from a trainer's logbook, and they were already in the
+  programme that week, it waits in their inbox (the M18 "Needs you" list on Home) with
+  the sessions they taught that week and their hours. The page's reminder and its form
+  then point at last week; once it's logged, at the current one.
+- The form fills the hours taught from the sessions they ran or co-taught that week, over
+  by now, and says where the number comes from. Hours typed in win: training given
+  elsewhere still counts.
+- The hours come from the shared session schedule, so nothing new is stored and the
+  logbook stays private.

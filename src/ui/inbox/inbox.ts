@@ -5,13 +5,19 @@ import { pendingRequests } from '@/modules/credentials';
 import { requestsToAnswer, type FeedbackRequest } from '@/modules/feedback';
 import { currentMemberKey, keepsRecords, keyringOf } from '@/modules/keyring';
 import { can, tenancyOf } from '@/modules/tenancy';
+import { taughtBetween } from '@/modules/stats';
 import {
+  activeTrainer,
   currentGrade,
   eligibleGrade,
   levelsOf,
   mayValidate,
   starProfile,
   trainersOf,
+  localDay,
+  mondayOf,
+  weekSpan,
+  weekToLog,
 } from '@/modules/trainers';
 
 /** Sessions this far back still ask for their register and ratings. */
@@ -27,7 +33,8 @@ export type InboxItem =
   | { kind: 'credentials'; count: number }
   | { kind: 'badges'; trainer: string; badges: string[] }
   | { kind: 'grade'; trainer: string; grade: number }
-  | { kind: 'keys'; learners: string[] };
+  | { kind: 'keys'; learners: string[] }
+  | { kind: 'logbook'; week: string; sessions: number; hours: number };
 
 const sameDay = (a: Date, b: Date) =>
   a.getFullYear() === b.getFullYear() &&
@@ -90,6 +97,16 @@ function trainerItems(state: StateView, tenant: string, user: string): InboxItem
   return items;
 }
 
+/** Last week's logbook entry, while it's missing, with the sessions taught that week. */
+function logbookItem(state: StateView, tenant: string, user: string, now: number) {
+  const me = activeTrainer(state, tenant, user);
+  if (!me || !trainersOf(state, tenant).framework) return undefined;
+  const week = weekToLog(me, now);
+  if (week === mondayOf(localDay(now))) return undefined;
+  const [from, to] = weekSpan(week);
+  return { kind: 'logbook' as const, week, ...taughtBetween(state, tenant, user, from, to, now) };
+}
+
 /** Learners with a device whose current key hasn't reached any of their devices yet. */
 function waitingForKeys(state: StateView, tenant: string): string[] {
   const ring = keyringOf(state, tenant);
@@ -114,6 +131,8 @@ export function inboxOf(state: StateView, tenant: string, user: string, now: num
     if (!answered && request.requester !== user) items.push({ kind: 'feedback', request });
   }
   items.push(...trainerItems(state, tenant, user));
+  const logbook = logbookItem(state, tenant, user, now);
+  if (logbook) items.push(logbook);
   if (can(state, tenant, user, 'credentials.issue')) {
     const count = pendingRequests(state, tenant).length;
     if (count > 0) items.push({ kind: 'credentials', count });

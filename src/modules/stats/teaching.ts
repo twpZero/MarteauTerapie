@@ -131,6 +131,28 @@ export function teachingOf(
   return { ...r, sessions, hours, upcoming, last };
 }
 
+/** Sessions `user` taught that started in [`from`, `to`) and are over by `now`, with their hours. */
+export function taughtBetween(
+  state: StateView,
+  tenant: string,
+  user: string,
+  from: number,
+  to: number,
+  now: number,
+) {
+  let sessions = 0;
+  let hours = 0;
+  for (const s of Object.values(classroomOf(state, tenant).sessions)) {
+    if (s.cancelled || (s.createdBy !== user && !s.teachers.includes(user))) continue;
+    const start = Date.parse(s.start);
+    const end = Date.parse(s.end);
+    if (start < from || start >= to || end > now) continue;
+    sessions++;
+    hours += (end - start) / 3_600_000;
+  }
+  return { sessions, hours };
+}
+
 /** Writing activity of the last `count` months, oldest first, for a chart. */
 export function monthsUpTo(stats: TeachingRecord, now: string, count = 12) {
   const end = new Date(`${now.slice(0, 7)}-01T00:00:00.000Z`);

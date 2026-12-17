@@ -80,6 +80,17 @@ export function Inbox({ tenantId, userId }: { tenantId: string; userId: string }
           to: '/devices',
           action: t('inbox.devices'),
         };
+      case 'logbook':
+        return {
+          text: item.sessions
+            ? tn('inbox.logbookTaught', item.sessions, {
+                week: item.week,
+                hours: item.hours.toLocaleString(locale, { maximumFractionDigits: 2 }),
+              })
+            : t('inbox.logbook', { week: item.week }),
+          to: `/trainers/${userId}`,
+          action: t('inbox.logWeek'),
+        };
     }
   };
 

@@ -142,4 +142,32 @@ describe('inbox', () => {
     await h.run(t.awardGrade('olga', 'acme', 'tom', 1));
     expect(h.kinds('olga', Date.now())).not.toContain('grade');
   });
+
+  it('reminds a trainer of last week’s logbook, with the hours they taught', async () => {
+    const h = await setup();
+    await h.run(t.importFramework('olga', 'acme', cyberTrainers));
+    // Enrolled on Thursday 1 January, where the harness clock stands
+    await h.run(t.enrol('olga', 'acme', 'tom', ['adam']));
+    await h.run(c.schedule('tom', 'acme', 'thu', at('2026-01-01T09:00:00.000Z', 2)));
+    await h.run(c.schedule('tom', 'acme', 'fri', at('2026-01-02T09:00:00.000Z', 1.5)));
+    // Next week: not counted
+    await h.run(c.schedule('tom', 'acme', 'later', at('2026-01-07T09:00:00.000Z', 1)));
+    const logbook = (now: number) =>
+      inboxOf(h.runtime.state, 'acme', 'tom', now).find((i) => i.kind === 'logbook');
+
+    // The week they joined isn't over yet
+    expect(logbook(new Date('2026-01-03T12:00:00').getTime())).toBeUndefined();
+    const tuesday = new Date('2026-01-06T12:00:00').getTime();
+    expect(logbook(tuesday)).toEqual({
+      kind: 'logbook',
+      week: '2025-12-29',
+      sessions: 2,
+      hours: 3.5,
+    });
+    // Only for the trainer themself
+    expect(h.kinds('adam', tuesday)).not.toContain('logbook');
+
+    await h.run(t.log('tom', 'acme', { week: '2025-12-29', teaching: 3.5, deliberate: 1 }));
+    expect(logbook(tuesday)).toBeUndefined();
+  });
 });
