@@ -1,5 +1,6 @@
 import { screen, within } from '@testing-library/react';
 import { competencyDrafts as d, ecsfItemId } from '@/modules/competency';
+import { groupDrafts } from '@/modules/groups';
 import { tenancyOf } from '@/modules/tenancy';
 import { acmeWith, importFrameworks, startApp, switchTo } from './testing/journey';
 
@@ -73,5 +74,64 @@ describe('skill forge', () => {
     expect(
       screen.getByRole('heading', { level: 2, name: /^Protection and Defense \(PD\)/ }),
     ).toBeInTheDocument();
+  });
+
+  it('draws a group’s forge for staff, lit where most of the group started', async () => {
+    const { user, runtime } = await startApp();
+    await acmeWith(user, ['Sara', 'Sam']);
+    await importFrameworks(user);
+    const [tenant, org] = Object.entries(tenancyOf(runtime.state).tenants)[0]!;
+    const members = Object.values(org.members);
+    const tom = members.find((m) => m.roles.includes('owner'))!.userId;
+    const [sara, sam] = members.filter((m) => m.userId !== tom).map((m) => m.userId) as [
+      string,
+      string,
+    ];
+    const threats = ecsfItemId('knowledge', 'Cyber threats');
+    const actors = ecsfItemId('knowledge', 'Cyber threat actors');
+    for (const draft of [
+      groupDrafts.create(tom, tenant, 'blue', 'Blue team'),
+      groupDrafts.addMember(tom, tenant, 'blue', sara),
+      groupDrafts.addMember(tom, tenant, 'blue', sam),
+      d.grant(tom, tenant, threats, sara, { level: 2 }),
+      d.grant(tom, tenant, threats, sam, { level: 1 }),
+      d.grant(tom, tenant, actors, sara, { level: 1 }),
+    ]) {
+      await runtime.dispatch(draft);
+    }
+
+    window.location.hash = '#/competencies/forge';
+    await user.selectOptions(await screen.findByLabelText('Whose forge'), 'Blue team');
+    expect(window.location.hash).toContain('group=blue');
+    expect(screen.getByText(/^Blue team, 2 learners: a tile is lit/)).toBeInTheDocument();
+    await user.click(
+      within(screen.getByRole('list', { name: 'Branches' })).getByRole('button', {
+        name: /^Cyber Threat Intelligence Specialist:/,
+      }),
+    );
+    const board = screen.getByRole('group', {
+      name: 'Skills of Cyber Threat Intelligence Specialist',
+    });
+    expect(
+      within(board).getByRole('link', {
+        name: 'Cyber threats, started by 2 of 2 learners, started by most',
+      }),
+    ).toBeInTheDocument();
+    const half = within(board).getByRole('link', { name: /^Cyber threat actors,/ });
+    expect(half).toHaveAccessibleName(
+      'Cyber threat actors, started by 1 of 2 learners, started by most',
+    );
+    expect(
+      within(board).getAllByRole('link', { name: /ready for the group$/ }).length,
+    ).toBeGreaterThan(0);
+    half.focus();
+    expect(
+      await screen.findByRole('link', { name: 'Plan a session on it for Blue team' }),
+    ).toHaveAttribute('href', `#/sessions?plan=blue&focus=${encodeURIComponent(actors)}`);
+    expect(screen.getByRole('list', { name: 'Legend' })).toHaveTextContent('ready for the group');
+
+    // Back to my own forge
+    await user.selectOptions(screen.getByLabelText('Whose forge'), 'Mine');
+    expect(screen.queryByText(/a tile is lit/)).not.toBeInTheDocument();
   });
 });

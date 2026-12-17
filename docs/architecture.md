@@ -604,6 +604,8 @@ See [ADR 14](adr/0014-skill-level-scale.md).
   session still needs, reusing the rating grid and the evaluations.
 - M44: `carriedOver` (trainers) gives the latest action point and skill before a week,
   used by the logbook form and the session wrap-up.
+- M45: the forge takes a `group` search parameter; `groupTile` turns how many of its
+  learners started a skill into a tile.
 
 ## Path to a backend (no domain refactor)
 

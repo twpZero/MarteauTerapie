@@ -1,7 +1,7 @@
 # Roadmap
 
 Milestones are vertical slices: each ships working, tested features on GitHub Pages.
-M0 to M44 are done.
+M0 to M45 are done.
 
 | #   | Milestone           | Content                                                                                                                                                                    |
 | --- | ------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -50,6 +50,7 @@ M0 to M44 are done.
 | M42 | Pre-filled logbook  | Last week waits in a trainer’s inbox until logged, with the hours of the sessions they taught already in the form                                                          |
 | M43 | Session wrap-up     | After a session, one screen for what is left: the register, the focus ratings, the evaluations and the logbook action point                                                |
 | M44 | Action point kept   | A new logbook week starts from the latest action point and skill, kept while being worked on, changed once acquired                                                        |
+| M45 | Class forge         | Staff draw a group's forge: tiles lit where most of the group started, glowing where it is ready, planning a session in a click                                            |
 
 ## Carried over
 
