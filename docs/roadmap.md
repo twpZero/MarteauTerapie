@@ -1,7 +1,7 @@
 # Roadmap
 
 Milestones are vertical slices: each ships working, tested features on GitHub Pages.
-M0 to M59 are done.
+M0 to M60 are done.
 
 | #   | Milestone           | Content                                                                                                                                                                    |
 | --- | ------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -65,6 +65,7 @@ M0 to M59 are done.
 | M57 | Groups decide       | No more internal/external labels on people or content: organisations and groups decide who sees what                                                                       |
 | M58 | Legal name          | An encrypted legal name, read by the person and staff, printed only on certificates and verifiable badges                                                                  |
 | M59 | Role spaces         | Home, Learn, Teach, Manage, Me: every page in three clicks, bottom bar on phones                                                                                           |
+| M60 | Real-work exercises | ECSF deliverables, parts and tasks become practical lessons on know-how                                                                                                    |
 
 ## Carried over
 

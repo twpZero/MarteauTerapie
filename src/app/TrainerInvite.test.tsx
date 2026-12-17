@@ -11,6 +11,8 @@ describe('trainers on their content', () => {
     await createProfile(user, 'Olga');
     await user.type(screen.getByLabelText('Organisation name'), 'ACME');
     await user.click(screen.getByRole('button', { name: 'Create' }));
+    // The organisation exists once Olga's roles in it show.
+    await screen.findByTestId('my-roles');
     const org = Object.keys(tenancyOf(runtime.state).tenants)[0]!;
     const olga = Object.values(tenancyOf(runtime.state).tenants[org]!.members)[0]!.userId;
     await runtime.dispatch(trainersDrafts.importFramework(olga, org, cyberTrainers));
