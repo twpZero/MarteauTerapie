@@ -606,6 +606,8 @@ See [ADR 14](adr/0014-skill-level-scale.md).
   used by the logbook form and the session wrap-up.
 - M45: the forge takes a `group` search parameter; `groupTile` turns how many of its
   learners started a skill into a tile.
+- M46: `coachingDue` (trainers) says whether a logbook is quiet or an observation due;
+  `inboxOf` lists them for coaches, skipping records this device can't open.
 
 ## Path to a backend (no domain refactor)
 

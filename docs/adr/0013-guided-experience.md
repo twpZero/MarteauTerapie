@@ -171,3 +171,15 @@ existing features faster to use and easier to find, with as few new events as po
   sessions taught that week and no deliberate practice, to complete in the logbook.
 - Nothing new is stored: the page dispatches the same attendance, rating, evaluation and
   logbook events as the other screens.
+
+## Amendment: coach items in the inbox (M46)
+
+- The "Needs you" inbox (M18) also serves coaches; no second inbox. A coach hears about a
+  trainer they coach whose logbook has no entry for the last two full weeks, and about one
+  not observed for 30 days, with the next session that trainer teaches in the next two
+  weeks as a chance to observe. Managers hear about trainers who have no coach.
+- Both count from enrolment, so a new trainer has time to start.
+- A coach's device may hold a trainer's private records before it can open them. Those
+  trainers are left out rather than shown as quiet: the inbox never says "hasn't logged"
+  on a device that simply can't read the logbook yet.
+- Nothing new is stored; the trainer is not told, the coach decides how to follow up.
