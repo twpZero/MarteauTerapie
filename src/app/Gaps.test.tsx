@@ -1,4 +1,4 @@
-import { screen, within } from '@testing-library/react';
+import { screen, waitFor, within } from '@testing-library/react';
 import { catalogDrafts } from '@/modules/catalog';
 import { competencyDrafts as d, ecsfItemId } from '@/modules/competency';
 import { identityOf } from '@/modules/identity';
@@ -116,9 +116,13 @@ describe('what the catalog misses', () => {
 
     // Learners have no such page
     await switchTo(user, 'Sara');
-    window.location.hash = '#/catalog/gaps';
-    expect(
-      await screen.findByRole('heading', { name: '404' }, { timeout: 5000 }),
-    ).toBeInTheDocument();
+    // Switching profiles goes home once it settles: ask for the page until it answers.
+    await waitFor(
+      () => {
+        if (window.location.hash !== '#/catalog/gaps') window.location.hash = '#/catalog/gaps';
+        expect(screen.getByRole('heading', { name: '404' })).toBeInTheDocument();
+      },
+      { timeout: 10_000 },
+    );
   });
 });
