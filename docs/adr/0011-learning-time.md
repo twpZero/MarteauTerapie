@@ -68,3 +68,27 @@ it.
 - Not yet: signatures on the register (sign-in sheets signed by learners), learner
   self-check-in, a time budget per course with alerts, the funder's own file formats, and
   exporting time to an LRS as xAPI durations.
+
+## Amendment: certificates for a whole training (M51)
+
+- A training is rarely one course: it is a path of several courses, or a few days of
+  sessions with a group (five days is common). One certificate per course didn't fit what
+  a funder or an employer expects, one certificate for the training. A certificate now
+  covers one of three things: a course (as before), a training path, or a group's
+  sessions over a period.
+- A path certificate adds up every course of the path over the period: lessons completed
+  (standard time, else measured) and their live sessions.
+- A group certificate counts the group's sessions the learner attended (minutes late
+  and left early taken off), and the lessons completed meanwhile in the courses those
+  sessions belong to. Another group's sessions of the same course don't count. Its title
+  is typed in once, e.g. "SOC analyst bootcamp (5 days)", as a group's name is rarely
+  what should be printed; the sessions counted are kept in the certificate.
+- The dates printed are the first and last days actually followed within the period, and
+  the modality follows the sessions (in a room, online) and the self-paced work.
+- Learning time has a "Certificates for a training" panel: pick the group (and the
+  period) for its sessions, or a path. Its page lists every learner who followed the
+  training, their hours, dates and whether a certificate is signed, and signs the rest
+  in one go, naming the organisation as employer except for external learners, whose
+  employer is added on their own certificate. A learner's page links the trainings they
+  followed over the period.
+- Who may sign doesn't change: owners and admins.

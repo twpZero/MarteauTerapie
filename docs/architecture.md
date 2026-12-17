@@ -613,6 +613,7 @@ See [ADR 14](adr/0014-skill-level-scale.md).
   `crypto.subtle` with @noble/curves when the browser misses Ed25519 or X25519.
 - M49 ([ADR 22](adr/0022-skill-forge.md)): the forge measures its board and wraps wide tiers over several rows (`layoutBranch` takes a column limit), so no tile hides under the side panel or off a phone screen.
 - M50 ([ADR 10](adr/0010-trainer-programme.md)): flight records (`trainers.flight.recorded`, `trainers.flight.removed`), `flightsOf`, `hoursOf` with platform session hours per week from `taughtByWeek` (stats), and a logbook grouped by week.
+- M51 ([ADR 11](adr/0011-learning-time.md)): certificates for a path or a group's sessions (`pathTime`, `groupTrainingTime`), a shared certificate sheet, and a page that signs a training's certificates for every learner.
 
 ## Path to a backend (no domain refactor)
 
