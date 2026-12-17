@@ -1918,6 +1918,10 @@ label.file-button:focus-within {
   align-items: center;
   gap: 0.35rem;
 }
+.forge-role select {
+  max-width: 24rem;
+}
+
 .forge .forge-legend {
   display: flex;
   flex-direction: row;

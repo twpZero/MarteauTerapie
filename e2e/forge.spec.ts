@@ -75,4 +75,18 @@ test('the skill forge lights the tiles a learner earned, by role or by aptitude'
   await expect(
     page.getByRole('link', { name: /^Work under pressure, level 0 of 5, ready to start/ }),
   ).toBeVisible();
+
+  await page.getByRole('button', { name: 'NICE work roles' }).click();
+  await page.getByRole('button', { name: /^Protection and Defense \(PD\):/ }).click();
+  await page.getByLabel('Work role').selectOption({ label: 'Vulnerability Analysis' });
+  await expect(
+    page
+      .getByRole('group', { name: 'Skills of Vulnerability Analysis' })
+      .getByRole('link', { name: 'Computer networks security, level 2 of 5, forged' }),
+  ).toBeVisible();
+  if (process.env.FORGE_SHOT)
+    await page.screenshot({
+      path: process.env.FORGE_SHOT.replace('.png', '-nice.png'),
+      fullPage: true,
+    });
 });

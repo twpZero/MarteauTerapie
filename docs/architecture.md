@@ -596,6 +596,8 @@ See [ADR 14](adr/0014-skill-level-scale.md).
   tiers (`layoutBranch`) and draws generated octagonal tiles in SVG (`tiles.tsx`).
 - M40: `TrainerPage` orders its parts by reader (logbook first for the trainer) and lists
   them in a sticky menu.
+- M41: `forge/branches.ts` gathers a branch's values (`valuesUnder`) and items
+  (`itemsOf`), following the ECSF and NICE crosswalk for NICE branches.
 
 ## Path to a backend (no domain refactor)
 
