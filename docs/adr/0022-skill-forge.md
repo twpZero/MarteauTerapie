@@ -45,4 +45,16 @@ that feel, on the platform's theme: a hammer that mends, _marteau thérapie_.
 - The forge reads the same competencies and standings as the skill tree: nothing new is
   stored.
 - Branches with many roots are wide; the board scrolls sideways on small screens.
-- Any dimension could become a set of branches later, such as NICE work roles.
+- Any dimension could become a set of branches later.
+
+## Amendment: NICE work roles (M41)
+
+- A third arrangement uses the NICE dimension. The wheel shows its five categories; a
+  "Work role" select narrows the open category to one of its roles, or shows them all.
+- NICE has no items of its own, so a NICE branch also takes the items of the ECSF
+  profiles the crosswalk relates to it (Vulnerability Analysis brings the Penetration
+  Tester items), next to skills tagged with the role directly, such as starter skills.
+  The crosswalk is read both ways and only for NICE: job roles and aptitudes still show
+  what is tagged with them.
+- A target job that is a NICE work role opens its category with that role chosen.
+- The NICE arrangement shows only once the NICE framework is imported.

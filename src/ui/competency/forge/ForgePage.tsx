@@ -14,13 +14,18 @@ import { useRuntimeState } from '../../runtime/RuntimeProvider';
 import { useOrg } from '../../session/RequireOrg';
 import { useFramework, useLocalized } from '../common';
 import { useTarget } from '../TargetJob';
+import { itemsOf, valuesUnder } from './branches';
 import { layoutBranch } from './layout';
 import { Emblem, KeystoneShape, TileShape, type TileState } from './tiles';
 
-/** Ways to split the forge into branches: ECSF role profiles, or aptitude types. */
+/**
+ * Ways to split the forge into branches: ECSF role profiles, aptitude types, or NICE
+ * categories, whose work roles narrow a branch and borrow ECSF items through the crosswalk.
+ */
 const MODES = [
-  { id: 'roles', dimension: 'ecsf' },
-  { id: 'aptitudes', dimension: APTITUDE_DIMENSION },
+  { id: 'roles', dimension: 'ecsf', crosswalk: false },
+  { id: 'aptitudes', dimension: APTITUDE_DIMENSION, crosswalk: false },
+  { id: 'nice', dimension: 'nice', crosswalk: true },
 ] as const;
 type Mode = (typeof MODES)[number]['id'];
 
@@ -39,14 +44,17 @@ export function ForgePage() {
   const target = useTarget();
   const { label } = useLocalized();
   const [mode, setMode] = useState<Mode>('roles');
-  const dimension = MODES.find((m) => m.id === mode)!.dimension;
+  const { dimension, crosswalk } = MODES.find((m) => m.id === mode)!;
   const branches = Object.values(framework.values)
     .filter((v) => v.dimension === dimension && !v.parent)
     .sort((a, b) => label(a).localeCompare(label(b)));
   const [chosen, setChosen] = useState<string>();
+  // A target work role opens its category.
+  const targetTop = target && framework.values[target.id];
+  const targetBranch = targetTop?.parent ?? target?.id;
   const branch =
     branches.find((b) => b.id === chosen) ??
-    branches.find((b) => b.id === target?.id) ??
+    branches.find((b) => b.id === targetBranch) ??
     branches[0];
 
   return (
@@ -58,7 +66,7 @@ export function ForgePage() {
       <p className="lead">{t('forge.intro')}</p>
       <div className="inline" role="group" aria-label={t('forge.arrange')}>
         <span>{t('forge.arrange')}</span>
-        {MODES.map((m) => (
+        {MODES.filter((m) => m.id !== 'nice' || framework.dimensions.nice).map((m) => (
           <button
             key={m.id}
             type="button"
@@ -83,6 +91,7 @@ export function ForgePage() {
           branches={branches}
           branch={branch}
           target={target?.id}
+          crosswalk={crosswalk}
           onChoose={setChosen}
         />
       )}
@@ -95,12 +104,14 @@ function Forge({
   branches,
   branch,
   target,
+  crosswalk,
   onChoose,
 }: {
   framework: TenantCompetencies;
   branches: DimensionValue[];
   branch: DimensionValue;
   target: string | undefined;
+  crosswalk: boolean;
   onChoose: (id: string) => void;
 }) {
   const { t } = useI18n();
@@ -113,7 +124,15 @@ function Forge({
     return map;
   });
   const started = (id: string) => (levels.get(id)?.level ?? 0) > 0;
-  const of = (b: DimensionValue) => active.filter((c) => c.tags.includes(b.id));
+  const of = (id: string) => itemsOf(framework, valuesUnder(framework, id), { crosswalk });
+  const roles = Object.values(framework.values)
+    .filter((v) => v.parent === branch.id)
+    .sort((a, b) => label(a).localeCompare(label(b)));
+  const [role, setRole] = useState<string>();
+  const chosenRole =
+    roles.find((r) => r.id === role) ??
+    (role === undefined ? roles.find((r) => r.id === target) : undefined);
+  const shown = chosenRole ?? branch;
 
   return (
     <div className="forge stack">
@@ -122,7 +141,7 @@ function Forge({
           <Emblem />
         </li>
         {branches.map((b, i) => {
-          const items = of(b);
+          const items = of(b.id);
           const done = items.filter((c) => started(c.id)).length;
           const angle = (2 * Math.PI * i) / branches.length - Math.PI / 2;
           return (
@@ -145,7 +164,10 @@ function Forge({
                   done,
                   total: items.length,
                 })}
-                onClick={() => onChoose(b.id)}
+                onClick={() => {
+                  onChoose(b.id);
+                  setRole(undefined);
+                }}
               >
                 <KeystoneShape id={b.id} share={items.length ? done / items.length : 0} />
                 <span className="forge-keystone__name" aria-hidden="true">
@@ -156,13 +178,26 @@ function Forge({
           );
         })}
       </ul>
+      {roles.length > 0 && (
+        <label className="forge-role">
+          {t('forge.workRole')}
+          <select value={chosenRole?.id ?? ''} onChange={(e) => setRole(e.target.value)}>
+            <option value="">{t('forge.allRoles', { name: label(branch) })}</option>
+            {roles.map((r) => (
+              <option key={r.id} value={r.id}>
+                {label(r)}
+              </option>
+            ))}
+          </select>
+        </label>
+      )}
       <Branch
-        key={branch.id}
+        key={shown.id}
         framework={framework}
-        branch={branch}
-        items={of(branch)}
+        branch={shown}
+        items={of(shown.id)}
         levels={levels}
-        isTarget={branch.id === target}
+        isTarget={shown.id === target}
       />
       <Legend framework={framework} />
     </div>

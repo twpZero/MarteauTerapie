@@ -54,5 +54,24 @@ describe('skill forge', () => {
       screen.getByRole('heading', { level: 2, name: /^Know-how 0 of 66 started/ }),
     ).toBeInTheDocument();
     expect(screen.getByRole('list', { name: 'Legend' })).toHaveTextContent('rim: Soft skills');
+
+    // NICE categories borrow ECSF items through the crosswalk
+    await user.click(screen.getByRole('button', { name: 'NICE work roles' }));
+    await user.click(
+      within(screen.getByRole('list', { name: 'Branches' })).getByRole('button', {
+        name: /^Protection and Defense \(PD\):/,
+      }),
+    );
+    await user.selectOptions(screen.getByLabelText('Work role'), 'Threat Analysis');
+    expect(screen.getByRole('heading', { level: 2, name: /^Threat Analysis/ })).toBeInTheDocument();
+    expect(
+      within(screen.getByRole('group', { name: 'Skills of Threat Analysis' })).getByRole('link', {
+        name: 'Cyber threats, level 3 of 5, forged',
+      }),
+    ).toBeInTheDocument();
+    await user.selectOptions(screen.getByLabelText('Work role'), '');
+    expect(
+      screen.getByRole('heading', { level: 2, name: /^Protection and Defense \(PD\)/ }),
+    ).toBeInTheDocument();
   });
 });

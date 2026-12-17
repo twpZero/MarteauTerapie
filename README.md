@@ -35,8 +35,8 @@ trainer page), **M28** (XP and coins for teaching), **M29** (teaching statistics
 shareable teacher brief), **M31** (named credentials, also for trainers), **M32** (a grid of
 who can access what), **M33** (training paths), **M34** (PDFs in lessons), **M35**
 (account recovery), **M36** (attendees without an account), **M37** (an ECSF skill
-tree), **M38** (revised skill dependencies), **M39** (a skill forge) and **M40** (the
-logbook first for trainers) are done too. See [docs/roadmap.md](docs/roadmap.md).
+tree), **M38** (revised skill dependencies), **M39** (a skill forge), **M40** (the
+logbook first for trainers) and **M41** (NICE work roles in the forge) are done too. See [docs/roadmap.md](docs/roadmap.md).
 
 ## Getting started
 
