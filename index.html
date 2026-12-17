@@ -5,9 +5,59 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="description" content="Cybersecurity learning platform" />
     <title>MarteauTerapie</title>
+    <style>
+      .boot {
+        max-width: 40rem;
+        margin: 4rem auto;
+        padding: 0 1rem;
+        font:
+          1rem/1.5 system-ui,
+          sans-serif;
+      }
+    </style>
+    <script>
+      // Before the app: say something rather than leave a blank page if it can't start.
+      (function () {
+        var fr = /^fr/i.test(navigator.language || '');
+        var text = {
+          slow: fr
+            ? 'Le démarrage prend plus de temps que prévu. Si rien ne change, essayez une version récente de Chrome, Edge, Firefox, Safari ou Opera, hors navigation privée.'
+            : 'Starting takes longer than expected. If nothing changes, try a recent Chrome, Edge, Firefox, Safari or Opera, outside private browsing.',
+          error: fr
+            ? 'MarteauTerapie ne peut pas démarrer dans ce navigateur. Mettez-le à jour ou essayez-en un autre. Détail :'
+            : 'MarteauTerapie cannot start in this browser. Update it or try another one. Detail:',
+        };
+        function show(kind, detail) {
+          if (window.__mtReady) return;
+          var root = document.getElementById('root');
+          if (!root) return;
+          root.innerHTML = '';
+          var p = document.createElement('p');
+          p.setAttribute('role', 'alert');
+          p.className = 'boot';
+          p.textContent = text[kind] + (detail ? ' ' + detail : '');
+          root.appendChild(p);
+        }
+        window.__mtBootTimer = setTimeout(function () {
+          show('slow');
+        }, 15000);
+        window.addEventListener(
+          'error',
+          function (e) {
+            var target = e.target;
+            if (target && target.tagName === 'SCRIPT') show('error', target.src);
+            else if (e.message) show('error', e.message);
+          },
+          true,
+        );
+        window.addEventListener('unhandledrejection', function (e) {
+          show('error', String(e.reason && e.reason.message ? e.reason.message : e.reason));
+        });
+      })();
+    </script>
   </head>
   <body>
-    <div id="root"></div>
+    <div id="root"><p class="boot" aria-live="polite">MarteauTerapie…</p></div>
     <script type="module" src="/src/app/main.tsx"></script>
   </body>
 </html>
