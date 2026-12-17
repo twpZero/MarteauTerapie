@@ -1,7 +1,7 @@
 # Roadmap
 
 Milestones are vertical slices: each ships working, tested features on GitHub Pages.
-M0 to M41 are done.
+M0 to M42 are done.
 
 | #   | Milestone           | Content                                                                                                                                                                    |
 | --- | ------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -47,6 +47,7 @@ M0 to M41 are done.
 | M39 | Skill forge         | A wheel of branches (job roles or aptitudes) with octagonal tiles generated on the hammer theme, lit as they are earned, glowing when ready                                |
 | M40 | Logbook first       | The logbook first on a trainer’s own page, with a reminder for the current week; after the grade for coaches; a menu of the page’s parts                                   |
 | M41 | NICE in the forge   | NICE work roles arrange the forge: five categories, a work-role filter, and ECSF items borrowed through the crosswalk                                                      |
+| M42 | Pre-filled logbook  | Last week waits in a trainer’s inbox until logged, with the hours of the sessions they taught already in the form                                                          |
 
 ## Carried over
 
