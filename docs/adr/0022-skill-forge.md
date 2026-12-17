@@ -72,3 +72,17 @@ that feel, on the platform's theme: a hammer that mends, _marteau thérapie_.
 - A group forge has no locked state: locks belong to each learner.
 - It shows what the coverage page already shows to the same people, as a picture: no new
   access and nothing stored.
+
+## Amendment: wide branches wrap (M49)
+
+- A branch used to lay each tier on one row. Knowledge and know-how hold sixty-odd items,
+  so the board ran far past the screen: the side panel covered the right-hand tiles and a
+  phone showed three of them. A tier now wraps over as many rows as the board's measured
+  width needs, filled evenly (four items over a limit of three make two rows of two),
+  with short rows centred and a wider gap between tiers than between the rows of one
+  tier.
+- The board measures itself and follows resizes, so the same branch shows eight or nine
+  tiles across on a desk and three on a phone. The side panel moves below the board under
+  900 pixels.
+- On a phone the branch picker is a row of keystones rather than a wheel; it had fallen
+  back to a column.

@@ -1796,6 +1796,11 @@ label.file-button:focus-within {
 }
 .forge-board__scroll {
   overflow-x: auto;
+  min-width: 0;
+}
+.forge-board__scroll svg {
+  display: block;
+  margin: 0 auto;
 }
 .forge-inspector a {
   color: var(--forge-molten);
@@ -1803,14 +1808,20 @@ label.file-button:focus-within {
 .forge-inspector .hint {
   color: #cdbfb2;
 }
+@media (max-width: 900px) {
+  .forge-board {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
 @media (max-width: 720px) {
   .forge-board {
-    grid-template-columns: 1fr;
+    padding: 0.5rem;
   }
   .forge-wheel {
     aspect-ratio: auto;
     border-radius: 0.75rem;
     display: flex;
+    flex-direction: row;
     flex-wrap: wrap;
     justify-content: center;
     gap: 0.25rem;
