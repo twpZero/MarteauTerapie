@@ -36,7 +36,7 @@ shareable teacher brief), **M31** (named credentials, also for trainers), **M32*
 who can access what), **M33** (training paths), **M34** (PDFs in lessons), **M35**
 (account recovery), **M36** (attendees without an account), **M37** (an ECSF skill
 tree), **M38** (revised skill dependencies), **M39** (a skill forge), **M40** (the
-logbook first for trainers), **M41** (NICE work roles in the forge), **M42** (a pre-filled logbook), **M43** (a one-screen session wrap-up), **M44** (the action point carried over), **M45** (a class forge) and **M46** (coach items in the inbox) are done too. See [docs/roadmap.md](docs/roadmap.md).
+logbook first for trainers), **M41** (NICE work roles in the forge), **M42** (a pre-filled logbook), **M43** (a one-screen session wrap-up), **M44** (the action point carried over), **M45** (a class forge), **M46** (coach items in the inbox) and **M47** (no locks in the starter skills) are done too. See [docs/roadmap.md](docs/roadmap.md).
 
 ## Getting started
 

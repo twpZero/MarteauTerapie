@@ -1,4 +1,4 @@
-import type { EventDraft } from '@/core';
+import type { EventDraft, RequirementExpr } from '@/core';
 import { accessDrafts, accessModule } from '../access';
 import { catalogDrafts as c, catalogModule, flagSpec } from '../catalog';
 import { groupDrafts, groupsModule } from '../groups';
@@ -139,7 +139,7 @@ describe('competency: seed frameworks', () => {
     expect(Math.max(...items.map((c) => depth(c.id)))).toBeGreaterThanOrEqual(6);
   });
 
-  it('links the starter skills to what they build on, keeping its few locks', () => {
+  it('links the starter skills to what they build on, and locks none of them', () => {
     const skills = starterSkills.competencies ?? [];
     const of = (id: string) => skills.find((c) => c.id === id)!;
     expect(of('threat-intel').buildsOn).toEqual(['osint', 'log-analysis']);
@@ -156,13 +156,16 @@ describe('competency: seed frameworks', () => {
       'teaching',
       'threat-modelling',
     ]);
-    expect(skills.filter((c) => c.requires).map((c) => c.id)).toEqual([
+    expect(of('exploitation')).toMatchObject({ parent: 'recon', buildsOn: ['linux', 'windows'] });
+    // The former locks are cleared on update; the others keep an organisation's own
+    expect(skills.filter((c) => c.requires === null).map((c) => c.id)).toEqual([
       'recon',
       'exploitation',
       'incident-handling',
       'architecture',
       'leadership',
     ]);
+    expect(skills.filter((c) => c.requires)).toEqual([]);
   });
 
   it('refuses unknown or circular recommended orders', () => {
@@ -254,7 +257,7 @@ describe('competency: seed frameworks', () => {
       'ecsf-nice',
       'starter',
     ]);
-    expect(h.t().frameworks.starter).toMatchObject({ importedBy: 'tom', version: '2026.3' });
+    expect(h.t().frameworks.starter).toMatchObject({ importedBy: 'tom', version: '2026.4' });
     // Another organisation starts empty.
     expect(tenantOf(h.s(), 'other').competencies).toEqual({});
   });
@@ -449,8 +452,34 @@ describe('competency: levels', () => {
     expect(levelInfo(h.s(), 'acme', 'sara', 'ghost')).toMatchObject({ level: 0, levels: 0 });
   });
 
+  it('drops the old starter locks on update, keeping an organisation’s own', async () => {
+    const h = await seeded();
+    const networking = { kind: 'competency' as const, ref: 'networking', min: 1 };
+    // A lock version 2026.3 set, and one the organisation added
+    await h.run(
+      d.save('olga', 'acme', { id: 'recon', name: 'Reconnaissance', requires: networking }),
+    );
+    await h.run(
+      d.save('olga', 'acme', { id: 'web-testing', name: 'Web testing', requires: networking }),
+    );
+    await h.run(d.importFramework('olga', 'acme', starterSkills));
+    expect(h.t().competencies.recon?.requires).toBeUndefined();
+    expect(h.t().competencies.recon?.buildsOn).toBeUndefined();
+    expect(h.t().competencies['web-testing']?.requires).toEqual(networking);
+  });
+
   it('locks a competency until its prerequisites are met', async () => {
     const h = await seeded();
+    // The starter skills lock nothing; an organisation adds its own locks
+    const lock = (id: string, name: string, requires: RequirementExpr) =>
+      h.run(d.save('olga', 'acme', { id, name, requires }));
+    await lock('recon', 'Reconnaissance', { kind: 'competency', ref: 'networking', min: 1 });
+    await lock('exploitation', 'Exploitation and privilege escalation', {
+      all: [
+        { kind: 'competency', ref: 'recon', min: 1 },
+        { kind: 'competency', ref: 'linux', min: 1 },
+      ],
+    });
     await h.run(d.grant('tom', 'acme', 'exploitation', 'sara', { level: 2 }));
     expect(levelInfo(h.s(), 'acme', 'sara', 'exploitation')).toMatchObject({
       level: 0,

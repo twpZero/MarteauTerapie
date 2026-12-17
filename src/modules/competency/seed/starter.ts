@@ -1,4 +1,3 @@
-import type { RequirementExpr } from '@/core';
 import type { CompetencyInput, FrameworkBundle } from '../types';
 import { ecsfId } from './ecsf';
 import { INDUSTRY_SCALE } from './levels';
@@ -23,7 +22,6 @@ const CATEGORIES: [string, string][] = [
   ['education', 'Education and research'],
 ];
 
-const at = (ref: string, min = 1): RequirementExpr => ({ kind: 'competency', ref, min });
 const domain = (id: string) => `domain.${id}`;
 const category = (id: string) => `category.${id}`;
 
@@ -36,10 +34,12 @@ interface Skill {
   ecsf?: string[];
   nice?: string[];
   parent?: string;
-  requires?: RequirementExpr;
-  /** Recommended first, never locking (M38) */
+  /** Recommended first, never locking (M38). The bundle locks nothing (M47). */
   buildsOn?: string[];
 }
+
+/** Skills locked up to version 2026.3: now only recommended after their foundations. */
+const UNLOCKED = ['recon', 'exploitation', 'incident-handling', 'architecture', 'leadership'];
 
 const SKILLS: Skill[] = [
   {
@@ -84,7 +84,6 @@ const SKILLS: Skill[] = [
     ecsf: ['Penetration Tester'],
     nice: ['Vulnerability Analysis'],
     parent: 'networking',
-    requires: at('networking'),
   },
   {
     id: 'web-testing',
@@ -106,8 +105,7 @@ const SKILLS: Skill[] = [
     ecsf: ['Penetration Tester'],
     nice: ['Vulnerability Analysis'],
     parent: 'recon',
-    requires: { all: [at('recon'), at('linux')] },
-    buildsOn: ['windows'],
+    buildsOn: ['linux', 'windows'],
   },
   {
     id: 'osint',
@@ -147,7 +145,6 @@ const SKILLS: Skill[] = [
     ecsf: ['Cyber Incident Responder'],
     nice: ['Incident Response'],
     parent: 'log-analysis',
-    requires: at('log-analysis'),
     buildsOn: ['windows'],
   },
   {
@@ -199,7 +196,6 @@ const SKILLS: Skill[] = [
     ecsf: ['Cybersecurity Architect'],
     nice: ['Cybersecurity Architecture', 'Enterprise Architecture'],
     parent: 'threat-modelling',
-    requires: at('threat-modelling'),
     buildsOn: ['cloud-security', 'cryptography'],
   },
   {
@@ -240,7 +236,6 @@ const SKILLS: Skill[] = [
     ecsf: ['Chief Information Security Officer (CISO)'],
     nice: ['Executive Cybersecurity Leadership'],
     parent: 'risk-management',
-    requires: at('risk-management', 2),
     buildsOn: ['compliance'],
   },
   {
@@ -277,14 +272,15 @@ const competencies: CompetencyInput[] = SKILLS.map((s) => ({
     ...(s.nice ?? []).map(niceId),
   ],
   ...(s.parent ? { parent: s.parent } : {}),
-  ...(s.requires ? { requires: s.requires } : {}),
+  // Clears the locks earlier versions set; locks an organisation added elsewhere stay.
+  ...(UNLOCKED.includes(s.id) ? { requires: null } : {}),
   buildsOn: s.buildsOn ?? null,
 }));
 
 export const starterSkills: FrameworkBundle = {
   id: 'starter',
   name: 'MarteauTerapie starter skills',
-  version: '2026.3',
+  version: '2026.4',
   note: 'A starting skill tree written for MarteauTerapie, tagged with ECSF profiles and NICE work roles. Not an official ENISA or NIST statement: adapt it freely.',
   requires: ['ecsf', 'nice'],
   dimensions: [
