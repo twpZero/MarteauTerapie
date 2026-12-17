@@ -69,7 +69,8 @@ export async function createGroup(user: User, group: string, members: string[]) 
 }
 
 export async function importFrameworks(user: User) {
-  await user.click(screen.getByRole('link', { name: 'Skills' }));
+  // The menu shows once the organisation exists.
+  await user.click(await screen.findByRole('link', { name: 'Skills' }));
   await user.click((await screen.findAllByRole('link', { name: 'Manage the framework' }))[0]!);
   await user.click(await screen.findByRole('button', { name: 'Import all' }));
   await waitFor(() => expect(screen.getAllByText('Imported')).toHaveLength(5));
