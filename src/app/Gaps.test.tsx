@@ -39,12 +39,26 @@ describe('what the catalog misses', () => {
       'Cyber Threat Intelligence Specialist',
     );
     const summary = screen.getByLabelText('Coverage');
-    expect(summary).toHaveTextContent('Taught by a course1');
+    expect(summary).toHaveTextContent('Every level taught0');
+    expect(summary).toHaveTextContent('Some levels only1');
     const table = screen.getByRole('table', {
       name: 'Skills of Cyber Threat Intelligence Specialist and what teaches them',
     });
-    expect(within(table).queryByRole('link', { name: 'Cyber threats' })).toBeNull();
-    expect(within(table).getByRole('link', { name: 'Cyber threat actors' })).toBeInTheDocument();
+    const head = (name: string) =>
+      within(table)
+        .queryAllByRole('rowheader')
+        .find((h) => h.querySelector('a')?.textContent === name) ?? null;
+    const row = (name: string) => head(name)!.closest('tr')!;
+    // A course teaching the basics leaves the higher levels missing
+    expect(row('Cyber threats')).toHaveTextContent(/Up to level 1 of 5 \(\w+/);
+    // What a skill builds on, and how far that is taught
+    expect(row('Cyber threat actors')).toHaveTextContent(
+      /None of 5 levels.*Cyber threats level 1\/5/,
+    );
+
+    await user.click(screen.getByLabelText('Not taught at all'));
+    expect(head('Cyber threats')).toBeNull();
+    expect(head('Cyber threat actors')).toBeInTheDocument();
 
     // Every skill, the taught ones last, with their courses
     await user.click(screen.getByLabelText('Every skill'));
@@ -52,33 +66,60 @@ describe('what the catalog misses', () => {
     expect(rows.at(-1)).toHaveTextContent(/Cyber threats.*Threats 101 \(draft\)/);
 
     // For the group: what it already started, least started first
-    await user.click(screen.getByLabelText('Only the gaps'));
+    await user.click(screen.getByLabelText('Not taught at all'));
     await user.selectOptions(screen.getByLabelText('For a group'), 'Blue team');
-    const actors = within(table).getByRole('link', { name: 'Cyber threat actors' }).closest('tr')!;
+    const actors = row('Cyber threat actors');
     expect(actors).toHaveTextContent('1 of 1');
     expect(within(table).getAllByRole('row').at(-1)).toBe(actors);
 
-    // Two gaps become a draft course aligned with them
+    // Chosen gaps, with the untaught skills they build on offered too
     await user.click(within(table).getByLabelText('Choose Cyber threat actors'));
-    const second = within(table).getAllByRole('checkbox')[1]!;
-    await user.click(second);
-    const chosen = screen.getByRole('region', { name: '2 skills chosen' });
+    const shaky = within(table)
+      .getAllByRole('row')
+      .find((r) =>
+        [...r.querySelectorAll('.foundations li')].some(
+          (li) =>
+            li.querySelector('.tag--warn') && !li.textContent!.startsWith('Cyber threat actors'),
+        ),
+      )!;
+    await user.click(within(shaky).getByRole('checkbox'));
+    let chosen = screen.getByRole('region', { name: '2 skills chosen' });
     expect(
       within(chosen).getByRole('button', { name: /^Plan a session on them for Blue team/ }),
     ).toBeInTheDocument();
+    expect(chosen).toHaveTextContent(/builds? on ha(s|ve) no course yet/);
+    await user.click(within(chosen).getByRole('button', { name: /^Add (it|them) to the choice$/ }));
+    chosen = screen.getByRole('region', { name: /^\d+ skills chosen$/ });
+    expect(within(chosen).queryByRole('button', { name: /to the choice/ })).toBeNull();
+    const count = Number(/\d+/.exec(within(chosen).getByRole('heading').textContent!)![0]);
+    expect(count).toBeGreaterThan(2);
+
+    // A skill taught up to level 1 is drafted at level 2
+    await user.click(screen.getByLabelText('Every skill'));
+    await user.click(within(table).getByLabelText('Choose Cyber threats'));
+    chosen = screen.getByRole('region', { name: `${count + 1} skills chosen` });
     await user.type(within(chosen).getByLabelText('Course title'), 'Threat intel basics');
     await user.click(
-      within(chosen).getByRole('button', { name: 'Draft a course for these 2 skills' }),
+      within(chosen).getByRole('button', {
+        name: `Draft a course for these ${count + 1} skills`,
+      }),
     );
     expect(await screen.findByRole('heading', { name: 'Edit course' })).toBeInTheDocument();
     expect(screen.getByLabelText('Title')).toHaveValue('Threat intel basics');
     const align = screen.getByRole('region', { name: 'Competencies granted' });
-    expect(within(align).getAllByText(/level 1, 10 points/)).toHaveLength(2);
+    expect(within(align).getAllByText(/level 1, 10 points/)).toHaveLength(count);
     expect(within(align).getByText(/Cyber threat actors/)).toBeInTheDocument();
+    expect(
+      within(align)
+        .getByText(/level 2, 10 points/)
+        .closest('li'),
+    ).toHaveTextContent(/^Cyber threats/);
 
     // Learners have no such page
     await switchTo(user, 'Sara');
     window.location.hash = '#/catalog/gaps';
-    expect(await screen.findByRole('heading', { name: '404' })).toBeInTheDocument();
+    expect(
+      await screen.findByRole('heading', { name: '404' }, { timeout: 5000 }),
+    ).toBeInTheDocument();
   });
 });

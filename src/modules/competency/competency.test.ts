@@ -86,6 +86,7 @@ async function withCourse(h: H) {
 
 const course = { kind: 'course', id: 'web-101' };
 const exercise = { kind: 'exercise', id: 'x1' };
+const lesson = { kind: 'lesson', id: 'l1' };
 
 describe('competency: seed frameworks', () => {
   it('ships consistent ECSF, NICE, crosswalk and starter bundles', () => {
@@ -550,12 +551,18 @@ describe('competency: content coverage', () => {
       courses: [{ id: 'web-101', title: 'Web', published: true }],
       paths: [],
       sessions: 0,
+      reach: 1,
     });
     expect(map.get('recon')).toEqual({
       courses: [{ id: 'web-101', title: 'Web', published: true }],
       paths: [{ id: 'p1', title: 'Pentest' }],
       sessions: 1,
+      reach: 1,
     });
+    // Points from every aligned course add up to the level they reach
+    const tops = tenantOf(h.s(), 'acme').competencies['web-testing']!.thresholds;
+    await h.run(d.align('tom', 'acme', lesson, 'web-testing', { level: 0, points: tops[2]! }));
+    expect(contentCoverage(h.s(), 'acme').get('web-testing')?.reach).toBe(3);
     expect(map.has('ghost')).toBe(false);
 
     // Archived content teaches nothing any more
@@ -565,6 +572,7 @@ describe('competency: content coverage', () => {
       courses: [],
       paths: [],
       sessions: 1,
+      reach: 0,
     });
   });
 });

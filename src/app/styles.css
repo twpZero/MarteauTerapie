@@ -2113,3 +2113,26 @@ label.file-button:focus-within {
 .skill-picker input[type='search'] {
   max-width: 100%;
 }
+
+/* Levels a skill is taught up to, on the catalog gaps page */
+.level-reach {
+  white-space: nowrap;
+}
+.pips {
+  display: inline-flex;
+  gap: 2px;
+  vertical-align: middle;
+}
+.pip {
+  width: 0.55rem;
+  height: 0.55rem;
+  border-radius: 2px;
+  border: 1px solid var(--muted);
+}
+.pip--on {
+  background: var(--accent);
+  border-color: var(--accent);
+}
+.foundations li {
+  white-space: nowrap;
+}
