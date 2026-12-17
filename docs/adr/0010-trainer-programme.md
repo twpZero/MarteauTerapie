@@ -122,3 +122,11 @@ Trainers page; importing it again replaces the framework and keeps every record.
   elsewhere still counts.
 - The hours come from the shared session schedule, so nothing new is stored and the
   logbook stays private.
+
+## Amendment: the action point carries over (M44)
+
+- An action point is worked on for weeks more often than it is done in one, so a week not
+  logged yet starts from the latest action point and skill of an earlier week, with a note
+  saying where they come from. The trainer keeps them, or changes them once the point is
+  acquired. The session wrap-up does the same.
+- Weeks already logged show what was logged: nothing is carried over them.
