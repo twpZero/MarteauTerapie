@@ -1042,6 +1042,52 @@ input.narrow {
   border-radius: 4px 4px 0 0;
   background: var(--accent);
 }
+.columns__stack {
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  width: 100%;
+  max-width: 24px;
+  height: 100%;
+}
+.columns__stack .columns__bar {
+  border-radius: 0;
+}
+.columns__stack .columns__bar:first-child {
+  border-radius: 4px 4px 0 0;
+}
+.columns__bar--second {
+  background: color-mix(in srgb, var(--accent) 40%, var(--surface));
+}
+.chart-key {
+  flex-direction: row;
+  flex-wrap: wrap;
+  gap: 0.25rem 1rem;
+  margin-bottom: 0.5rem;
+  color: var(--muted);
+  font-size: 0.85rem;
+}
+.chart-key__swatch {
+  display: inline-block;
+  width: 0.75rem;
+  height: 0.75rem;
+  border-radius: 2px;
+  background: var(--accent);
+  vertical-align: middle;
+}
+.chart-key__swatch--second {
+  background: color-mix(in srgb, var(--accent) 40%, var(--surface));
+}
+.flight-week h4 {
+  margin: 0;
+}
+.flight-records > li + li {
+  border-top: 1px solid var(--border);
+  padding-top: 0.4rem;
+}
+.flight-records p {
+  margin: 0.15rem 0;
+}
 .columns__axis {
   display: flex;
   justify-content: space-between;

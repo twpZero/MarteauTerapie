@@ -1,7 +1,8 @@
-import type { Trainer } from './types';
+import type { Flight, Trainer } from './types';
 import {
   carriedOver,
   coachingDue,
+  flightsOf,
   localDay,
   mondayOf,
   shiftDay,
@@ -22,7 +23,18 @@ const trainer = (since: string, weeks: string[]): Trainer => ({
   log: Object.fromEntries(
     weeks.map((week) => [week, { week, teaching: 1, deliberate: 1, at: since }]),
   ),
+  flights: [],
   observations: [],
+});
+
+const flight = (date: string, more: Partial<Flight> = {}): Flight => ({
+  id: `f-${date}`,
+  date,
+  week: mondayOf(date),
+  teaching: 0,
+  deliberate: 0,
+  at: `${date}T18:00:00.000Z`,
+  ...more,
 });
 
 const local = (day: string, time = '12:00') => new Date(`${day}T${time}:00`).getTime();
@@ -53,13 +65,34 @@ describe('trainers: logbook weeks', () => {
     const t = trainer('2026-01-01T00:00:00.000Z', ['2025-12-29', '2026-01-05', '2026-01-12']);
     t.log['2025-12-29'] = { ...t.log['2025-12-29']!, actionPoint: 'Slow down', skill: 'S1' };
     t.log['2026-01-05'] = { ...t.log['2026-01-05']!, skill: 'H2' };
-    expect(carriedOver(t, '2026-01-12')).toEqual({ week: '2026-01-05', skill: 'H2' });
+    expect(carriedOver(t, '2026-01-12')).toEqual({ date: '2026-01-05', skill: 'H2' });
     expect(carriedOver(t, '2026-01-05')).toEqual({
-      week: '2025-12-29',
+      date: '2025-12-29',
       actionPoint: 'Slow down',
       skill: 'S1',
     });
     expect(carriedOver(t, '2025-12-29')).toBeUndefined();
+    // Flight records carry over the same way, the latest first
+    t.flights.push(flight('2026-01-14', { actionPoint: 'Ask more questions' }));
+    expect(carriedOver(t)).toEqual({ date: '2026-01-14', actionPoint: 'Ask more questions' });
+    expect(carriedOver(t, '2026-01-14')).toEqual({ date: '2026-01-05', skill: 'H2' });
+  });
+
+  it('lists flight records with the weeks kept before them, latest first', () => {
+    const t = trainer('2026-01-01T00:00:00.000Z', ['2026-01-05']);
+    t.flights.push(flight('2026-01-14'), flight('2026-01-15'));
+    t.flights.push(flight('2026-01-14', { id: 'later', at: '2026-01-14T20:00:00.000Z' }));
+    expect(flightsOf(t).map((f) => f.id)).toEqual([
+      'f-2026-01-15',
+      'later',
+      'f-2026-01-14',
+      'week:2026-01-05',
+    ]);
+    expect(flightsOf(t).at(-1)).toMatchObject({ date: '2026-01-05', legacy: true });
+    // A record in a week logs it: the inbox and the coaches stop asking
+    const tuesday = local('2026-01-20');
+    expect(weekToLog(t, tuesday)).toBe('2026-01-19');
+    expect(coachingDue(t, local('2026-01-27'))).toEqual({});
   });
 
   it('tells coaches about two quiet weeks and an observation due', () => {

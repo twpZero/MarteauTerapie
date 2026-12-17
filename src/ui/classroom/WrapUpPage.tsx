@@ -10,15 +10,11 @@ import {
   type LiveSession,
 } from '@/modules/classroom';
 import { groupByAptitude } from '@/modules/competency';
-import { taughtBetween } from '@/modules/stats';
 import {
   activeTrainer,
   carriedOver,
   localDay,
-  mondayOf,
   trainersDrafts as d,
-  weekSpan,
-  type LogEntryPayload,
   type Trainer,
   type TrainerFramework,
 } from '@/modules/trainers';
@@ -56,7 +52,6 @@ function WrapUp({ session }: { session: LiveSession }) {
   const { framework: programme } = useProgramme();
   const w = useRuntimeState((r) => wrapUpOf(r.state, tenantId, session));
   const me = useRuntimeState((r) => activeTrainer(r.state, tenantId, userId));
-  const week = mondayOf(localDay(Date.parse(session.start)));
   const [opened] = useState(() => Date.now());
   const started = opened >= Date.parse(session.start);
 
@@ -90,7 +85,13 @@ function WrapUp({ session }: { session: LiveSession }) {
         ]
       : []),
     ...(me && programme
-      ? [{ id: 'logbook', label: t('wrapUp.logbook'), done: !!me.log[week]?.actionPoint }]
+      ? [
+          {
+            id: 'logbook',
+            label: t('wrapUp.logbook'),
+            done: me.flights.some((f) => f.session === session.id),
+          },
+        ]
       : []),
   ];
   const left = steps.filter((s) => !s.done).length;
@@ -135,7 +136,7 @@ function WrapUp({ session }: { session: LiveSession }) {
             </section>
           )}
           {session.rubric && <RubricPart session={session} />}
-          {me && programme && <LogbookPart framework={programme} trainer={me} week={week} />}
+          {me && programme && <LogbookPart framework={programme} trainer={me} session={session} />}
         </>
       )}
     </section>
@@ -217,63 +218,65 @@ function Attendance({ session, unmarked }: { session: LiveSession; unmarked: str
   );
 }
 
-/** What to change next time, written into the logbook week of the session. */
+/**
+ * What to change next time, as a flight record dated on the session's day. The session's
+ * hours count in the logbook on their own, so the record adds none.
+ */
 function LogbookPart({
   framework,
   trainer,
-  week,
+  session,
 }: {
   framework: TrainerFramework;
   trainer: Trainer;
-  week: string;
+  session: LiveSession;
 }) {
-  const { t, tn, locale } = useI18n();
+  const { t, locale } = useI18n();
   const text = useText();
   const { tenantId, userId, dispatch } = useOrg();
-  const entry = trainer.log[week];
-  const taught = useRuntimeState((r) => {
-    const [from, to] = weekSpan(week);
-    return taughtBetween(r.state, tenantId, userId, from, to, Date.now());
-  });
-  const carry = entry ? undefined : carriedOver(trainer, week);
-  const [actionPoint, setActionPoint] = useState(entry?.actionPoint ?? carry?.actionPoint ?? '');
-  const [skill, setSkill] = useState(entry?.skill ?? carry?.skill ?? '');
-  const [saved, setSaved] = useState(false);
-  const save = useAction(() => {
-    const kept: LogEntryPayload = entry
-      ? {
-          week,
-          teaching: entry.teaching,
-          deliberate: entry.deliberate,
-          ...(entry.evidence ? { evidence: entry.evidence } : {}),
-          ...(entry.measures ? { measures: entry.measures } : {}),
-          ...(entry.note ? { note: entry.note } : {}),
-        }
-      : { week, teaching: Math.round(taught.hours * 100) / 100, deliberate: 0 };
-    return dispatch(
-      d.log(userId, tenantId, {
-        ...kept,
+  const date = localDay(Date.parse(session.start));
+  const recorded = trainer.flights.find((f) => f.session === session.id);
+  const carry = carriedOver(trainer);
+  const [actionPoint, setActionPoint] = useState(carry?.actionPoint ?? '');
+  const [skill, setSkill] = useState(carry?.skill ?? '');
+  const hours = (Date.parse(session.end) - Date.parse(session.start)) / 3_600_000;
+  const save = useAction(() =>
+    dispatch(
+      d.flight(userId, tenantId, {
+        date,
+        teaching: 0,
+        deliberate: 0,
+        session: session.id,
         ...(skill ? { skill } : {}),
         ...(actionPoint.trim() ? { actionPoint: actionPoint.trim() } : {}),
       }),
-    );
-  });
+    ),
+  );
   const submit = async (e: FormEvent) => {
     e.preventDefault();
-    setSaved(false);
-    if (await save.run()) setSaved(true);
+    await save.run();
   };
+  if (recorded)
+    return (
+      <section className="card stack" aria-labelledby="wrap-logbook">
+        <h2 id="wrap-logbook">{t('trainers.logbook')}</h2>
+        <p role="status">
+          {t('wrapUp.logbookSaved', { date: recorded.date })} {recorded.actionPoint}
+        </p>
+        <p>
+          <Link to={`/trainers/${userId}`}>{t('wrapUp.openLogbook')}</Link>
+        </p>
+      </section>
+    );
   return (
     <section className="card stack" aria-labelledby="wrap-logbook">
       <h2 id="wrap-logbook">{t('trainers.logbook')}</h2>
       <form className="stack" aria-label={t('wrapUp.logbookForm')} onSubmit={(e) => void submit(e)}>
         <p className="hint">
-          {entry
-            ? t('wrapUp.logbookExisting', { week })
-            : tn('wrapUp.logbookNew', taught.sessions, {
-                week,
-                hours: taught.hours.toLocaleString(locale, { maximumFractionDigits: 2 }),
-              })}
+          {t('wrapUp.logbookNew', {
+            date,
+            hours: hours.toLocaleString(locale, { maximumFractionDigits: 2 }),
+          })}
         </p>
         <label>
           {t('trainers.actionPoint')}
@@ -285,7 +288,7 @@ function LogbookPart({
           />
         </label>
         {carry && actionPoint === (carry.actionPoint ?? '') && (
-          <p className="hint">{t('trainers.carriedOver', { week: carry.week })}</p>
+          <p className="hint">{t('trainers.carriedOver', { date: carry.date })}</p>
         )}
         <label>
           {t('trainers.skillWorked')}
@@ -304,7 +307,6 @@ function LogbookPart({
           </button>{' '}
           <Link to={`/trainers/${userId}`}>{t('wrapUp.openLogbook')}</Link>
         </p>
-        {saved && <p role="status">{t('common.saved')}</p>}
         <ErrorText error={save.error} />
       </form>
     </section>

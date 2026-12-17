@@ -5,6 +5,7 @@ import {
   VALIDATION,
   WHERE,
   type AssessmentPayload,
+  type FlightPayload,
   type LogEntryPayload,
   type ObservationPayload,
   type PlanPayload,
@@ -193,14 +194,8 @@ export const coachesErrors = (p: unknown): string[] => {
 export const noteErrors = (v: unknown) =>
   isText(v, 1000) ? [] : ['note is at most 1000 characters'];
 
-export function logErrors(p: unknown): string[] {
-  const l = (p ?? {}) as Loose<LogEntryPayload>;
+const extrasErrors = (l: Loose<LogEntryPayload>): string[] => {
   const errors: string[] = [];
-  if (!isDay(l.week) || new Date(`${l.week as string}T00:00:00Z`).getUTCDay() !== 1) {
-    errors.push('week is the Monday of the week (YYYY-MM-DD)');
-  }
-  if (!isNumber(l.teaching, 0, 80)) errors.push('teaching hours: 0 to 80');
-  if (!isNumber(l.deliberate, 0, 80)) errors.push('deliberate practice hours: 0 to 80');
   if (l.skill !== undefined && !isId(l.skill)) errors.push('skill');
   if (!isText(l.actionPoint, 500)) errors.push('action point is at most 500 characters');
   if (
@@ -224,6 +219,27 @@ export function logErrors(p: unknown): string[] {
     }
   }
   return [...errors, ...(isText(l.note, 2000) ? [] : ['note is at most 2000 characters'])];
+};
+
+export function logErrors(p: unknown): string[] {
+  const l = (p ?? {}) as Loose<LogEntryPayload>;
+  const errors: string[] = [];
+  if (!isDay(l.week) || new Date(`${l.week as string}T00:00:00Z`).getUTCDay() !== 1) {
+    errors.push('week is the Monday of the week (YYYY-MM-DD)');
+  }
+  if (!isNumber(l.teaching, 0, 80)) errors.push('teaching hours: 0 to 80');
+  if (!isNumber(l.deliberate, 0, 80)) errors.push('deliberate practice hours: 0 to 80');
+  return [...errors, ...extrasErrors(l)];
+}
+
+export function flightErrors(p: unknown): string[] {
+  const f = (p ?? {}) as Loose<FlightPayload>;
+  const errors: string[] = [];
+  if (!isDay(f.date)) errors.push('date (YYYY-MM-DD)');
+  if (!isNumber(f.teaching, 0, 24)) errors.push('teaching hours: 0 to 24');
+  if (!isNumber(f.deliberate, 0, 24)) errors.push('deliberate practice hours: 0 to 24');
+  if (f.session !== undefined && !isId(f.session)) errors.push('session');
+  return [...errors, ...extrasErrors(f)];
 }
 
 export function observationErrors(p: unknown): string[] {

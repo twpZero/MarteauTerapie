@@ -1,7 +1,7 @@
 # Roadmap
 
 Milestones are vertical slices: each ships working, tested features on GitHub Pages.
-M0 to M49 are done.
+M0 to M50 are done.
 
 | #   | Milestone           | Content                                                                                                                                                                    |
 | --- | ------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -55,6 +55,7 @@ M0 to M49 are done.
 | M47 | Starter unlocked    | The five starter locks become recommendations, so earned levels always count; the update clears them, organisations keep their own                                         |
 | M48 | Older browsers      | Ed25519 and X25519 in JavaScript where WebCrypto lacks them (older Opera), and a message instead of a blank page                                                           |
 | M49 | Forge display       | Wide tiers wrap to fit the board; nothing runs under the side panel; phone layout                                                                                          |
+| M50 | Flight records      | Logbook entries add up instead of replacing the week; platform sessions count as face-to-face hours on their own                                                           |
 
 ## Carried over
 

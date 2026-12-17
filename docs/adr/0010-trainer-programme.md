@@ -130,3 +130,26 @@ Trainers page; importing it again replaces the framework and keeps every record.
   saying where they come from. The trainer keeps them, or changes them once the point is
   acquired. The session wrap-up does the same.
 - Weeks already logged show what was logged: nothing is carried over them.
+
+## Amendment: flight records (M50)
+
+- The logbook kept one entry per week, and a new entry for a week replaced the previous
+  one: a trainer who logged on Tuesday lost Tuesday's entry by logging again on Friday.
+  The logbook is now made of flight records (`trainers.flight.recorded`), each dated on
+  a day, added to the others and never replacing them. A trainer can take back one of
+  their own records (`trainers.flight.removed`). Both are sealed like the rest of the
+  file. Weeks kept the old way stay readable, shown as "the whole week".
+- Sessions run on the platform count towards face-to-face hours on their own, from the
+  shared schedule, for the sessions taught since the trainer joined the programme
+  (earlier ones belong to the hours declared at the starting assessment). A record only
+  adds teaching done elsewhere. A week kept the old way may already include its sessions
+  (M42 pre-filled them), so it counts for the larger of the two, never for both.
+- The face-to-face counter, the grade section and the teacher brief all use the same
+  count: hours before the logbook, plus platform sessions, plus teaching elsewhere.
+- The section opens on where the trainer stands (hours with their split, deliberate
+  practice, weeks logged in a row) and what they are working on, then twelve weeks at a
+  glance, then the records grouped by week, the last four open and earlier ones folded.
+  The plain list of every entry is gone: it read like a flight recorder dump, not a page
+  to show a coach.
+- The session wrap-up adds a record dated on the session's day and tied to it, which is
+  how the wrap-up knows its logbook step is done.

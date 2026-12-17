@@ -7,10 +7,10 @@ import { acmeWith, startApp } from './testing/journey';
 
 const local = (day: string, time: string) => new Date(`${day}T${time}:00`);
 
-describe('the pre-filled logbook', () => {
+describe('the flight log', () => {
   afterEach(() => vi.useRealTimers());
 
-  it('asks for last week on Home, with the hours taught already in the form', async () => {
+  it('asks for last week on Home, counting the sessions taught on their own', async () => {
     // Wednesday 7 January
     vi.useFakeTimers({ toFake: ['Date'] });
     vi.setSystemTime(local('2026-01-07', '08:00'));
@@ -47,31 +47,64 @@ describe('the pre-filled logbook', () => {
     expect(within(inbox).getByText(text)).toBeInTheDocument();
     await user.click(within(inbox).getByRole('link', { name: `Log it: ${text}` }));
 
-    const form = await screen.findByRole('form', { name: 'Log a week' });
-    expect(within(form).getByLabelText('Any day of the week')).toHaveValue('2026-01-05');
-    expect(within(form).getByLabelText('Hours taught')).toHaveValue(3.5);
-    expect(within(form).getByText(/2 sessions taught that week: 3\.5 h/)).toBeInTheDocument();
-    // Typed hours win over the sessions
-    await user.clear(within(form).getByLabelText('Hours taught'));
-    await user.type(within(form).getByLabelText('Hours taught'), '5');
+    // The sessions count on their own: the record only adds what happened elsewhere
+    const form = await screen.findByRole('form', { name: 'Add a flight record' });
+    expect(within(form).getByLabelText('Day')).toHaveValue('2026-01-11');
+    const elsewhere = 'Face-to-face hours outside platform sessions';
+    expect(within(form).getByLabelText(elsewhere)).toHaveValue(0);
+    expect(
+      within(form).getByText(/^2 platform sessions that week already count on their own: 3\.5 h/),
+    ).toBeInTheDocument();
+    await user.clear(within(form).getByLabelText(elsewhere));
+    await user.type(within(form).getByLabelText(elsewhere), '1.5');
     await user.type(within(form).getByLabelText('Deliberate practice (h)'), '1');
     await user.type(within(form).getByLabelText('Action point'), 'Ask before telling');
     await user.selectOptions(within(form).getByLabelText('Skill worked on'), 'S1');
-    await user.click(within(form).getByRole('button', { name: 'Save the week' }));
-    expect(await screen.findByRole('cell', { name: '2026-01-05' })).toBeInTheDocument();
-    expect(screen.getByRole('row', { name: /^2026-01-05 5 1/ })).toBeInTheDocument();
+    await user.click(within(form).getByRole('button', { name: 'Save the record' }));
+
+    const week = await screen.findByRole('article', { name: 'Week of 2026-01-05' });
+    expect(
+      within(week).getByText(
+        '2 platform sessions, 3.5 h · 1.5 h elsewhere · 1 h of deliberate practice',
+      ),
+    ).toBeInTheDocument();
+    const summary = screen.getByLabelText('Logbook', { selector: 'dl' });
+    expect(within(summary).getByText('5')).toBeInTheDocument();
+    expect(
+      within(summary).getByText(
+        '3.5 h in platform sessions · 1.5 h elsewhere · 0 h before the logbook',
+      ),
+    ).toBeInTheDocument();
+    expect(screen.getByText(/^Working on:/).parentElement).toHaveTextContent(
+      /Ask before telling · S1 · .* since 2026-01-11/,
+    );
     // Now this week is the one to log
     expect(screen.getByRole('status', { name: '' })).toHaveTextContent(
       "The week of 2026-01-12 isn't in your logbook yet.",
     );
-    // Last week's action point and skill carry over
-    const next = screen.getByRole('form', { name: 'Log a week' });
-    expect(within(next).getByLabelText('Any day of the week')).toHaveValue('2026-01-12');
+
+    // Another record the same week adds to it, carrying the action point over
+    const next = screen.getByRole('form', { name: 'Add a flight record' });
+    expect(within(next).getByLabelText('Day')).toHaveValue('2026-01-13');
     expect(within(next).getByLabelText('Action point')).toHaveValue('Ask before telling');
     expect(within(next).getByLabelText('Skill worked on')).toHaveValue('S1');
-    expect(within(next).getByText(/^Carried over from the week of 2026-01-05/)).toBeVisible();
-    await user.clear(within(next).getByLabelText('Action point'));
-    expect(within(next).queryByText(/^Carried over/)).not.toBeInTheDocument();
+    expect(within(next).getByText(/^Carried over from 2026-01-11/)).toBeVisible();
+    await user.clear(within(next).getByLabelText('Day'));
+    await user.type(within(next).getByLabelText('Day'), '2026-01-06');
+    await user.type(within(next).getByLabelText('Deliberate practice (h)'), '0.5');
+    await user.click(within(next).getByRole('button', { name: 'Save the record' }));
+    expect(
+      await within(week).findByText(
+        '2 platform sessions, 3.5 h · 1.5 h elsewhere · 1.5 h of deliberate practice',
+      ),
+    ).toBeInTheDocument();
+    await user.click(within(week).getByRole('button', { name: 'Remove the record of 2026-01-06' }));
+    expect(
+      await within(week).findByText(
+        '2 platform sessions, 3.5 h · 1.5 h elsewhere · 1 h of deliberate practice',
+      ),
+    ).toBeInTheDocument();
+    expect(within(week).queryByText('2026-01-06')).not.toBeInTheDocument();
   });
 
   it('tells the coach when a trainer goes quiet or is due an observation', async () => {

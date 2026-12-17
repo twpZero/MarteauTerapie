@@ -17,6 +17,7 @@ import {
   levelsOf,
   mayValidate,
   personalRecords,
+  streakOf,
   pick,
   planTemplate,
   rankOf,
@@ -354,7 +355,7 @@ describe('trainers: stars and grades', () => {
 });
 
 describe('trainers: logbook, plan and seasons', () => {
-  it('keeps a private weekly logbook, with personal records', async () => {
+  it('keeps the weeks logged before flight records, with personal records', async () => {
     const h = await setup();
     await h.run(
       d.log('tom', 'acme', {
@@ -375,7 +376,7 @@ describe('trainers: logbook, plan and seasons', () => {
         measures: { talkShare: 42, checks: 3, retention: 70 },
       }),
     );
-    // Writing the same week again replaces it
+    // Writing the same week again replaced it
     await h.run(
       d.log('tom', 'acme', {
         week: '2027-01-11',
@@ -387,25 +388,34 @@ describe('trainers: logbook, plan and seasons', () => {
     expect(Object.keys(h.tom().log)).toEqual(['2027-01-04', '2027-01-11']);
     expect(hoursOf(h.tom())).toEqual({
       teaching: 23,
+      prior: 0,
+      sessions: 0,
+      elsewhere: 23,
       deliberate: 4,
       weeks: 2,
       recentDeliberate: 2,
+    });
+    // A whole week may already hold its platform sessions: it counts for the larger figure
+    expect(hoursOf(h.tom(), { '2027-01-04': 5, '2027-01-11': 15 })).toMatchObject({
+      teaching: 27,
+      sessions: 20,
+      elsewhere: 7,
     });
     expect(personalRecords(h.tom())).toEqual([
       {
         measure: 'talkShare',
         best: 55,
-        bestWeek: '2027-01-04',
+        bestOn: '2027-01-04',
         latest: 60,
-        latestWeek: '2027-01-11',
+        latestOn: '2027-01-11',
       },
-      { measure: 'checks', best: 3, bestWeek: '2027-01-11', latest: 3, latestWeek: '2027-01-11' },
+      { measure: 'checks', best: 3, bestOn: '2027-01-11', latest: 3, latestOn: '2027-01-11' },
       {
         measure: 'retention',
         best: 70,
-        bestWeek: '2027-01-11',
+        bestOn: '2027-01-11',
         latest: 70,
-        latestWeek: '2027-01-11',
+        latestOn: '2027-01-11',
       },
     ]);
 
@@ -433,6 +443,74 @@ describe('trainers: logbook, plan and seasons', () => {
     await expect(
       h.run(d.log('sara', 'acme', { week: '2027-01-18', teaching: 1, deliberate: 0 })),
     ).rejects.toThrow('Not allowed');
+  });
+
+  it('adds flight records to the logbook, and counts platform sessions on their own', async () => {
+    const h = await setup();
+    await h.run(
+      d.log('tom', 'acme', { week: '2027-01-04', teaching: 6, deliberate: 1, skill: 'S1' }),
+    );
+    const first = await h.run(
+      d.flight('tom', 'acme', {
+        date: '2027-01-12',
+        teaching: 3,
+        deliberate: 1,
+        actionPoint: 'Pause before key ideas',
+        measures: { talkShare: 50 },
+      }),
+    );
+    // A second record the same week adds to the first
+    await h.run(
+      d.flight('tom', 'acme', {
+        date: '2027-01-14',
+        teaching: 0,
+        deliberate: 1.5,
+        session: 's1',
+        measures: { talkShare: 40 },
+      }),
+    );
+    expect(h.tom().flights.map((f) => [f.date, f.week])).toEqual([
+      ['2027-01-12', '2027-01-11'],
+      ['2027-01-14', '2027-01-11'],
+    ]);
+    // Platform sessions: 4 h the week of 4 January (within the 6 h kept), 8 h the next
+    const hours = hoursOf(h.tom(), { '2027-01-04': 4, '2027-01-11': 8 });
+    expect(hours).toEqual({
+      teaching: 12 + 2 + 3,
+      prior: 0,
+      sessions: 12,
+      elsewhere: 5,
+      deliberate: 3.5,
+      weeks: 2,
+      recentDeliberate: 1.75,
+    });
+    expect(streakOf(h.tom(), '2027-01-18')).toBe(2);
+    expect(streakOf(h.tom(), '2027-01-25')).toBe(0);
+    expect(personalRecords(h.tom())[0]).toMatchObject({ best: 40, latestOn: '2027-01-14' });
+
+    // Tom takes a record back; nobody else can
+    await expect(
+      h.run({
+        ...d.removeFlight('adam', 'acme', first.id),
+        object: { kind: 'trainer', id: 'tom' },
+      }),
+    ).rejects.toThrow('Not allowed');
+    await h.run(d.removeFlight('tom', 'acme', first.id));
+    expect(h.tom().flights.map((f) => f.date)).toEqual(['2027-01-14']);
+    await expect(
+      h.run(d.flight('sara', 'acme', { date: '2027-01-14', teaching: 1, deliberate: 0 })),
+    ).rejects.toThrow('Not allowed');
+    await expect(
+      h.run(
+        d.flight('tom', 'acme', {
+          date: 'soon',
+          teaching: 25,
+          deliberate: -1,
+          session: 'bad id!',
+          evidence: ['http://plain.example'],
+        }),
+      ),
+    ).rejects.toThrow(/date.*teaching.*deliberate.*session.*evidence/);
   });
 
   it('races against the plan’s ghost', async () => {
