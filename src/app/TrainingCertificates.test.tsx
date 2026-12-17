@@ -4,7 +4,7 @@ import { catalogDrafts as cat } from '@/modules/catalog';
 import { classroomDrafts as c } from '@/modules/classroom';
 import { groupDrafts } from '@/modules/groups';
 import { identityOf } from '@/modules/identity';
-import { tenancyOf } from '@/modules/tenancy';
+import { tenancyDrafts, tenancyOf } from '@/modules/tenancy';
 import { certificatesOf, timekeepingDrafts as tk } from '@/modules/timekeeping';
 import { acmeWith, startApp } from './testing/journey';
 
@@ -47,6 +47,8 @@ describe('training certificates', () => {
       c.mark(tom, tenant, 'd05', { learner: sam, status: 'present', minutesLeftEarly: 60 }),
     );
     await runtime.dispatch(c.mark(tom, tenant, 'd06', { learner: sam, status: 'absent' }));
+    // Sara's legal name is known, Sam's is not
+    await runtime.dispatch(tenancyDrafts.setLegalName(tom, tenant, sara, 'Sara Martin'));
 
     window.location.hash = '#/time?from=2026-01-05&to=2026-01-09';
     const card = await screen.findByRole('region', { name: 'Certificates for a training' });
@@ -67,7 +69,7 @@ describe('training certificates', () => {
         .map((r) => r.textContent),
     ).toEqual([
       'LearnerHours followedDatesModalityCertificate',
-      expect.stringMatching(/^Sam2 h 00.*In personTo sign$/),
+      expect.stringMatching(/^Sam No legal name2 h 00.*In personTo sign$/),
       expect.stringMatching(/^Sara9 h 00.*In personTo sign$/),
     ]);
     await user.click(screen.getByRole('button', { name: 'Sign the 2 certificates' }));
@@ -88,6 +90,8 @@ describe('training certificates', () => {
         minutes: 540,
         modality: 'inPerson',
         employer: 'ACME Academy',
+        learnerName: 'Sara Martin',
+        signatoryName: 'Tom',
       },
     ]);
 
@@ -96,6 +100,7 @@ describe('training certificates', () => {
     const sheet = await screen.findByRole('article', { name: 'Certificate of completion' });
     expect(sheet).toHaveTextContent('SOC bootcamp (3 days)');
     expect(sheet).toHaveTextContent('9 hours followed');
+    expect(sheet).toHaveTextContent('Sara Martin');
     // Her learning time lists it, and offers the training again
     await user.click(screen.getByRole('link', { name: /^← Learning time of Sara/ }));
     expect(await screen.findByRole('link', { name: 'SOC bootcamp (3 days)' })).toBeInTheDocument();

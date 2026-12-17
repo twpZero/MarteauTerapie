@@ -1,6 +1,7 @@
-import { screen, within } from '@testing-library/react';
+import { screen, waitFor, within } from '@testing-library/react';
 import { competencyDrafts as d, ecsfItemId } from '@/modules/competency';
 import { identityOf } from '@/modules/identity';
+import { keyringOf, memberKeys } from '@/modules/keyring';
 import { recognitionDrafts } from '@/modules/recognition';
 import { tenancyOf } from '@/modules/tenancy';
 import { acmeWith, importFrameworks, startApp, switchTo } from './testing/journey';
@@ -53,10 +54,60 @@ describe('person page', () => {
     expect(await screen.findByRole('heading', { level: 1, name: 'Ali' })).toBeInTheDocument();
     expect(screen.getByText('No badges yet.')).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Share my portfolio' })).toBeInTheDocument();
+
+    // Their legal name, for official documents only: the pseudonym stays everywhere else
+    let legal = screen.getByRole('form', { name: 'Legal name' });
+    expect(legal).toHaveTextContent(/only you and the staff of ACME can read it/);
+    await user.type(within(legal).getByLabelText('My legal name'), 'Alice Durand');
+    await user.click(within(legal).getByRole('button', { name: 'Save the legal name' }));
+    // Ali's key is only made once someone on the staff opens the app after Ali joined
+    expect(await within(legal).findByRole('alert')).toHaveTextContent(/not ready yet/);
+    const ali = members.find((m) => users[m.userId]?.displayName === 'Ali')!.userId;
+    await waitFor(() =>
+      expect(Object.values(keyringOf(runtime.state, tenant.id).boxes)).toContain(ali),
+    );
+    await switchTo(user, 'Tom');
+    await waitFor(() =>
+      expect(memberKeys(keyringOf(runtime.state, tenant.id), ali)).toHaveLength(1),
+    );
+    await switchTo(user, 'Ali');
+    await user.click(screen.getByRole('link', { name: 'My profile' }));
+    let legal2 = await screen.findByRole('form', { name: 'Legal name' });
+    await user.clear(within(legal2).getByLabelText('My legal name'));
+    await user.type(within(legal2).getByLabelText('My legal name'), 'Alice Durand');
+    await waitFor(async () => {
+      legal2 = screen.getByRole('form', { name: 'Legal name' });
+      await user.click(within(legal2).getByRole('button', { name: 'Save the legal name' }));
+      expect(legal2.textContent).toContain('Legal name saved.');
+    });
+    legal = legal2;
+    expect(within(legal).getByLabelText('My legal name')).toHaveValue('Alice Durand');
+    expect(screen.getByRole('heading', { level: 1, name: 'Ali' })).toBeInTheDocument();
+    await waitFor(() =>
+      expect(tenancyOf(runtime.state).tenants[tenant.id]!.members[ali]?.legalName).toBe(
+        'Alice Durand',
+      ),
+    );
+    // An empty name forgets it
+    await user.clear(within(legal).getByLabelText('My legal name'));
+    await user.click(within(legal).getByRole('button', { name: 'Save the legal name' }));
+    expect(await within(legal).findByText('Legal name removed.')).toBeInTheDocument();
+    await user.type(within(legal).getByLabelText('My legal name'), 'Alice Durand');
+    await user.click(within(legal).getByRole('button', { name: 'Save the legal name' }));
+    await within(legal).findByText('Legal name saved.');
+
     window.location.hash = `#/people/${sara}`;
     expect(await screen.findByRole('heading', { name: '404' })).toBeInTheDocument();
     await user.click(screen.getByRole('link', { name: 'Organisation' }));
     expect(await screen.findByRole('cell', { name: /^Sara/ })).toBeInTheDocument();
     expect(screen.queryByRole('link', { name: 'Sara' })).not.toBeInTheDocument();
+
+    // Staff read it on the person's page; other learners never see it
+    expect(screen.queryByText('Alice Durand')).toBeNull();
+    await switchTo(user, 'Tom');
+    window.location.hash = `#/people/${ali}`;
+    const theirs = await screen.findByRole('form', { name: 'Legal name' });
+    expect(within(theirs).getByLabelText('Legal name of Ali')).toHaveValue('Alice Durand');
+    expect(theirs).toHaveTextContent(/the display name Ali stays/);
   });
 });

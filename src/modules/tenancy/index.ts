@@ -17,6 +17,11 @@ export interface Member {
   userId: string;
   roles: Role[];
   joinedAt: string;
+  /**
+   * Legal name, for official documents only (certificates, verifiable badges). Sealed with
+   * the member's key: present only on devices of the person and of the staff.
+   */
+  legalName?: string;
   /** Invite code they joined with (absent for the creator) */
   invite?: string;
   /**
@@ -111,6 +116,13 @@ export function memberOf(state: StateView, tenant: string, userId: string): Memb
   return tenancyOf(state).tenants[tenant]?.members[userId];
 }
 
+/** The member's legal name, where this device can read it. */
+export const legalNameOf = (state: StateView, tenant: string, userId: string) =>
+  memberOf(state, tenant, userId)?.legalName;
+
+/** Longest legal name accepted. */
+export const LEGAL_NAME_MAX = 120;
+
 export function can(
   state: StateView,
   tenant: string,
@@ -160,6 +172,10 @@ interface JoinPayload {
 }
 interface RolesPayload {
   roles: Role[];
+}
+interface LegalNamePayload {
+  /** Empty to forget it */
+  name: string;
 }
 interface GuestPayload {
   name: string;
@@ -282,6 +298,14 @@ export const tenancyProjection = defineProjection<TenancyState>({
             },
           };
         });
+      }
+      case 'tenancy.member.legalNameSet': {
+        const name = (e.payload as LegalNamePayload).name.trim();
+        return updateTenant(s, id, (t) =>
+          updateMember(t, e.object.id, ({ legalName: _old, ...m }) =>
+            name ? { ...m, legalName: name } : m,
+          ),
+        );
       }
       case 'tenancy.member.rolesChanged':
         return updateTenant(s, id, (t) =>
@@ -414,6 +438,20 @@ export const tenancyModule = defineModule({
           inviteUsable(t.invites[(e.payload as JoinPayload).code], e.time)
         );
       },
+    },
+    // Sealed with the member's key: the person and the staff read it, no one else.
+    'tenancy.member.legalNameSet': {
+      verb: Verbs.updated,
+      validate: (p) => {
+        const name = (p as Partial<LegalNamePayload>).name;
+        return typeof name === 'string' && name.trim().length <= LEGAL_NAME_MAX
+          ? []
+          : [`name must be at most ${LEGAL_NAME_MAX} characters`];
+      },
+      authorize: (e, state) =>
+        !!memberOf(state, e.context.tenant, e.object.id) &&
+        (e.actor === e.object.id || can(state, e.context.tenant, e.actor, 'members.invite')),
+      sealWith: (_, e) => `member:${e.object.id}`,
     },
     'tenancy.member.rolesChanged': {
       verb: Verbs.updated,
@@ -637,6 +675,14 @@ export const tenancyDrafts = {
     object: { kind: 'user', id: userId },
     context: ctx(tenant),
     payload: { publicKey },
+  }),
+  /** Their legal name, for official documents; an empty name forgets it. */
+  setLegalName: (actor: string, tenant: string, userId: string, name: string): EventDraft => ({
+    type: 'tenancy.member.legalNameSet',
+    actor,
+    object: { kind: 'user', id: userId },
+    context: ctx(tenant),
+    payload: { name: name.trim() },
   }),
   remove: (actor: string, tenant: string, userId: string): EventDraft => ({
     type: 'tenancy.member.removed',

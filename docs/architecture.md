@@ -620,6 +620,7 @@ See [ADR 14](adr/0014-skill-level-scale.md).
 - M55 ([ADR 25](adr/0025-skill-picker-and-content-coverage.md)): `/catalog/gaps` (`GapsPage`) lists an area's skills no course teaches, with a group's progress, and turns chosen gaps into an aligned draft course or a session focus; areas shared with the picker (`useAreas`, `AreaSelect`).
 - M56 ([ADR 25](adr/0025-skill-picker-and-content-coverage.md)): `contentCoverage` gives each skill the highest level its courses and paths reach; the gaps page splits skills into not taught, some levels and every level, lists foundations with their coverage, adds untaught foundations to a choice, and drafts courses at the first missing level.
 - M57 ([ADR 26](adr/0026-groups-not-audience-labels.md)): no affiliation on members, invites and attendees, no classification on resources; `canAccess` follows grants only; older events keep their label, accepted and ignored.
+- M58 ([ADR 27](adr/0027-legal-name.md)): `tenancy.member.legalNameSet`, sealed with the member key (`legalNameOf`); `ui/people/legalName` (`useOfficialName`, `LegalNameForm`) on the person page and certificates; signed certificates keep `learnerName` and `signatoryName`; badge requests start from it.
 
 ## Path to a backend (no domain refactor)
 
