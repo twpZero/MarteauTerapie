@@ -7,6 +7,7 @@ import { groupsState } from '@/modules/groups';
 import { can } from '@/modules/tenancy';
 import { levelsOf, pick, starProfile, STARS, trainersOf } from '@/modules/trainers';
 import { useDisplayNames } from '../common/names';
+import { PersonLink } from '../people/PersonLink';
 import { NotFound } from '../common/NotFound';
 import { useI18n } from '../i18n/I18nProvider';
 import { useRuntimeState } from '../runtime/RuntimeProvider';
@@ -204,7 +205,7 @@ function Coverage() {
                   <th scope="col">{t('grid.item')}</th>
                   {sortedPeople.map((u) => (
                     <th key={u} scope="col">
-                      {name(u)}
+                      <PersonLink person={u} />
                     </th>
                   ))}
                   <th scope="col">{t('coverage.reached')}</th>

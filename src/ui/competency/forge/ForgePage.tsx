@@ -67,15 +67,6 @@ function useColumns() {
 export function ForgePage() {
   const { t, locale } = useI18n();
   const { tenantId, userId } = useOrg();
-  const framework = useFramework();
-  const target = useTarget();
-  const { label } = useLocalized();
-  const [mode, setMode] = useState<Mode>('roles');
-  const { dimension, crosswalk } = MODES.find((m) => m.id === mode)!;
-  const branches = Object.values(framework.values)
-    .filter((v) => v.dimension === dimension && !v.parent)
-    .sort((a, b) => label(a).localeCompare(label(b)));
-  const [chosen, setChosen] = useState<string>();
   // Staff can draw the forge of a group: what its learners started.
   const groups = useRuntimeState((r) =>
     can(r.state, tenantId, userId, 'sessions.manage')
@@ -86,6 +77,61 @@ export function ForgePage() {
   );
   const [params, setParams] = useSearchParams();
   const group = groups.find((g) => g.id === params.get('group'));
+
+  return (
+    <section className="stack">
+      <p>
+        <Link to="/competencies">← {t('skills.title')}</Link>
+      </p>
+      <h1>{t('forge.title')}</h1>
+      <p className="lead">{t('forge.intro')}</p>
+      {groups.length > 0 && (
+        <label className="forge-role">
+          {t('forge.whose')}
+          <select
+            value={group?.id ?? ''}
+            onChange={(e) => setParams(e.target.value ? { group: e.target.value } : {})}
+          >
+            <option value="">{t('forge.mine')}</option>
+            {groups.map((g) => (
+              <option key={g.id} value={g.id}>
+                {g.name}
+              </option>
+            ))}
+          </select>
+        </label>
+      )}
+      <ForgeView
+        person={userId}
+        {...(group ? { group: { id: group.id, name: group.name } } : {})}
+      />
+    </section>
+  );
+}
+
+/**
+ * A person's forge, or a group's when one is given: the ways to arrange it, the branch
+ * picker and the board. `nested` puts its headings one level down, inside another page.
+ */
+export function ForgeView({
+  person,
+  group,
+  nested = false,
+}: {
+  person: string;
+  group?: { id: string; name: string };
+  nested?: boolean;
+}) {
+  const { t } = useI18n();
+  const framework = useFramework();
+  const target = useTarget(person);
+  const { label } = useLocalized();
+  const [mode, setMode] = useState<Mode>('roles');
+  const { dimension, crosswalk } = MODES.find((m) => m.id === mode)!;
+  const branches = Object.values(framework.values)
+    .filter((v) => v.dimension === dimension && !v.parent)
+    .sort((a, b) => label(a).localeCompare(label(b)));
+  const [chosen, setChosen] = useState<string>();
   // A target work role opens its category.
   const targetTop = target && framework.values[target.id];
   const targetBranch = targetTop?.parent ?? target?.id;
@@ -95,12 +141,7 @@ export function ForgePage() {
     branches[0];
 
   return (
-    <section className="stack">
-      <p>
-        <Link to="/competencies">← {t('skills.title')}</Link>
-      </p>
-      <h1>{t('forge.title')}</h1>
-      <p className="lead">{t('forge.intro')}</p>
+    <>
       <div className="inline" role="group" aria-label={t('forge.arrange')}>
         <span>{t('forge.arrange')}</span>
         {MODES.filter((m) => m.id !== 'nice' || framework.dimensions.nice).map((m) => (
@@ -118,22 +159,6 @@ export function ForgePage() {
           </button>
         ))}
       </div>
-      {groups.length > 0 && (
-        <label className="forge-role">
-          {t('forge.whose')}
-          <select
-            value={group?.id ?? ''}
-            onChange={(e) => setParams(e.target.value ? { group: e.target.value } : {})}
-          >
-            <option value="">{t('forge.mine')}</option>
-            {groups.map((g) => (
-              <option key={g.id} value={g.id}>
-                {g.name}
-              </option>
-            ))}
-          </select>
-        </label>
-      )}
       {!branch ? (
         <p className="card">
           {t('forge.empty')} <Link to="/competencies/manage">{t('skills.manage')}</Link>
@@ -145,11 +170,13 @@ export function ForgePage() {
           branch={branch}
           target={target?.id}
           crosswalk={crosswalk}
-          {...(group ? { group: { id: group.id, name: group.name } } : {})}
+          person={person}
+          nested={nested}
+          {...(group ? { group } : {})}
           onChoose={setChosen}
         />
       )}
-    </section>
+    </>
   );
 }
 
@@ -159,6 +186,8 @@ function Forge({
   branch,
   target,
   crosswalk,
+  person,
+  nested,
   group,
   onChoose,
 }: {
@@ -167,6 +196,8 @@ function Forge({
   branch: DimensionValue;
   target: string | undefined;
   crosswalk: boolean;
+  person: string;
+  nested: boolean;
   group?: { id: string; name: string };
   onChoose: (id: string) => void;
 }) {
@@ -190,7 +221,7 @@ function Forge({
         ).length;
         map.set(c.id, groupTile(c, startedBy, learners.length));
       } else {
-        const info = levelInfo(r.state, tenantId, userId, c.id);
+        const info = levelInfo(r.state, tenantId, person, c.id);
         map.set(c.id, { level: info.level, started: info.level > 0, locked: info.locked });
       }
     }
@@ -274,6 +305,8 @@ function Forge({
         items={of(shown.id)}
         tiles={tiles}
         isTarget={!group && shown.id === target}
+        mine={person === userId}
+        nested={nested}
         {...(group ? { group: { ...group, learners: learners.length } } : {})}
       />
       <Legend framework={framework} group={!!group} />
@@ -287,6 +320,8 @@ function Branch({
   items,
   tiles,
   isTarget,
+  mine,
+  nested,
   group,
 }: {
   framework: TenantCompetencies;
@@ -294,8 +329,12 @@ function Branch({
   items: Competency[];
   tiles: Map<string, TileInfo>;
   isTarget: boolean;
+  mine: boolean;
+  nested: boolean;
   group?: { id: string; name: string; learners: number };
 }) {
+  const Title = nested ? 'h3' : 'h2';
+  const Name = nested ? 'h4' : 'h3';
   const { t } = useI18n();
   const { name, label } = useLocalized();
   const [board, fit] = useColumns();
@@ -344,13 +383,13 @@ function Branch({
 
   return (
     <section className="stack" aria-labelledby="forge-branch">
-      <h2 id="forge-branch">
+      <Title id="forge-branch">
         {label(branch)}{' '}
         <span className="muted">
           {t('forge.progress', { done, total: items.length })}
-          {isTarget && ` · ${t('forge.target')}`}
+          {isTarget && ` · ${t(mine ? 'forge.target' : 'forge.theirTarget')}`}
         </span>
-      </h2>
+      </Title>
       {items.length === 0 ? (
         <p className="muted">{t('forge.noItems')}</p>
       ) : (
@@ -431,7 +470,7 @@ function Branch({
           <aside className="forge-inspector" aria-live="polite">
             {shown ? (
               <>
-                <h3>{name(shown)}</h3>
+                <Name>{name(shown)}</Name>
                 <p>
                   {standing(shown)} · {stateName(stateOf(shown))}
                 </p>

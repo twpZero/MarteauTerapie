@@ -17,13 +17,14 @@ import { useFramework, useLocalized } from './common';
 /** Items shown as next steps. */
 const NEXT = 3;
 
-/** The person's target job and the competencies it still misses. */
-export function useTarget() {
+/** The person's target job and the competencies it still misses: mine, or someone's. */
+export function useTarget(person?: string) {
   const { tenantId, userId } = useOrg();
+  const who = person ?? userId;
   return useRuntimeState((r) => {
-    const target = targetOf(r.state, tenantId, userId);
+    const target = targetOf(r.state, tenantId, who);
     if (!target) return undefined;
-    const progress = profileProgress(r.state, tenantId, userId, target);
+    const progress = profileProgress(r.state, tenantId, who, target);
     return {
       id: target,
       progress,

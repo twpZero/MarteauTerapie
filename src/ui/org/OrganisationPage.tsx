@@ -15,6 +15,7 @@ import { AccountRecovery } from '../recovery/AccountRecovery';
 import { Guests } from './Guests';
 import { inviteToken, newId } from '../common/ids';
 import { useDisplayNames } from '../common/names';
+import { PersonLink } from '../people/PersonLink';
 import { useAction } from '../common/useAction';
 import { useI18n } from '../i18n/I18nProvider';
 import { useRuntime, useRuntimeState } from '../runtime/RuntimeProvider';
@@ -104,7 +105,7 @@ function Members({ tenant, userId, manage }: { tenant: Tenant; userId: string; m
           {members.map((m) => (
             <tr key={m.userId}>
               <td>
-                {name(m.userId)}
+                <PersonLink person={m.userId} />
                 {m.userId === userId && <span className="muted"> ({t('common.you')})</span>}
                 {m.guest && <span className="muted"> ({t('guests.noAccount')})</span>}
               </td>
