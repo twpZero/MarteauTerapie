@@ -4,7 +4,9 @@ import { keyringOf } from '@/modules/keyring';
 import {
   coachingReaders,
   evaluates,
+  localDay,
   managesTrainers,
+  mondayOf,
   pick,
   trainersOf,
   type Text,
@@ -51,17 +53,9 @@ export function useLockedCoaching(trainer: string): number {
 }
 
 /** Today, as YYYY-MM-DD in local time. */
-export function today(now = new Date()): string {
-  const local = new Date(now.getTime() - now.getTimezoneOffset() * 60_000);
-  return local.toISOString().slice(0, 10);
-}
+export const today = (now = new Date()): string => localDay(now.getTime());
 
-/** Monday of the week of `day` (YYYY-MM-DD). */
-export function mondayOf(day: string): string {
-  const d = new Date(`${day}T00:00:00Z`);
-  d.setUTCDate(d.getUTCDate() - ((d.getUTCDay() + 6) % 7));
-  return d.toISOString().slice(0, 10);
-}
+export { mondayOf };
 
 /** "★★★☆☆" */
 export const starsText = (level: number, of = 5) => '★'.repeat(level) + '☆'.repeat(of - level);

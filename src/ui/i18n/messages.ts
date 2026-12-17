@@ -449,6 +449,12 @@ export const en = {
   'inbox.keys_other':
     '{count} learners wait for their keys ({names}): a staff device that holds them hands them out while online',
   'inbox.devices': 'Devices',
+  'inbox.logbook': "The week of {week} isn't in your logbook yet",
+  'inbox.logbookTaught_one':
+    "The week of {week} isn't in your logbook yet: {count} session taught, {hours} h",
+  'inbox.logbookTaught_other':
+    "The week of {week} isn't in your logbook yet: {count} sessions taught, {hours} h",
+  'inbox.logWeek': 'Log it',
   'setup.title': 'Set up {org}',
   'setup.progress': '{done} of {total} steps done',
   'setup.done': 'done',
@@ -1735,6 +1741,8 @@ export const en = {
   'trainers.priorDeliberate': 'Deliberate practice before the logbook (h)',
   'trainers.saveAssessment': 'Save the assessment',
   'trainers.logbook': 'Logbook',
+  'trainers.fromSessions_one': '{count} session taught that week: {hours} h',
+  'trainers.fromSessions_other': '{count} sessions taught that week: {hours} h',
   'trainers.onThisPage': 'On this page',
   'trainers.weekMissing': "The week of {week} isn't in your logbook yet.",
   'trainers.logbookSummary_one':
@@ -2376,6 +2384,12 @@ export const fr: Record<MessageKey, string> = {
   'inbox.keys_other':
     "{count} apprenants attendent leurs clés ({names}) : un appareil de l'équipe qui les détient les transmet quand il est en ligne",
   'inbox.devices': 'Appareils',
+  'inbox.logbook': 'La semaine du {week} n’est pas encore dans votre carnet de vol',
+  'inbox.logbookTaught_one':
+    'La semaine du {week} n’est pas encore dans votre carnet de vol : {count} session animée, {hours} h',
+  'inbox.logbookTaught_other':
+    'La semaine du {week} n’est pas encore dans votre carnet de vol : {count} sessions animées, {hours} h',
+  'inbox.logWeek': 'La consigner',
   'setup.title': 'Configurer {org}',
   'setup.progress': '{done} étapes sur {total} terminées',
   'setup.done': 'fait',
@@ -3679,6 +3693,8 @@ export const fr: Record<MessageKey, string> = {
   'trainers.priorDeliberate': 'Pratique délibérée avant le carnet (h)',
   'trainers.saveAssessment': 'Enregistrer l’évaluation',
   'trainers.logbook': 'Carnet de vol',
+  'trainers.fromSessions_one': '{count} session animée cette semaine-là : {hours} h',
+  'trainers.fromSessions_other': '{count} sessions animées cette semaine-là : {hours} h',
   'trainers.onThisPage': 'Sur cette page',
   'trainers.weekMissing': 'La semaine du {week} n’est pas encore dans votre carnet de vol.',
   'trainers.logbookSummary_one':

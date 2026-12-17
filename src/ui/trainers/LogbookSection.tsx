@@ -1,4 +1,5 @@
 import { useState, type FormEvent } from 'react';
+import { taughtBetween } from '@/modules/stats';
 import {
   hoursOf,
   LOWER_IS_BETTER,
@@ -7,10 +8,13 @@ import {
   type Measures,
   type Trainer,
   type TrainerFramework,
+  weekSpan,
+  weekToLog,
 } from '@/modules/trainers';
 import { ErrorText } from '../common/ErrorText';
 import { useAction } from '../common/useAction';
 import { useI18n } from '../i18n/I18nProvider';
+import { useRuntimeState } from '../runtime/RuntimeProvider';
 import { useOrg } from '../session/RequireOrg';
 import { mondayOf, today, useText } from './useTrainers';
 
@@ -30,7 +34,8 @@ export function LogbookSection({
   const records = personalRecords(trainer);
   const weeks = Object.values(trainer.log).sort((a, b) => b.week.localeCompare(a.week));
   const fmt = (n: number) => n.toLocaleString(locale, { maximumFractionDigits: 1 });
-  const thisWeek = mondayOf(today());
+  const [now] = useState(() => Date.now());
+  const due = weekToLog(trainer, now);
   return (
     <>
       <h2>{t('trainers.logbook')}</h2>
@@ -55,12 +60,12 @@ export function LogbookSection({
           </dl>
         </>
       )}
-      {self && !trainer.log[thisWeek] && (
+      {self && !trainer.log[due] && (
         <p role="status" className="callout">
-          {t('trainers.weekMissing', { week: thisWeek })}
+          {t('trainers.weekMissing', { week: due })}
         </p>
       )}
-      {self && <LogForm framework={framework} trainer={trainer} />}
+      {self && <LogForm framework={framework} trainer={trainer} due={due} />}
       {weeks.length === 0 ? (
         <p className="muted">{t('trainers.noLog')}</p>
       ) : (
@@ -111,12 +116,20 @@ export function LogbookSection({
   );
 }
 
-function LogForm({ framework, trainer }: { framework: TrainerFramework; trainer: Trainer }) {
-  const { t } = useI18n();
+function LogForm({
+  framework,
+  trainer,
+  due,
+}: {
+  framework: TrainerFramework;
+  trainer: Trainer;
+  due: string;
+}) {
+  const { t, tn, locale } = useI18n();
   const text = useText();
   const { tenantId, userId, dispatch } = useOrg();
   const empty = {
-    week: mondayOf(today()),
+    week: due,
     teaching: '',
     deliberate: '',
     skill: '',
@@ -128,7 +141,18 @@ function LogForm({ framework, trainer }: { framework: TrainerFramework; trainer:
     note: '',
   };
   const [form, setForm] = useState(empty);
+  // Teaching hours follow the sessions taught that week until typed in.
+  const [typed, setTyped] = useState(false);
   const week = mondayOf(form.week || today());
+  const taught = useRuntimeState((r) => {
+    const [from, to] = weekSpan(week);
+    return taughtBetween(r.state, tenantId, userId, from, to, Date.now());
+  });
+  const teaching = typed
+    ? form.teaching
+    : taught.sessions
+      ? String(Math.round(taught.hours * 100) / 100)
+      : '';
   const save = useAction(() => {
     const measures: Measures = {};
     if (form.talkShare) measures.talkShare = Number(form.talkShare);
@@ -141,7 +165,7 @@ function LogForm({ framework, trainer }: { framework: TrainerFramework; trainer:
     return dispatch(
       d.log(userId, tenantId, {
         week,
-        teaching: Number(form.teaching || 0),
+        teaching: Number(teaching || 0),
         deliberate: Number(form.deliberate || 0),
         ...(form.skill ? { skill: form.skill } : {}),
         ...(form.actionPoint.trim() ? { actionPoint: form.actionPoint.trim() } : {}),
@@ -155,12 +179,15 @@ function LogForm({ framework, trainer }: { framework: TrainerFramework; trainer:
     setForm({ ...form, [k]: e.target.value });
   const submit = async (e: FormEvent) => {
     e.preventDefault();
-    if (await save.run()) setForm(empty);
+    if (await save.run()) {
+      setForm(empty);
+      setTyped(false);
+    }
   };
   const existing = trainer.log[week];
   return (
     // Open while this week is still to log, closed once it's done.
-    <details className="card" open={!trainer.log[mondayOf(today())]}>
+    <details className="card" open={!trainer.log[due]}>
       <summary>{t('trainers.logWeek')}</summary>
       <form className="stack" aria-label={t('trainers.logWeek')} onSubmit={(e) => void submit(e)}>
         <p className="hint">{t('trainers.logHint')}</p>
@@ -177,8 +204,11 @@ function LogForm({ framework, trainer }: { framework: TrainerFramework; trainer:
               max={80}
               step="0.25"
               required
-              value={form.teaching}
-              onChange={set('teaching')}
+              value={teaching}
+              onChange={(e) => {
+                setTyped(true);
+                set('teaching')(e);
+              }}
             />
           </label>
           <label>
@@ -208,6 +238,10 @@ function LogForm({ framework, trainer }: { framework: TrainerFramework; trainer:
         <p className="hint" aria-live="polite">
           {t('trainers.weekStarts', { week })}
           {existing && ` · ${t('trainers.replacesWeek')}`}
+          {taught.sessions > 0 &&
+            ` · ${tn('trainers.fromSessions', taught.sessions, {
+              hours: taught.hours.toLocaleString(locale, { maximumFractionDigits: 2 }),
+            })}`}
         </p>
         <label>
           {t('trainers.actionPoint')}
