@@ -108,6 +108,9 @@ function Session({ session, runs }: { session: LiveSession; runs: boolean }) {
           <Link className="button" to={`/sessions/${session.id}/live`}>
             {t('live.open')}
           </Link>
+          <Link className="button secondary" to={`/sessions/${session.id}/wrap-up`}>
+            {t('wrapUp.open')}
+          </Link>
           <button type="button" className="secondary" onClick={() => setEditing(!editing)}>
             {t('sessions.edit')}
           </button>
@@ -149,7 +152,7 @@ function Session({ session, runs }: { session: LiveSession; runs: boolean }) {
   );
 }
 
-function Evaluations({ session, rubric }: { session: LiveSession; rubric: Rubric }) {
+export function Evaluations({ session, rubric }: { session: LiveSession; rubric: Rubric }) {
   const { t } = useI18n();
   const { tenantId, userId, dispatch } = useOrg();
   const name = useDisplayNames();

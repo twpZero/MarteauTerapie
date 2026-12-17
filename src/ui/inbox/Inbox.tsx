@@ -24,14 +24,15 @@ export function Inbox({ tenantId, userId }: { tenantId: string; userId: string }
             marked: item.marked,
             expected: item.expected,
           }),
-          to: `/sessions/${item.session.id}/live`,
-          action: t('live.open'),
+          ...(Date.parse(item.session.end) <= now
+            ? { to: `/sessions/${item.session.id}/wrap-up`, action: t('wrapUp.open') }
+            : { to: `/sessions/${item.session.id}/live`, action: t('live.open') }),
         };
       case 'ratings':
         return {
           text: tn('inbox.ratings', item.focus, { session: item.session.title }),
-          to: `/sessions/${item.session.id}`,
-          action: t('inbox.rate'),
+          to: `/sessions/${item.session.id}/wrap-up`,
+          action: t('wrapUp.open'),
         };
       case 'startsToday':
         return {

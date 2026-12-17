@@ -1956,3 +1956,17 @@ label.file-button:focus-within {
   padding: 0.5rem 0.75rem;
   margin: 0;
 }
+
+/* Session wrap-up */
+.wrap-steps {
+  display: grid;
+  gap: 0.25rem;
+}
+
+.wrap-steps li.done {
+  color: var(--muted);
+}
+
+.wrap-steps li.done > span:first-child {
+  color: var(--accent);
+}

@@ -95,6 +95,9 @@ const VerifyPage = lazy(() =>
 const SessionsPage = lazy(() =>
   import('@/ui/classroom/SessionsPage').then((m) => ({ default: m.SessionsPage })),
 );
+const WrapUpPage = lazy(() =>
+  import('@/ui/classroom/WrapUpPage').then((m) => ({ default: m.WrapUpPage })),
+);
 const LiveSessionPage = lazy(() =>
   import('@/ui/classroom/LiveSessionPage').then((m) => ({ default: m.LiveSessionPage })),
 );
@@ -208,6 +211,7 @@ const routes = [
       { path: 'sessions', element: org(<SessionsPage />) },
       { path: 'sessions/:sessionId', element: org(<SessionPage />) },
       { path: 'sessions/:sessionId/live', element: org(<LiveSessionPage />) },
+      { path: 'sessions/:sessionId/wrap-up', element: org(<WrapUpPage />) },
       { path: 'rubrics', element: org(<RubricsPage />) },
       { path: 'attendance', element: org(<AttendancePage />) },
       { path: 'stats', element: org(<StatsPage />) },
