@@ -49,6 +49,20 @@ framework they block people who arrive with experience.
 - The bundle's version moved to 2026.3. NICE has work roles only, no competencies, so it
   has nothing to link.
 
+### No locks in the starter skills (M47)
+
+- The five locks are gone; superseded M38's choice to keep them. A lock held a skill at
+  level 0 even when a teacher granted a level or the learner earned the points, so real
+  evidence was thrown away (someone already handling incidents at work could not be
+  credited), and locked and recommended skills behaved differently for no visible reason.
+- Each formerly locked skill is now recommended after its foundations: its parent, which
+  matched four of the five locks, plus Linux for exploitation. Leadership asked for level
+  2 of risk management; a recommendation has no level, so it follows risk management.
+- Version 2026.4 clears these five locks when an organisation takes the update. Locks an
+  organisation added on other skills stay: the bundle only clears what it once set.
+- Locks remain available for any competency an organisation wants to gate, in the skill
+  editor or in its own bundles.
+
 ## Consequences
 
 - A learner sees where an item sits and what to learn first, without being blocked.

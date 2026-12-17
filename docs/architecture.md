@@ -608,6 +608,7 @@ See [ADR 14](adr/0014-skill-level-scale.md).
   learners started a skill into a tile.
 - M46: `coachingDue` (trainers) says whether a logbook is quiet or an observation due;
   `inboxOf` lists them for coaches, skipping records this device can't open.
+- M47: the starter bundle (2026.4) locks nothing and clears the five locks it once set.
 
 ## Path to a backend (no domain refactor)
 

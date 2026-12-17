@@ -1,7 +1,7 @@
 # Roadmap
 
 Milestones are vertical slices: each ships working, tested features on GitHub Pages.
-M0 to M46 are done.
+M0 to M47 are done.
 
 | #   | Milestone           | Content                                                                                                                                                                    |
 | --- | ------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -52,6 +52,7 @@ M0 to M46 are done.
 | M44 | Action point kept   | A new logbook week starts from the latest action point and skill, kept while being worked on, changed once acquired                                                        |
 | M45 | Class forge         | Staff draw a group's forge: tiles lit where most of the group started, glowing where it is ready, planning a session in a click                                            |
 | M46 | Coach inbox         | The inbox tells coaches about a trainer quiet for two weeks or due an observation, with the next session they teach                                                        |
+| M47 | Starter unlocked    | The five starter locks become recommendations, so earned levels always count; the update clears them, organisations keep their own                                         |
 
 ## Carried over
 
