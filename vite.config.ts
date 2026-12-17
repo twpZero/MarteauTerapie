@@ -36,6 +36,7 @@ export default defineConfig({
     coverage: {
       provider: 'v8',
       include: ['src/core/**', 'src/modules/**', 'src/adapters/**'],
+      exclude: ['**/*.md'],
       thresholds: { lines: 85, functions: 85, branches: 80 },
     },
   },
