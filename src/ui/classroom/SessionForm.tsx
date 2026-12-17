@@ -213,7 +213,7 @@ export function SessionForm({
           ))}
         </select>
       </label>
-      <FocusPicker value={focus} onChange={setFocus} />
+      <FocusPicker value={focus} onChange={setFocus} groups={chosenGroups} />
       <label>
         {t('sessions.description')}
         <textarea

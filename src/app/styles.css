@@ -344,6 +344,11 @@ fieldset {
   border: 1px solid var(--border);
   border-radius: 0.5rem;
   padding: 0.75rem 1rem;
+  /* A fieldset grows to its widest child by default: a long option ran off the page */
+  min-width: 0;
+}
+select {
+  max-width: 100%;
 }
 .card h3 {
   margin: 0;
@@ -2063,4 +2068,38 @@ label.file-button:focus-within {
 
 .wrap-steps li.done > span:first-child {
   color: var(--accent);
+}
+
+/* ---- skill picker (M54) ---- */
+.tag.tag--warn {
+  margin-left: 0;
+  background: #b45309;
+  color: #fff;
+}
+.skill-results {
+  max-height: 24rem;
+  overflow-y: auto;
+  border: 1px solid var(--border);
+  border-radius: 0.5rem;
+}
+.skill-results li {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.5rem 0.75rem;
+}
+.skill-results li + li {
+  border-top: 1px solid var(--border);
+}
+.skill-results button {
+  flex: none;
+}
+/* Long area names must not push the page sideways on a phone */
+.skill-picker label {
+  min-width: 0;
+  max-width: 100%;
+}
+.skill-picker input[type='search'] {
+  max-width: 100%;
 }

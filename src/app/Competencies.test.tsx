@@ -71,8 +71,12 @@ describe('competency journey', () => {
     await screen.findByRole('heading', { name: 'Edit lesson' });
     await user.click(screen.getByRole('link', { name: /Edit course/ }));
     const align = await screen.findByRole('region', { name: 'Competencies granted' });
-    await user.selectOptions(within(align).getByLabelText('Competency'), 'Networking fundamentals');
-    await user.click(within(align).getByRole('button', { name: 'Add' }));
+    // The picker says what teaches each skill, and finds it by words
+    await user.type(within(align).getByLabelText('Find a skill to grant'), 'networking');
+    expect(within(align).getByRole('status')).toHaveTextContent(/skills? found/);
+    await user.click(within(align).getByRole('button', { name: 'Add Networking fundamentals' }));
+    const grant = within(align).getByRole('form', { name: 'Grant Networking fundamentals' });
+    await user.click(within(grant).getByRole('button', { name: 'Add' }));
     expect(await within(align).findByText(/level 1, 10 points/)).toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: 'Publish' }));
     await user.click(screen.getByRole('button', { name: 'Share' }));
