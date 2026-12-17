@@ -1,5 +1,13 @@
 import type { Trainer } from './types';
-import { carriedOver, localDay, mondayOf, shiftDay, weekSpan, weekToLog } from './weeks';
+import {
+  carriedOver,
+  coachingDue,
+  localDay,
+  mondayOf,
+  shiftDay,
+  weekSpan,
+  weekToLog,
+} from './weeks';
 
 const trainer = (since: string, weeks: string[]): Trainer => ({
   id: 'tom',
@@ -52,5 +60,31 @@ describe('trainers: logbook weeks', () => {
       skill: 'S1',
     });
     expect(carriedOver(t, '2025-12-29')).toBeUndefined();
+  });
+
+  it('tells coaches about two quiet weeks and an observation due', () => {
+    const t = trainer('2026-01-01T00:00:00.000Z', ['2026-01-05']);
+    // Tuesday 20 January: the weeks of 5 and 12 January are the last two
+    expect(coachingDue(t, local('2026-01-20'))).toEqual({});
+    // Tuesday 27 January: 12 and 19 January are both missing; 26 days since joining
+    expect(coachingDue(t, local('2026-01-27'))).toEqual({ quiet: { lastWeek: '2026-01-05' } });
+    // 3 February: a month since joining, never observed
+    expect(coachingDue(t, local('2026-02-03'))).toEqual({
+      quiet: { lastWeek: '2026-01-05' },
+      observe: {},
+    });
+    t.observations.push({
+      id: 'o1',
+      skill: 'H1',
+      level: 1,
+      audience: 'dev',
+      date: '2026-01-29',
+      by: 'tina',
+      at: '2026-01-29T12:00:00.000Z',
+    });
+    expect(coachingDue(t, local('2026-02-03')).observe).toBeUndefined();
+    expect(coachingDue(t, local('2026-03-03')).observe).toEqual({ last: '2026-01-29' });
+    // Not before two full weeks in the programme
+    expect(coachingDue(trainer('2026-01-14T00:00:00.000Z', []), local('2026-01-27'))).toEqual({});
   });
 });

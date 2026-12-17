@@ -52,3 +52,35 @@ export function carriedOver(
     ...(last.skill ? { skill: last.skill } : {}),
   };
 }
+
+/** Weeks without a logbook entry before a trainer's coaches are told. */
+export const QUIET_WEEKS = 2;
+/** Days without an observed session before one is due. */
+export const OBSERVE_EVERY_DAYS = 30;
+
+/**
+ * What a trainer's coach should look at: no logbook entry for the last `QUIET_WEEKS` full
+ * weeks, and no observed session for `OBSERVE_EVERY_DAYS` days. Counted from enrolment,
+ * so a new trainer gets the time to start.
+ */
+export function coachingDue(
+  trainer: Trainer,
+  now: number,
+): { quiet?: { lastWeek?: string }; observe?: { last?: string } } {
+  const thisWeek = mondayOf(localDay(now));
+  const weeks = Array.from({ length: QUIET_WEEKS }, (_, i) => shiftDay(thisWeek, -7 * (i + 1)));
+  const joined = Date.parse(trainer.since);
+  const lastWeek = Object.keys(trainer.log).sort().at(-1);
+  const quiet =
+    weekSpan(weeks.at(-1)!)[0] >= joined && weeks.every((w) => !trainer.log[w])
+      ? { quiet: lastWeek ? { lastWeek } : {} }
+      : {};
+  const last = trainer.observations
+    .map((o) => o.date)
+    .sort()
+    .at(-1);
+  const from = last ? new Date(`${last}T00:00:00`).getTime() : joined;
+  const observe =
+    now - from >= OBSERVE_EVERY_DAYS * 86_400_000 ? { observe: last ? { last } : {} } : {};
+  return { ...quiet, ...observe };
+}

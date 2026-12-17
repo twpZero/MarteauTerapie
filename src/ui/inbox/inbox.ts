@@ -8,6 +8,8 @@ import { can, tenancyOf } from '@/modules/tenancy';
 import { taughtBetween } from '@/modules/stats';
 import {
   activeTrainer,
+  coachesOf,
+  coachingDue,
   currentGrade,
   eligibleGrade,
   levelsOf,
@@ -34,7 +36,9 @@ export type InboxItem =
   | { kind: 'badges'; trainer: string; badges: string[] }
   | { kind: 'grade'; trainer: string; grade: number }
   | { kind: 'keys'; learners: string[] }
-  | { kind: 'logbook'; week: string; sessions: number; hours: number };
+  | { kind: 'logbook'; week: string; sessions: number; hours: number }
+  | { kind: 'quietLog'; trainer: string; lastWeek?: string }
+  | { kind: 'observe'; trainer: string; last?: string; session?: LiveSession };
 
 const sameDay = (a: Date, b: Date) =>
   a.getFullYear() === b.getFullYear() &&
@@ -97,6 +101,49 @@ function trainerItems(state: StateView, tenant: string, user: string): InboxItem
   return items;
 }
 
+/**
+ * For coaches (and managers of trainers without a coach): trainers whose logbook went
+ * quiet, and observations due, with the next session they teach. Skipped for a trainer
+ * whose private records this device can't open yet: their logbook would look empty.
+ */
+function coachItems(
+  state: StateView,
+  tenant: string,
+  user: string,
+  now: number,
+  locked: ReadonlySet<string>,
+): InboxItem[] {
+  const { framework, trainers } = trainersOf(state, tenant);
+  if (!framework) return [];
+  const manages = can(state, tenant, user, 'trainers.manage');
+  const items: InboxItem[] = [];
+  for (const trainer of Object.values(trainers)) {
+    if (trainer.withdrawn || trainer.id === user || locked.has(trainer.id)) continue;
+    const coaches = coachesOf(state, tenant, trainer.id);
+    if (!(coaches.includes(user) || (coaches.length === 0 && manages))) continue;
+    const due = coachingDue(trainer, now);
+    if (due.quiet) items.push({ kind: 'quietLog', trainer: trainer.id, ...due.quiet });
+    if (due.observe) {
+      const session = Object.values(classroomOf(state, tenant).sessions)
+        .filter(
+          (s) =>
+            !s.cancelled &&
+            (s.createdBy === trainer.id || s.teachers.includes(trainer.id)) &&
+            Date.parse(s.start) > now &&
+            Date.parse(s.start) < now + LOOKBACK_DAYS * DAY,
+        )
+        .sort((a, b) => a.start.localeCompare(b.start))[0];
+      items.push({
+        kind: 'observe',
+        trainer: trainer.id,
+        ...due.observe,
+        ...(session ? { session } : {}),
+      });
+    }
+  }
+  return items;
+}
+
 /** Last week's logbook entry, while it's missing, with the sessions taught that week. */
 function logbookItem(state: StateView, tenant: string, user: string, now: number) {
   const me = activeTrainer(state, tenant, user);
@@ -124,8 +171,17 @@ function waitingForKeys(state: StateView, tenant: string): string[] {
     .sort();
 }
 
-/** Everything waiting for `user` in `tenant`, most urgent first. */
-export function inboxOf(state: StateView, tenant: string, user: string, now: number): InboxItem[] {
+/**
+ * Everything waiting for `user` in `tenant`, most urgent first. `locked` lists trainers
+ * whose private records this device holds but can't open yet.
+ */
+export function inboxOf(
+  state: StateView,
+  tenant: string,
+  user: string,
+  now: number,
+  locked: ReadonlySet<string> = new Set(),
+): InboxItem[] {
   const items: InboxItem[] = [...sessionItems(state, tenant, user, now)];
   for (const { request, answered } of requestsToAnswer(state, tenant, user)) {
     if (!answered && request.requester !== user) items.push({ kind: 'feedback', request });
@@ -133,6 +189,7 @@ export function inboxOf(state: StateView, tenant: string, user: string, now: num
   items.push(...trainerItems(state, tenant, user));
   const logbook = logbookItem(state, tenant, user, now);
   if (logbook) items.push(logbook);
+  items.push(...coachItems(state, tenant, user, now, locked));
   if (can(state, tenant, user, 'credentials.issue')) {
     const count = pendingRequests(state, tenant).length;
     if (count > 0) items.push({ kind: 'credentials', count });
