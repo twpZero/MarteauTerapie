@@ -1,6 +1,7 @@
 import type { EventDraft, RequirementExpr } from '@/core';
 import { accessDrafts, accessModule } from '../access';
 import { catalogDrafts as c, catalogModule, flagSpec } from '../catalog';
+import { classroomDrafts, classroomModule } from '../classroom';
 import { groupDrafts, groupsModule } from '../groups';
 import { acme } from '../testing/org';
 import {
@@ -21,6 +22,7 @@ import {
   levelInfo,
   levelOf,
   aptitudeGroups,
+  contentCoverage,
   localized,
   niceFramework,
   profilesOf,
@@ -31,7 +33,13 @@ import {
 } from '.';
 
 async function setup() {
-  const h = await acme([groupsModule, accessModule, catalogModule, competencyModule]);
+  const h = await acme([
+    groupsModule,
+    accessModule,
+    catalogModule,
+    classroomModule,
+    competencyModule,
+  ]);
   const run = (draft: EventDraft) => h.runtime.dispatch(draft);
   const s = () => h.runtime.state;
   const t = () => tenantOf(s(), 'acme');
@@ -504,6 +512,60 @@ describe('competency: levels', () => {
           { tenant: 'acme', user: 'sara' },
         ),
     ).toBe(2);
+  });
+});
+
+describe('competency: content coverage', () => {
+  it('counts the courses, paths and sessions that teach each skill', async () => {
+    const h = await seeded();
+    await withCourse(h);
+    await h.run(d.align('tom', 'acme', course, 'web-testing', { level: 1, points: 0 }));
+    // An exercise counts for its course, once
+    await h.run(d.align('tom', 'acme', exercise, 'web-testing', { level: 0, points: 5 }));
+    await h.run(d.align('tom', 'acme', exercise, 'recon', { level: 0, points: 12 }));
+    await h.run(
+      c.createPath('tom', 'acme', 'p1', {
+        title: 'Pentest',
+        classification: 'internal',
+        courses: ['web-101'],
+      }),
+    );
+    await h.run(
+      d.align('tom', 'acme', { kind: 'path', id: 'p1' }, 'recon', { level: 1, points: 0 }),
+    );
+    const session = {
+      title: 'Recon lab',
+      groups: ['blue'],
+      start: '2026-03-02T09:00:00.000Z',
+      end: '2026-03-02T11:00:00.000Z',
+      meeting: { kind: 'none' as const },
+      focus: ['recon'],
+    };
+    await h.run(classroomDrafts.schedule('tom', 'acme', 's1', session));
+    await h.run(classroomDrafts.schedule('tom', 'acme', 's2', session));
+    await h.run(classroomDrafts.cancel('tom', 'acme', 's2'));
+
+    const map = contentCoverage(h.s(), 'acme');
+    expect(map.get('web-testing')).toEqual({
+      courses: [{ id: 'web-101', title: 'Web', published: true }],
+      paths: [],
+      sessions: 0,
+    });
+    expect(map.get('recon')).toEqual({
+      courses: [{ id: 'web-101', title: 'Web', published: true }],
+      paths: [{ id: 'p1', title: 'Pentest' }],
+      sessions: 1,
+    });
+    expect(map.has('ghost')).toBe(false);
+
+    // Archived content teaches nothing any more
+    await h.run(c.archiveCourse('tom', 'acme', 'web-101'));
+    await h.run(c.archivePath('tom', 'acme', 'p1'));
+    expect(contentCoverage(h.s(), 'acme').get('recon')).toEqual({
+      courses: [],
+      paths: [],
+      sessions: 1,
+    });
   });
 });
 

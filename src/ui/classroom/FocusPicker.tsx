@@ -1,34 +1,36 @@
-import { useState } from 'react';
 import { MAX_FOCUS } from '@/modules/classroom';
+import { groupsState } from '@/modules/groups';
 import { useFramework, useLocalized } from '../competency/common';
+import { SkillPicker } from '../competency/SkillPicker';
 import { useI18n } from '../i18n/I18nProvider';
+import { useRuntimeState } from '../runtime/RuntimeProvider';
 
-const SHOWN = 8;
-
-/** The skills a session works on: chosen ones as checked boxes, a search to add more. */
+/**
+ * The skills a session works on: chosen ones as checked boxes, and the skill picker to add
+ * more, which shows how many of the session's learners started each one.
+ */
 export function FocusPicker({
   value,
   onChange,
+  groups = [],
 }: {
   value: string[];
   onChange: (focus: string[]) => void;
+  /** Groups the session is for */
+  groups?: string[];
 }) {
-  const { t, locale } = useI18n();
+  const { t } = useI18n();
   const framework = useFramework();
   const loc = useLocalized();
-  const [query, setQuery] = useState('');
-  const words = query.trim().toLocaleLowerCase(locale).split(/\s+/).filter(Boolean);
-  const matches =
-    words.length === 0
-      ? []
-      : Object.values(framework.competencies)
-          .filter((c) => !c.archived && !value.includes(c.id))
-          .filter((c) => {
-            const text = loc.name(c).toLocaleLowerCase(locale);
-            return words.every((w) => text.includes(w));
-          })
-          .sort((a, b) => loc.name(a).localeCompare(loc.name(b), locale))
-          .slice(0, SHOWN);
+  const learners = useRuntimeState((r) => {
+    const all = groupsState(r.state).groups;
+    const ids = groups.flatMap((g) =>
+      Object.entries(all[g]?.members ?? {})
+        .filter(([, role]) => role === 'member')
+        .map(([u]) => u),
+    );
+    return [...new Set(ids)];
+  });
   const full = value.length >= MAX_FOCUS;
 
   return (
@@ -58,28 +60,12 @@ export function FocusPicker({
         </ul>
       )}
       {!full && (
-        <label>
-          {t('focus.search')}
-          <input type="search" value={query} onChange={(e) => setQuery(e.target.value)} />
-        </label>
-      )}
-      {words.length > 0 && matches.length === 0 && <p className="muted">{t('focus.noMatch')}</p>}
-      {!full && matches.length > 0 && (
-        <ul className="plain focus-list">
-          {matches.map((c) => (
-            <li key={c.id}>
-              <label className="check">
-                <input
-                  type="checkbox"
-                  checked={false}
-                  aria-label={t('focus.add', { item: loc.name(c) })}
-                  onChange={() => onChange([...value, c.id])}
-                />
-                {loc.name(c)}
-              </label>
-            </li>
-          ))}
-        </ul>
+        <SkillPicker
+          chosen={value}
+          onPick={(id) => onChange([...value, id])}
+          learners={learners}
+          searchLabel={t('focus.search')}
+        />
       )}
     </fieldset>
   );

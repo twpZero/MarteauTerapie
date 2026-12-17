@@ -6,7 +6,8 @@ import { useAction } from '../common/useAction';
 import { useI18n } from '../i18n/I18nProvider';
 import { useRuntimeState } from '../runtime/RuntimeProvider';
 import { useOrg } from '../session/RequireOrg';
-import { useFramework, useLocalized, useSortedCompetencies } from './common';
+import { useFramework, useLocalized } from './common';
+import { SkillPicker } from './SkillPicker';
 
 /** Competencies granted when a learner finishes this course, lesson, exercise or path. */
 export function AlignmentPanel({ target }: { target: ObjectRef }) {
@@ -14,13 +15,13 @@ export function AlignmentPanel({ target }: { target: ObjectRef }) {
   const { tenantId, userId, dispatch } = useOrg();
   const framework = useFramework();
   const aligned = useRuntimeState((r) => alignmentsFor(r.state, tenantId, target));
-  const options = useSortedCompetencies(framework);
+  const any = Object.values(framework.competencies).some((c) => !c.archived);
   const localized = useLocalized();
   const [competency, setCompetency] = useState('');
   const [level, setLevel] = useState(1);
   const [points, setPoints] = useState(10);
   const action = useAction(dispatch);
-  if (options.length === 0) return null;
+  if (!any) return null;
   const max = framework.competencies[competency]?.levels ?? 10;
   const submit = (e: FormEvent) => {
     e.preventDefault();
@@ -60,42 +61,49 @@ export function AlignmentPanel({ target }: { target: ObjectRef }) {
           })}
         </ul>
       )}
-      <form className="inline" onSubmit={submit}>
-        <label>
-          {t('align.competency')}
-          <select value={competency} onChange={(e) => setCompetency(e.target.value)} required>
-            <option value="" />
-            {options.map((c) => (
-              <option key={c.id} value={c.id}>
-                {localized.name(c)}
-              </option>
-            ))}
-          </select>
-        </label>
-        <label>
-          {t('align.level')}
-          <input
-            type="number"
-            min={0}
-            max={max}
-            value={level}
-            onChange={(e) => setLevel(Number(e.target.value))}
-          />
-        </label>
-        <label>
-          {t('align.points')}
-          <input
-            type="number"
-            min={0}
-            max={1000}
-            value={points}
-            onChange={(e) => setPoints(Number(e.target.value))}
-          />
-        </label>
-        <button type="submit" disabled={action.pending}>
-          {t('align.add')}
-        </button>
-      </form>
+      {competency ? (
+        <form
+          className="inline"
+          onSubmit={submit}
+          aria-label={t('align.grant', {
+            name: localized.name(framework.competencies[competency], competency),
+          })}
+        >
+          <strong>{localized.name(framework.competencies[competency], competency)}</strong>
+          <label>
+            {t('align.level')}
+            <input
+              type="number"
+              min={0}
+              max={max}
+              value={level}
+              onChange={(e) => setLevel(Number(e.target.value))}
+            />
+          </label>
+          <label>
+            {t('align.points')}
+            <input
+              type="number"
+              min={0}
+              max={1000}
+              value={points}
+              onChange={(e) => setPoints(Number(e.target.value))}
+            />
+          </label>
+          <button type="submit" disabled={action.pending}>
+            {t('align.add')}
+          </button>
+          <button type="button" className="secondary" onClick={() => setCompetency('')}>
+            {t('align.other')}
+          </button>
+        </form>
+      ) : (
+        <SkillPicker
+          chosen={aligned.map((a) => a.competency)}
+          onPick={setCompetency}
+          searchLabel={t('align.search')}
+        />
+      )}
       <ErrorText error={action.error} />
     </section>
   );

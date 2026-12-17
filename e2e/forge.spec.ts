@@ -154,5 +154,16 @@ test.describe('on a phone', () => {
     await expect(
       page.getByRole('heading', { level: 1, name: 'Computer networks security' }),
     ).toBeVisible();
+
+    // The course editor and its skill picker fit the phone too
+    await page.getByRole('link', { name: 'Courses', exact: true }).click();
+    const create = page.getByRole('form', { name: 'New course' });
+    await create.getByLabel('Title').fill('Threats 101');
+    await create.getByRole('button', { name: 'Create' }).click();
+    const align = page.getByRole('region', { name: 'Competencies granted' });
+    await align.getByLabel('Area').selectOption({ label: 'Penetration Tester' });
+    await expect(align.getByRole('status')).toHaveText(/skills found/);
+    const html = page.locator('html');
+    expect(await html.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true);
   });
 });
