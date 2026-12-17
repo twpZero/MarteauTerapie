@@ -53,17 +53,35 @@ function syncServices(store: EventStore, settings: DeviceServices['settings']) {
   });
 }
 
+/** Some browsers never answer when storage is blocked: start in memory instead of waiting. */
+const STORAGE_TIMEOUT = 10_000;
+
+function withTimeout<T>(promise: Promise<T>, ms: number): Promise<T> {
+  return new Promise<T>((resolve, reject) => {
+    const timer = setTimeout(() => reject(new Error(`Storage did not open in ${ms} ms`)), ms);
+    promise.then(
+      (value) => {
+        clearTimeout(timer);
+        resolve(value);
+      },
+      (error: unknown) => {
+        clearTimeout(timer);
+        reject(error instanceof Error ? error : new Error(String(error)));
+      },
+    );
+  });
+}
+
 /** Opens the device's storage (falls back to memory when IndexedDB is unavailable). */
 export async function bootstrap() {
   let store: EventStore | undefined;
   let device: DeviceServices;
   let sync: SyncManager | undefined;
   try {
-    const [events, keys, settings] = await Promise.all([
-      IndexedDbEventStore.open(),
-      KeyVault.open(),
-      Settings.open(),
-    ]);
+    const [events, keys, settings] = await withTimeout(
+      Promise.all([IndexedDbEventStore.open(), KeyVault.open(), Settings.open()]),
+      STORAGE_TIMEOUT,
+    );
     store = events;
     sync = syncServices(events, settings);
     device = {
