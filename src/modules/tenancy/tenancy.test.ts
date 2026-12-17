@@ -1,4 +1,4 @@
-import { generateSigningIdentity } from '@/core';
+import { generateSigningIdentity, generateSymmetricKey, open, seal } from '@/core';
 import { harness } from '../testing/harness';
 import { acme } from '../testing/org';
 import { GLOBAL_TENANT, identityOf, recoveriesOf, registerUser, updateProfile } from '../identity';
@@ -6,6 +6,7 @@ import {
   can,
   claimHash,
   guestOf,
+  legalNameOf,
   memberOf,
   tenancyDrafts as d,
   tenancyModule,
@@ -443,5 +444,48 @@ describe('tenancy: attendees without an account', () => {
     // Removing a guest works like removing any member
     await h.runtime.dispatch(d.remove('adam', 'acme', 'guest-2'));
     expect(memberOf(h.runtime.state, 'acme', 'guest-2')).toBeUndefined();
+  });
+});
+
+describe('tenancy: legal name', () => {
+  async function sealed() {
+    const h = await acme();
+    const key = await generateSymmetricKey('k');
+    const refs: string[] = [];
+    h.runtime.useVault({
+      seal: async (event, ref) => {
+        refs.push(ref);
+        return seal(event.payload, key);
+      },
+      open: async (_tenant, box) => open(box, key),
+    });
+    return { ...h, refs };
+  }
+
+  it('is sealed with the member key, set by the person or staff who invite', async () => {
+    const h = await sealed();
+    await h.runtime.dispatch(d.setLegalName('sara', 'acme', 'sara', '  Sara Martin '));
+    expect(legalNameOf(h.runtime.state, 'acme', 'sara')).toBe('Sara Martin');
+    expect(h.refs).toEqual(['member:sara']);
+    const stored = h.runtime.log().find((e) => e.event.type === 'tenancy.member.legalNameSet')!;
+    expect(JSON.stringify(await h.store.all())).not.toContain('Sara Martin');
+    expect(stored.status).toBe('applied');
+
+    // Staff who invite may write it for someone, e.g. an attendee without an account
+    await h.runtime.dispatch(d.setLegalName('tom', 'acme', 'sam', 'Samuel Durand'));
+    expect(legalNameOf(h.runtime.state, 'acme', 'sam')).toBe('Samuel Durand');
+    await expect(
+      h.runtime.dispatch(d.setLegalName('xena', 'acme', 'sara', 'Someone else')),
+    ).rejects.toThrow('Not allowed');
+    await expect(h.runtime.dispatch(d.setLegalName('tom', 'acme', 'eve', 'Eve'))).rejects.toThrow(
+      'Not allowed',
+    );
+    await expect(
+      h.runtime.dispatch(d.setLegalName('sara', 'acme', 'sara', 'x'.repeat(121))),
+    ).rejects.toThrow('at most 120');
+
+    // An empty name forgets it
+    await h.runtime.dispatch(d.setLegalName('sara', 'acme', 'sara', ' '));
+    expect(memberOf(h.runtime.state, 'acme', 'sara')).not.toHaveProperty('legalName');
   });
 });

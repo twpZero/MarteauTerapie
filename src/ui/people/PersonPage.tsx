@@ -16,6 +16,7 @@ import { useOrg } from '../session/RequireOrg';
 import { StatRow, StatTile } from '../stats/charts';
 import { useTimeRights } from '../time/parts';
 import { personPath, useCanSeePerson } from './access';
+import { LegalNameForm } from './legalName';
 
 /** `people/me` is the viewer's own page. */
 export function PersonPage() {
@@ -165,6 +166,8 @@ function Person({ person }: { person: string }) {
         <h2 id="person-forge">{t('forge.title')}</h2>
         <ForgeView person={person} nested />
       </section>
+
+      <LegalNameForm person={person} />
     </section>
   );
 }

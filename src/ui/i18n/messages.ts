@@ -958,6 +958,21 @@ export const en = {
   'person.stats': 'Statistics',
   'person.allBadges': 'Badges to earn',
   'person.noBadges': 'No badges yet.',
+  'legal.title': 'Legal name',
+  'legal.mine': 'My legal name',
+  'legal.theirs': 'Legal name of {name}',
+  'legal.save': 'Save the legal name',
+  'legal.hint':
+    'For certificates and verifiable badges only: everywhere else you go by {name}. It is encrypted, and only you and the staff of {org} can read it.',
+  'legal.saved': 'Legal name saved.',
+  'legal.cleared': 'Legal name removed.',
+  'legal.missing':
+    'No legal name yet: the certificate shows the display name. Add the legal name below before signing.',
+  'legal.none': 'No legal name',
+  'legal.notYet':
+    'The key that protects it is not ready yet: it is made the next time someone on the staff opens the app. Try again then.',
+  'legal.hintTheirs':
+    'For certificates and verifiable badges only: everywhere else the display name {name} stays. It is encrypted: only this person and the staff of {org} can read it.',
   'forge.noItems': 'No skill in this branch yet.',
   'forge.tilesOf': 'Skills of {name}',
   'forge.tile': '{name}, level {level} of {levels}, {state}',
@@ -3086,6 +3101,21 @@ export const fr: Record<MessageKey, string> = {
   'person.stats': 'Statistiques',
   'person.allBadges': 'Badges à obtenir',
   'person.noBadges': 'Pas encore de badge.',
+  'legal.title': 'Nom légal',
+  'legal.mine': 'Mon nom légal',
+  'legal.theirs': 'Nom légal de {name}',
+  'legal.save': 'Enregistrer le nom légal',
+  'legal.hint':
+    'Seulement pour les certificats et les badges vérifiables : partout ailleurs, vous restez {name}. Il est chiffré, et seuls vous et le personnel de {org} peuvent le lire.',
+  'legal.saved': 'Nom légal enregistré.',
+  'legal.cleared': 'Nom légal supprimé.',
+  'legal.missing':
+    'Pas encore de nom légal : le certificat affiche le pseudonyme. Ajoutez le nom légal ci-dessous avant de signer.',
+  'legal.none': 'Sans nom légal',
+  'legal.notYet':
+    'La clé qui le protège n’est pas encore prête : elle est créée la prochaine fois qu’un membre du personnel ouvre l’application. Réessayez ensuite.',
+  'legal.hintTheirs':
+    'Seulement pour les certificats et les badges vérifiables : partout ailleurs, le pseudonyme {name} reste affiché. Il est chiffré : seuls cette personne et le personnel de {org} peuvent le lire.',
   'forge.noItems': 'Aucune compétence dans cette branche pour l’instant.',
   'forge.tilesOf': 'Compétences de {name}',
   'forge.tile': '{name}, niveau {level} sur {levels}, {state}',

@@ -6,11 +6,11 @@ import {
   type CertificatePayload,
 } from '@/modules/timekeeping';
 import { ErrorText } from '../common/ErrorText';
-import { useDisplayNames } from '../common/names';
 import { useAction } from '../common/useAction';
 import { useI18n } from '../i18n/I18nProvider';
 import { useRuntimeState } from '../runtime/RuntimeProvider';
 import { useOrg } from '../session/RequireOrg';
+import { LegalNameForm, useLegalName, useOfficialName } from '../people/legalName';
 import { useTimeRights } from './parts';
 import { decimalHours, longDay } from './period';
 
@@ -46,7 +46,8 @@ export function CertificateSheet({
   const { t, locale } = useI18n();
   const { tenantId, userId, tenant, dispatch } = useOrg();
   const rights = useTimeRights(learner);
-  const name = useDisplayNames();
+  const official = useOfficialName();
+  const legal = useLegalName(learner);
   const provider = useRuntimeState((r) => timekeepingOf(r.state, tenantId).provider);
   const byDefault = useDefaultEmployer();
   const [employer, setEmployer] = useState(byDefault);
@@ -56,6 +57,8 @@ export function CertificateSheet({
       d.certify(userId, tenantId, learner, {
         ...draft,
         ...(employer.trim() ? { employer: employer.trim() } : {}),
+        learnerName: official(learner),
+        signatoryName: official(userId),
       }),
     );
     onSigned(event.id);
@@ -75,6 +78,12 @@ export function CertificateSheet({
           {rights.certifies && !ready && <p role="alert">{t('time.providerMissing')}</p>}
           {!rights.certifies && <p className="hint">{t('time.onlyCertifiers')}</p>}
           {before}
+          {rights.certifies && !legal && (
+            <>
+              <p role="note">{t('legal.missing')}</p>
+              <LegalNameForm person={learner} compact />
+            </>
+          )}
           {rights.certifies && (
             <label>
               {t('time.employer')}
@@ -95,7 +104,7 @@ export function CertificateSheet({
         </p>
         <dl className="certificate__facts">
           <dt>{t('time.cert.attests')}</dt>
-          <dd>{name(learner)}</dd>
+          <dd>{signed?.learnerName ?? official(learner)}</dd>
           <dt>{t('time.cert.employer')}</dt>
           <dd>{(signed ? signed.employer : employer.trim()) || blank}</dd>
           <dt>{t('time.cert.action')}</dt>
@@ -142,7 +151,7 @@ export function CertificateSheet({
           {signed && (
             <p className="certificate__small">
               {t('time.cert.signedBy', {
-                name: name(signed.by),
+                name: signed.signatoryName ?? official(signed.by),
                 at: longDay(locale, signed.at),
                 id: signed.id,
               })}

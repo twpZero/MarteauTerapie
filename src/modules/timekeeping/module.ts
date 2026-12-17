@@ -98,6 +98,8 @@ export function certificateErrors(p: unknown): string[] {
   }
   if (!MODALITIES.includes(c.modality as never)) errors.push('modality');
   if (!isText(c.employer, 200)) errors.push('employer');
+  if (!isText(c.learnerName, 120)) errors.push('learnerName');
+  if (!isText(c.signatoryName, 120)) errors.push('signatoryName');
   return errors;
 }
 

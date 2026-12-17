@@ -61,8 +61,14 @@ export interface CertificatePayload {
   /** Minutes realised: standard time of the lessons completed, plus live hours attended. */
   minutes: number;
   modality: Modality;
-  /** Employer named on the certificate, for an external learner. */
+  /** Employer named on the certificate. */
   employer?: string;
+  /**
+   * Legal names printed when it was signed, the learner's and the signatory's: a signed
+   * certificate keeps the names it was issued with. Absent before M58, or when not known.
+   */
+  learnerName?: string;
+  signatoryName?: string;
 }
 
 export interface Certificate extends CertificatePayload {

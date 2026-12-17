@@ -3,6 +3,7 @@ import { Link, Navigate, useNavigate, useParams, useSearchParams } from 'react-r
 import { catalogOf } from '@/modules/catalog';
 import { groupsState, learnersOfGroup } from '@/modules/groups';
 import { learnersInScope } from '@/modules/stats';
+import { legalNameOf } from '@/modules/tenancy';
 import {
   certificatesOf,
   timekeepingDrafts as d,
@@ -12,6 +13,7 @@ import {
 import { formatDay } from '../classroom/time';
 import { ErrorText } from '../common/ErrorText';
 import { useDisplayNames } from '../common/names';
+import { useOfficialName } from '../people/legalName';
 import { NotFound } from '../common/NotFound';
 import { useAction } from '../common/useAction';
 import { useI18n } from '../i18n/I18nProvider';
@@ -174,6 +176,8 @@ export function TrainingCertificatesPage() {
   const rights = useTimeRights();
   const statsScope = useStatsScope();
   const name = useDisplayNames();
+  const official = useOfficialName();
+  const legalName = useRuntimeState((r) => (id: string) => legalNameOf(r.state, tenantId, id));
   const [period] = usePeriod();
   const scope = useTrainingScope();
   const known = useTrainingName(scope);
@@ -210,6 +214,8 @@ export function TrainingCertificatesPage() {
         d.certify(userId, tenantId, row.learner, {
           ...draft,
           ...(row.employer ? { employer: row.employer } : {}),
+          learnerName: official(row.learner),
+          signatoryName: official(userId),
         }),
       );
     }
@@ -262,7 +268,17 @@ export function TrainingCertificatesPage() {
                 const to = signed?.to ?? training?.last;
                 return (
                   <tr key={learner}>
-                    <th scope="row">{name(learner)}</th>
+                    <th scope="row">
+                      {name(learner)}
+                      {!signed && rights.certifies && !legalName(learner) && (
+                        <>
+                          {' '}
+                          <Link className="tag tag--warn" to={`/time/${learner}/training${query}`}>
+                            {t('legal.none')}
+                          </Link>
+                        </>
+                      )}
+                    </th>
                     <td className="num">{duration(signed?.minutes ?? training?.realised ?? 0)}</td>
                     <td>
                       {from && to
