@@ -8,6 +8,7 @@ import {
   type Measures,
   type Trainer,
   type TrainerFramework,
+  carriedOver,
   weekSpan,
   weekToLog,
 } from '@/modules/trainers';
@@ -65,7 +66,15 @@ export function LogbookSection({
           {t('trainers.weekMissing', { week: due })}
         </p>
       )}
-      {self && <LogForm framework={framework} trainer={trainer} due={due} />}
+      {self && (
+        // A fresh form once the week due is logged, or a new week becomes due
+        <LogForm
+          key={`${due}|${!!trainer.log[due]}`}
+          framework={framework}
+          trainer={trainer}
+          due={due}
+        />
+      )}
       {weeks.length === 0 ? (
         <p className="muted">{t('trainers.noLog')}</p>
       ) : (
@@ -128,12 +137,14 @@ function LogForm({
   const { t, tn, locale } = useI18n();
   const text = useText();
   const { tenantId, userId, dispatch } = useOrg();
+  // Last week's action point and skill carry over to a week not logged yet.
+  const carry = trainer.log[due] ? undefined : carriedOver(trainer, due);
   const empty = {
     week: due,
     teaching: '',
     deliberate: '',
-    skill: '',
-    actionPoint: '',
+    skill: carry?.skill ?? '',
+    actionPoint: carry?.actionPoint ?? '',
     evidence: '',
     talkShare: '',
     checks: '',
@@ -247,6 +258,11 @@ function LogForm({
           {t('trainers.actionPoint')}
           <input maxLength={500} value={form.actionPoint} onChange={set('actionPoint')} />
         </label>
+        {carry &&
+          form.actionPoint === (carry.actionPoint ?? '') &&
+          form.skill === (carry.skill ?? '') && (
+            <p className="hint">{t('trainers.carriedOver', { week: carry.week })}</p>
+          )}
         <label>
           {t('trainers.evidenceLinks')}
           <textarea value={form.evidence} onChange={set('evidence')} placeholder="https://…" />

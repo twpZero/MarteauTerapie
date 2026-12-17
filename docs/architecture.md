@@ -602,6 +602,8 @@ See [ADR 14](adr/0014-skill-level-scale.md).
   sums the sessions taught that week for the inbox and the logbook form.
 - M43: `ui/classroom/WrapUpPage` (`sessions/:id/wrap-up`) and `wrapUpOf` list what a
   session still needs, reusing the rating grid and the evaluations.
+- M44: `carriedOver` (trainers) gives the latest action point and skill before a week,
+  used by the logbook form and the session wrap-up.
 
 ## Path to a backend (no domain refactor)
 

@@ -36,3 +36,19 @@ export function weekToLog(trainer: Trainer, now: number): string {
   const joined = Date.parse(trainer.since);
   return !trainer.log[lastWeek] && weekSpan(lastWeek)[1] > joined ? lastWeek : thisWeek;
 }
+
+/** The latest week before `week` with an action point or a skill, to carry them over. */
+export function carriedOver(
+  trainer: Trainer,
+  week: string,
+): { week: string; actionPoint?: string; skill?: string } | undefined {
+  const last = Object.values(trainer.log)
+    .filter((e) => e.week < week && (e.actionPoint || e.skill))
+    .sort((a, b) => b.week.localeCompare(a.week))[0];
+  if (!last) return undefined;
+  return {
+    week: last.week,
+    ...(last.actionPoint ? { actionPoint: last.actionPoint } : {}),
+    ...(last.skill ? { skill: last.skill } : {}),
+  };
+}

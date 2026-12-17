@@ -1767,6 +1767,8 @@ export const en = {
   'trainers.priorDeliberate': 'Deliberate practice before the logbook (h)',
   'trainers.saveAssessment': 'Save the assessment',
   'trainers.logbook': 'Logbook',
+  'trainers.carriedOver':
+    "Carried over from the week of {week}: keep it while you work on it, change it once it's done.",
   'trainers.fromSessions_one': '{count} session taught that week: {hours} h',
   'trainers.fromSessions_other': '{count} sessions taught that week: {hours} h',
   'trainers.onThisPage': 'On this page',
@@ -3745,6 +3747,8 @@ export const fr: Record<MessageKey, string> = {
   'trainers.priorDeliberate': 'Pratique délibérée avant le carnet (h)',
   'trainers.saveAssessment': 'Enregistrer l’évaluation',
   'trainers.logbook': 'Carnet de vol',
+  'trainers.carriedOver':
+    'Repris de la semaine du {week} : gardez-le tant que vous y travaillez, changez-le une fois acquis.',
   'trainers.fromSessions_one': '{count} session animée cette semaine-là : {hours} h',
   'trainers.fromSessions_other': '{count} sessions animées cette semaine-là : {hours} h',
   'trainers.onThisPage': 'Sur cette page',

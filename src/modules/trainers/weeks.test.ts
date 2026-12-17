@@ -1,5 +1,5 @@
 import type { Trainer } from './types';
-import { localDay, mondayOf, shiftDay, weekSpan, weekToLog } from './weeks';
+import { carriedOver, localDay, mondayOf, shiftDay, weekSpan, weekToLog } from './weeks';
 
 const trainer = (since: string, weeks: string[]): Trainer => ({
   id: 'tom',
@@ -39,5 +39,18 @@ describe('trainers: logbook weeks', () => {
     expect(
       weekToLog(trainer(new Date(local('2026-01-12', '09:00')).toISOString(), []), tuesday),
     ).toBe('2026-01-12');
+  });
+
+  it('carries the latest action point and skill over to a new week', () => {
+    const t = trainer('2026-01-01T00:00:00.000Z', ['2025-12-29', '2026-01-05', '2026-01-12']);
+    t.log['2025-12-29'] = { ...t.log['2025-12-29']!, actionPoint: 'Slow down', skill: 'S1' };
+    t.log['2026-01-05'] = { ...t.log['2026-01-05']!, skill: 'H2' };
+    expect(carriedOver(t, '2026-01-12')).toEqual({ week: '2026-01-05', skill: 'H2' });
+    expect(carriedOver(t, '2026-01-05')).toEqual({
+      week: '2025-12-29',
+      actionPoint: 'Slow down',
+      skill: 'S1',
+    });
+    expect(carriedOver(t, '2025-12-29')).toBeUndefined();
   });
 });
