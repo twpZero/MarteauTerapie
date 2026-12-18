@@ -36,18 +36,22 @@ const sheet = (can: string): LevelGuide => ({
 });
 
 describe('competency: level guides', () => {
-  it('gives every ECSF know-how item and starter skill five complete levels in English and French', () => {
-    const knowHow = ecsfSkills.competencies?.filter((c) => c.tags?.includes('aptitude.know-how'));
-    const names = new Set(knowHow?.map((c) => c.name));
-    const ecsf = ECSF_GUIDES['know-how'] ?? {};
-    for (const name of names) expect(ecsf[name], name).toBeDefined();
+  it('gives every ECSF know-how and knowledge item and starter skill five complete levels in English and French', () => {
+    const all: (readonly [boolean, string, (typeof STARTER_GUIDES)[string]])[] = [];
+    for (const aptitude of ['know-how', 'knowledge'] as const) {
+      const items = ecsfSkills.competencies?.filter((c) =>
+        c.tags?.includes(`aptitude.${aptitude}`),
+      );
+      const names = new Set(items?.map((c) => c.name));
+      expect(names.size, aptitude).toBeGreaterThan(0);
+      const ecsf = ECSF_GUIDES[aptitude] ?? {};
+      for (const name of names) expect(ecsf[name], `${aptitude}: ${name}`).toBeDefined();
+      for (const [name, rows] of Object.entries(ecsf)) all.push([names.has(name), name, rows]);
+    }
 
     const ids = new Set(starterSkills.competencies?.map((c) => c.id));
     for (const id of ids) expect(STARTER_GUIDES[id], id).toBeDefined();
-    const all = [
-      ...Object.entries(ecsf).map(([name, rows]) => [names.has(name), name, rows] as const),
-      ...Object.entries(STARTER_GUIDES).map(([id, rows]) => [ids.has(id), id, rows] as const),
-    ];
+    for (const [id, rows] of Object.entries(STARTER_GUIDES)) all.push([ids.has(id), id, rows]);
     for (const [known, name, rows] of all) {
       expect(known, name).toBe(true);
       expect(rows, name).toHaveLength(5);
@@ -96,6 +100,14 @@ describe('competency: level guides', () => {
 
     expect(levelGuide(c, 2, 'en')?.can).toMatch(/^Can find and exploit/);
     expect(levelGuide(c, 9, 'en')).toBeUndefined();
+
+    // Knowledge items have their own guides
+    const ttp =
+      h.t().competencies[
+        ecsfItemId('knowledge', 'Threat actors Tactics, Techniques and Procedures (TTPs)')
+      ]!;
+    expect(levelGuide(ttp, 1, 'en')?.can).toMatch(/^Can explain what TTPs are/);
+    expect(levelGuide(ttp, 4, 'fr')?.step).toBe('Rédiger des plans d’émulation d’adversaire');
   });
 
   it('uses an organisation’s own guide first, and built-in guides only for their framework', async () => {
