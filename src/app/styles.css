@@ -2294,3 +2294,38 @@ label.file-button:focus-within {
 #work-lesson {
   scroll-margin-top: 1rem;
 }
+
+/* A level's Training Within Industry sheet */
+.guide-sheet > summary {
+  cursor: pointer;
+  color: var(--accent);
+}
+.guide-sheet dl {
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  gap: 0.35rem 1rem;
+  margin: 0.75rem 0 0;
+}
+.guide-sheet dt {
+  font-weight: 600;
+}
+.guide-sheet dd {
+  margin: 0;
+}
+.guide-sheet ul {
+  margin: 0;
+  padding-left: 1.1rem;
+}
+@media (max-width: 40rem) {
+  .guide-sheet dl {
+    grid-template-columns: 1fr;
+  }
+  .guide-sheet dd {
+    margin-bottom: 0.5rem;
+  }
+}
+@media print {
+  .guide-sheet:not([open]) > summary ~ * {
+    display: block;
+  }
+}

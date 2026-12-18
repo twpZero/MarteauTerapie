@@ -12,6 +12,7 @@ import {
   stepOf,
   type Competency,
   type Evidence,
+  type LevelGuide,
   type MappingRef,
 } from '@/modules/competency';
 import { can } from '@/modules/tenancy';
@@ -43,10 +44,11 @@ function LevelScale({ competency: c, level }: { competency: Competency; level: n
   return (
     <section className="stack" aria-labelledby="scale-title">
       <h2 id="scale-title">{t('scale.title')}</h2>
+      {steps.some((s) => s!.hours) && <p className="hint">{t('scale.hoursNote')}</p>}
       <ol className="plain scale">
         {steps.map((step, i) => {
           const n = i + 1;
-          const s = localizedStep(step!, c, locale);
+          const s = localizedStep(step!, c, locale, n);
           return (
             <li
               key={n}
@@ -59,11 +61,20 @@ function LevelScale({ competency: c, level }: { competency: Competency; level: n
                 {n === level + 1 && <span className="tag muted-tag">{t('scale.next')}</span>}
               </p>
               <p className="muted">
-                {[s.stage, s.reference, t('scale.from', { points: c.thresholds[i] ?? 0 })]
+                {[
+                  s.stage,
+                  s.reference,
+                  s.hours &&
+                    t(s.orMore ? 'scale.hoursMore' : 'scale.hours', {
+                      hours: new Intl.NumberFormat(locale).format(s.hours),
+                    }),
+                  t('scale.from', { points: c.thresholds[i] ?? 0 }),
+                ]
                   .filter(Boolean)
                   .join(' · ')}
               </p>
               <p>{s.sentence}</p>
+              {s.guide && <GuideSheet guide={s.guide} level={n} />}
               {s.training && (
                 <p className="hint">{t('scale.training', { training: s.training })}</p>
               )}
@@ -72,6 +83,32 @@ function LevelScale({ competency: c, level }: { competency: Competency; level: n
         })}
       </ol>
     </section>
+  );
+}
+
+/** How to get to a level, as a Training Within Industry breakdown sheet. */
+function GuideSheet({ guide, level }: { guide: LevelGuide; level: number }) {
+  const { t } = useI18n();
+  return (
+    <details className="guide-sheet">
+      <summary>{t('guide.summary', { level })}</summary>
+      <dl>
+        <dt>{t('guide.step')}</dt>
+        <dd>{guide.step}</dd>
+        <dt>{t('guide.keyPoints')}</dt>
+        <dd>
+          <ul>
+            {guide.keyPoints.map((k) => (
+              <li key={k}>{k}</li>
+            ))}
+          </ul>
+        </dd>
+        <dt>{t('guide.why')}</dt>
+        <dd>{guide.why}</dd>
+        <dt>{t('guide.evidence')}</dt>
+        <dd>{guide.evidence}</dd>
+      </dl>
+    </details>
   );
 }
 

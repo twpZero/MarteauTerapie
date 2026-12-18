@@ -101,16 +101,34 @@ describe('competency journey', () => {
     expect(await screen.findAllByRole('img', { name: 'Level 1 of 5' })).not.toHaveLength(0);
     // What each level means, and where Sara is
     const levels = await screen.findByRole('region', { name: 'Levels' });
-    const steps = within(levels).getAllByRole('listitem');
+    // The levels themselves, not the key points inside their sheets
+    const steps = [...within(levels).getAllByRole('list')[0]!.children] as HTMLElement[];
     expect(steps).toHaveLength(5);
     expect(steps[0]).toHaveAttribute('aria-current', 'step');
     expect(steps[0]).toHaveTextContent('Level 1 · Discovery');
-    expect(steps[0]).toHaveTextContent('Novice · e-CF e-1 · from 10 points');
-    expect(steps[0]).toHaveTextContent('Knows the basics and does simple tasks with guidance.');
+    expect(steps[0]).toHaveTextContent(
+      'Novice · e-CF e-1 · about 20 h of practice · from 10 points',
+    );
+    expect(steps[4]).toHaveTextContent('10,000 h of practice and more');
+    expect(within(levels).getByText(/Hours of practice are a rough guide/)).toBeInTheDocument();
+    expect(steps[0]).toHaveTextContent(/Can read a simple packet capture with a guide/);
     expect(within(steps[1]!).getByText('Next')).toBeInTheDocument();
     expect(steps[4]).toHaveTextContent('Level 5 · Reference');
     expect(await screen.findByText(/Earned by finishing Networks 101/)).toBeInTheDocument();
     expect(screen.queryByRole('form', { name: 'Recognise a learner' })).not.toBeInTheDocument();
+
+    // A know-how item says what each level looks like on the job, with a TWI sheet
+    await openPage(user, 'Skills');
+    await user.type(screen.getByLabelText('Search'), 'exploit vulnerabilities');
+    await user.click(screen.getByRole('link', { name: 'Identify and exploit vulnerabilities' }));
+    const guided = await screen.findByRole('region', { name: 'Levels' });
+    const first = within(guided).getAllByRole('listitem')[0]!;
+    expect(first).toHaveTextContent(/Can exploit a known flaw on a lab machine/);
+    await user.click(within(first).getByText('How to reach level 1'));
+    expect(within(first).getByText('Important step')).toBeVisible();
+    expect(within(first).getByText('Run a public exploit against a lab target')).toBeVisible();
+    expect(within(first).getByText('read the exploit before running it')).toBeVisible();
+    expect(within(first).getByText('Flag captured and commands written down')).toBeVisible();
 
     // Tom recognises Sara on Linux; Sara sees it
     await switchTo(user, 'Tom');

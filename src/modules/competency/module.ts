@@ -87,6 +87,38 @@ const valueErrors = (p: unknown): Errors => {
   ];
 };
 
+/** One level guide: short texts and a few key points. */
+const guideErrors = (g: unknown, field: string): Errors => {
+  if (!isObject(g)) return [`${field} must be an object`];
+  const errors = [
+    ...text(g.can, `${field} can`, 600),
+    ...text(g.step, `${field} step`, 300),
+    ...text(g.why, `${field} why`, 400),
+    ...text(g.evidence, `${field} evidence`, 400),
+  ];
+  const points = g.keyPoints;
+  const ok =
+    Array.isArray(points) &&
+    points.length >= 1 &&
+    points.length <= 6 &&
+    points.every((x) => typeof x === 'string' && x.trim().length > 0 && x.length <= 300);
+  if (!ok) errors.push(`${field} keyPoints must be 1 to 6 short texts`);
+  return errors;
+};
+
+/** One guide per level, when the competency says how many levels it has. */
+const guideListErrors = (list: unknown, field: string, levels: unknown): Errors => {
+  if (!Array.isArray(list) || list.length < 1 || list.length > 10) {
+    return [`${field} must be a list of 1 to 10 level guides`];
+  }
+  return [
+    ...(typeof levels === 'number' && list.length !== levels
+      ? [`${field} must have one guide per level`]
+      : []),
+    ...list.flatMap((g, i) => guideErrors(g, `${field}[${i}]`)),
+  ];
+};
+
 const competencyErrors = (p: unknown): Errors => {
   const v = p as Record<string, unknown>;
   const errors = [
@@ -98,7 +130,19 @@ const competencyErrors = (p: unknown): Errors => {
     ...optionalRef(v.scale, 'scale'),
     ...requirementErrors(v.requires),
     ...translationErrors(v.translations, { name: 300, description: 4000 }),
+    ...(v.guides === undefined || v.guides === null
+      ? []
+      : guideListErrors(v.guides, 'guides', v.levels)),
   ];
+  if (v.guideTranslations !== undefined && v.guideTranslations !== null) {
+    if (!isObject(v.guideTranslations)) errors.push('guideTranslations must be an object');
+    else
+      for (const [locale, list] of Object.entries(v.guideTranslations)) {
+        if (!LOCALES.includes(locale as never))
+          errors.push(`guideTranslations.${locale} is not a language`);
+        else errors.push(...guideListErrors(list, `guideTranslations.${locale}`, v.levels));
+      }
+  }
   if (v.buildsOn !== undefined && v.buildsOn !== null) {
     const ok =
       Array.isArray(v.buildsOn) &&
@@ -142,6 +186,19 @@ const stepErrors = (step: unknown, i: number): Errors => {
     ...text(step.training, `${field} training`, 400, false),
     ...sentenceErrors(step.sentences, `${field} sentences`),
   ];
+  if (
+    step.hours !== undefined &&
+    !(
+      Number.isInteger(step.hours) &&
+      (step.hours as number) > 0 &&
+      (step.hours as number) <= 100000
+    )
+  ) {
+    errors.push(`${field} hours must be a whole number of hours`);
+  }
+  if (step.orMore !== undefined && typeof step.orMore !== 'boolean') {
+    errors.push(`${field} orMore must be true or false`);
+  }
   if (step.translations !== undefined) {
     if (!isObject(step.translations)) errors.push(`${field} translations must be an object`);
     else

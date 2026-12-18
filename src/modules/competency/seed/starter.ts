@@ -280,7 +280,7 @@ const competencies: CompetencyInput[] = SKILLS.map((s) => ({
 export const starterSkills: FrameworkBundle = {
   id: 'starter',
   name: 'MarteauTerapie starter skills',
-  version: '2026.4',
+  version: '2026.5',
   note: 'A starting skill tree written for MarteauTerapie, tagged with ECSF profiles and NICE work roles. Not an official ENISA or NIST statement: adapt it freely.',
   requires: ['ecsf', 'nice'],
   dimensions: [

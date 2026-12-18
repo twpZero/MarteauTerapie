@@ -264,7 +264,7 @@ describe('competency: seed frameworks', () => {
       'ecsf-nice',
       'starter',
     ]);
-    expect(h.t().frameworks.starter).toMatchObject({ importedBy: 'tom', version: '2026.4' });
+    expect(h.t().frameworks.starter).toMatchObject({ importedBy: 'tom', version: '2026.5' });
     // Another organisation starts empty.
     expect(tenantOf(h.s(), 'other').competencies).toEqual({});
   });

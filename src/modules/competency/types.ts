@@ -44,10 +44,37 @@ export interface ScaleStep {
   training?: string;
   /** What a person at this level does, by item type */
   sentences: BySort;
+  /**
+   * Order of magnitude of practice by then, in hours: a rough guide, never a condition. The
+   * level shows in how the job is done; hours usually go with it, not always.
+   */
+  hours?: number;
+  /** The hours are a floor: this level is reached beyond them */
+  orMore?: boolean;
   translations?: Partial<
     Record<Locale, { name?: string; stage?: string; training?: string; sentences?: BySort }>
   >;
 }
+
+/**
+ * One level of one competency told concretely, as a Training Within Industry breakdown:
+ * what reaching it looks like, the important step that gets there, its key points, why
+ * it matters and what shows it.
+ */
+export interface LevelGuide {
+  /** What a person at this level can do, with observable criteria: "Can …: …" */
+  can: string;
+  /** The important step to practise, starting with a verb */
+  step: string;
+  /** How to do the step well */
+  keyPoints: string[];
+  /** Why the step matters */
+  why: string;
+  /** What shows the level is reached */
+  evidence: string;
+}
+/** Level guides in another language, one per level, in the same order. */
+export type GuideTranslations = Partial<Record<Locale, LevelGuide[]>>;
 
 /** A shared ladder of levels, like the stars of the trainer framework. */
 export interface LevelScale {
@@ -81,6 +108,9 @@ export interface Competency {
   buildsOn?: string[];
   /** Level scale that describes each level; it has as many steps as `levels` */
   scale?: string;
+  /** What each level of this competency looks like, one per level */
+  guides?: LevelGuide[];
+  guideTranslations?: GuideTranslations;
   source?: string;
   archived: boolean;
   translations?: Translations<'name' | 'description'>;
@@ -191,6 +221,9 @@ export interface CompetencyInput {
   requires?: RequirementExpr | null;
   buildsOn?: string[] | null;
   scale?: string | null;
+  /** One per level; null clears them */
+  guides?: LevelGuide[] | null;
+  guideTranslations?: GuideTranslations | null;
   translations?: Translations<'name' | 'description'>;
 }
 export interface MappingInput {
