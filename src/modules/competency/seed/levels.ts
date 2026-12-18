@@ -7,19 +7,22 @@ const SOFT = 'aptitude.soft';
 
 /**
  * Five levels on the Dreyfus stages, like the trainer stars, each matched with an e-CF
- * proficiency level (EN 16234-1, the framework ECSF builds on) and the training people
- * usually follow to get there. Certifications are examples, not requirements.
+ * proficiency level (EN 16234-1, the framework ECSF builds on), the training people
+ * usually follow to get there and the order of deliberate practice by then, as in the
+ * trainer framework: about 20, 100, 1,000 and 10,000 hours, then beyond. Certifications
+ * and hours are examples, not requirements: the level shows in how the job is done, and
+ * hours usually go with it but not always.
  */
 export const INDUSTRY_SCALE: ScaleInput = {
   id: 'industry-5',
   name: 'Industry levels',
   description:
-    'Five levels on the Dreyfus stages, matched with the e-CF proficiency levels (EN 16234-1) and the training usually followed in the industry.',
+    'Five levels on the Dreyfus stages, matched with the e-CF proficiency levels (EN 16234-1), the training usually followed in the industry and the order of practice by then: about 20, 100, 1,000 and 10,000 hours, then beyond.',
   translations: {
     fr: {
       name: 'Niveaux métier',
       description:
-        'Cinq niveaux sur les étapes de Dreyfus, alignés sur les niveaux de compétence du e-CF (EN 16234-1) et sur les formations habituelles du secteur.',
+        'Cinq niveaux sur les étapes de Dreyfus, alignés sur les niveaux de compétence du e-CF (EN 16234-1), sur les formations habituelles du secteur et sur l’ordre de grandeur de pratique atteint : environ 20, 100, 1 000 et 10 000 heures, puis au-delà.',
     },
   },
   steps: [
@@ -27,6 +30,7 @@ export const INDUSTRY_SCALE: ScaleInput = {
       name: 'Discovery',
       stage: 'Novice',
       reference: 'e-CF e-1',
+      hours: 20,
       training: 'Awareness or introductory course (a few days) and guided labs.',
       sentences: {
         [KNOWLEDGE]:
@@ -55,6 +59,7 @@ export const INDUSTRY_SCALE: ScaleInput = {
       name: 'Application',
       stage: 'Advanced beginner',
       reference: 'e-CF e-2',
+      hours: 100,
       training:
         'Foundation course and entry-level certification (e.g. ISC2 CC, CompTIA Security+), practice on a cyber range.',
       sentences: {
@@ -87,6 +92,7 @@ export const INDUSTRY_SCALE: ScaleInput = {
       name: 'Mastery',
       stage: 'Competent',
       reference: 'e-CF e-3',
+      hours: 1000,
       training:
         'Practitioner course and certification (e.g. GIAC GSEC or GCIH, an ANSSI SecNumedu-FC labelled course), first real assignments under supervision.',
       sentences: {
@@ -120,6 +126,7 @@ export const INDUSTRY_SCALE: ScaleInput = {
       name: 'Expertise',
       stage: 'Proficient',
       reference: 'e-CF e-4',
+      hours: 10000,
       training:
         'Advanced specialist training and certification (e.g. OSCP, GCFA, CISSP) after several years of practice.',
       sentences: {
@@ -154,6 +161,8 @@ export const INDUSTRY_SCALE: ScaleInput = {
       name: 'Reference',
       stage: 'Expert',
       reference: 'e-CF e-5',
+      hours: 10000,
+      orMore: true,
       training:
         'Expert certification or recognised work (e.g. GIAC GSE, OSCE³), research, talks and teaching others.',
       sentences: {

@@ -7,6 +7,7 @@ import {
   type RequirementExpr,
   type StateView,
 } from '@/core';
+import { builtInGuide } from './seed/guides';
 import {
   ANY_SORT,
   APTITUDE_DIMENSION,
@@ -20,6 +21,7 @@ import {
   type DimensionValue,
   type Evidence,
   type FrameworkBundle,
+  type LevelGuide,
   type LevelScale,
   type MappingInput,
   type ScaleInput,
@@ -130,6 +132,11 @@ export function saveCompetency(t: TenantCompetencies, c: CompetencyInput, source
   const requires = c.requires === undefined ? previous?.requires : (c.requires ?? undefined);
   const buildsOn = c.buildsOn === undefined ? previous?.buildsOn : (c.buildsOn ?? undefined);
   const scale = c.scale === undefined ? previous?.scale : (c.scale ?? undefined);
+  const guides = c.guides === undefined ? previous?.guides : (c.guides ?? undefined);
+  const guideTranslations =
+    c.guideTranslations === undefined
+      ? previous?.guideTranslations
+      : (c.guideTranslations ?? undefined);
   const competency: Competency = {
     id: c.id,
     name: c.name.trim(),
@@ -142,6 +149,9 @@ export function saveCompetency(t: TenantCompetencies, c: CompetencyInput, source
     ...(requires ? { requires } : {}),
     ...(buildsOn?.length ? { buildsOn: [...new Set(buildsOn)] } : {}),
     ...(scale ? { scale } : {}),
+    // Guides describe each level: they only hold while the number of levels matches.
+    ...(guides?.length === levels ? { guides } : {}),
+    ...(guides?.length === levels && guideTranslations ? { guideTranslations } : {}),
     ...((source ?? previous?.source) ? { source: source ?? previous?.source } : {}),
     ...translated(c.translations ?? previous?.translations),
   };
@@ -172,16 +182,34 @@ export function sortOf(step: ScaleStep, c: Competency): string {
   return c.tags.find((tag) => step.sentences[tag] !== undefined) ?? ANY_SORT;
 }
 
-/** A scale step in the reader's language: name, stage, training and the item's sentence. */
-export function localizedStep(step: ScaleStep, c: Competency, locale: Locale) {
+/**
+ * A competency's guide for a level, in the reader's language when translated: its own,
+ * else the one we wrote for a built-in competency.
+ */
+export function levelGuide(c: Competency, level: number, locale: Locale): LevelGuide | undefined {
+  const own = c.guides?.[level - 1];
+  if (!own) return builtInGuide(c.source, c.id, level, locale);
+  return c.guideTranslations?.[locale]?.[level - 1] ?? own;
+}
+
+/**
+ * A scale step in the reader's language: name, stage, training, practice hours and what
+ * reaching it looks like, from the competency's own guide when it has one for `level`,
+ * else the scale's sentence for the item's type.
+ */
+export function localizedStep(step: ScaleStep, c: Competency, locale: Locale, level?: number) {
   const sort = sortOf(step, c);
   const tr = step.translations?.[locale];
+  const guide = level === undefined ? undefined : levelGuide(c, level, locale);
   return {
     name: tr?.name || step.name,
     stage: tr?.stage || step.stage || '',
     reference: step.reference ?? '',
     training: tr?.training || step.training || '',
-    sentence: tr?.sentences?.[sort] || step.sentences[sort] || '',
+    hours: step.hours,
+    orMore: !!step.orMore,
+    sentence: guide?.can || tr?.sentences?.[sort] || step.sentences[sort] || '',
+    guide,
   };
 }
 

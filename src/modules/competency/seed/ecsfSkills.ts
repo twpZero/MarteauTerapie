@@ -876,7 +876,7 @@ const competencies: CompetencyInput[] = ITEMS.map(([aptitude, name, fr, profiles
 export const ecsfSkills: FrameworkBundle = {
   id: 'ecsf-skills',
   name: 'ECSF key skills and knowledge',
-  version: '1.1 (2022), 5 levels, tree',
+  version: '1.1 (2022), 5 levels, tree, hours',
   url: ECSF_URL,
   license: ECSF_LICENSE,
   note: 'Key knowledge and key skills of the 12 ECSF role profiles, as aptitudes teachers rate in live sessions. Soft skills are the key skills about people and conduct, as we classed them. The tree and the order in which items build on each other are our reading: ECSF gives none, and they only recommend. French text is our own translation, not ENISA text.',
