@@ -3,6 +3,9 @@ import { ecsfItemId, type Aptitude } from '../ecsfSkills';
 import { KNOW_HOW_1 } from './knowHow1';
 import { KNOW_HOW_2 } from './knowHow2';
 import { KNOW_HOW_3 } from './knowHow3';
+import { KNOWLEDGE_1 } from './knowledge1';
+import { KNOWLEDGE_2 } from './knowledge2';
+import { KNOWLEDGE_3 } from './knowledge3';
 import { STARTER_GUIDES } from './starter';
 
 /**
@@ -24,6 +27,7 @@ export function parseGuide(line: GuideLine): LevelGuide {
 /** Level guides of the ECSF key skills and knowledge, by aptitude, then item name. */
 export const ECSF_GUIDES: Partial<Record<Aptitude, Record<string, GuideRow[]>>> = {
   'know-how': { ...KNOW_HOW_1, ...KNOW_HOW_2, ...KNOW_HOW_3 },
+  knowledge: { ...KNOWLEDGE_1, ...KNOWLEDGE_2, ...KNOWLEDGE_3 },
 };
 
 export { STARTER_GUIDES };
