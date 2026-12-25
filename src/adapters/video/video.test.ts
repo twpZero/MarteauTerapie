@@ -101,15 +101,16 @@ describe('mesh video', () => {
 
   it('connects everyone in a room, through encrypted signaling', async () => {
     const hub = new Hub();
-    const tom = new MeshCall('room-1', 'Tom', stream, options(hub));
+    const tom = new MeshCall('room-1', 'Tom Martin', stream, options(hub));
     await until(() => tom.status() === 'alone');
-    const sara = new MeshCall('room-1', 'Sara', stream, options(hub));
+    const sara = new MeshCall('room-1', 'Sara Diallo', stream, options(hub));
     await until(() => tom.status() === 'live' && sara.status() === 'live');
     await until(() => tom.list()[0]?.stream !== undefined && sara.list()[0]?.stream !== undefined);
-    expect(tom.list().map((p) => p.name)).toEqual(['Sara']);
-    expect(sara.list().map((p) => p.name)).toEqual(['Tom']);
-    // The server sees an opaque topic and sealed messages, never names or room ids
-    expect(hub.seen.join('\n')).not.toMatch(/Sara|Tom|room-1|offer/);
+    expect(tom.list().map((p) => p.name)).toEqual(['Sara Diallo']);
+    expect(sara.list().map((p) => p.name)).toEqual(['Tom Martin']);
+    // The server sees an opaque topic and sealed messages, never names or room ids. Full
+    // names, as three letters can turn up by chance in a sealed message.
+    expect(hub.seen.join('\n')).not.toMatch(/Sara Diallo|Tom Martin|room-1|offer/);
 
     // Another room on the same server stays apart
     const other = new MeshCall('room-2', 'Eve', stream, options(hub));
