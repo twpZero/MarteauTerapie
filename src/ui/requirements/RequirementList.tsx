@@ -3,7 +3,7 @@ import type { Requirement } from '@/core';
 import { catalogOf, courseProgress, progressOf } from '@/modules/catalog';
 import { tenantOf } from '@/modules/competency';
 import { useI18n } from '../i18n/I18nProvider';
-import { useRuntimeState } from '../runtime/RuntimeProvider';
+import { useReaderState } from '../translate/useReading';
 import { useOrg } from '../session/RequireOrg';
 import { useDescribe } from './useRequirements';
 
@@ -35,7 +35,7 @@ const COUNTER_PAGES: Record<string, string> = {
 function useSteps(missing: Requirement[]): Step[] {
   const { t } = useI18n();
   const { tenantId, userId } = useOrg();
-  return useRuntimeState((r) => {
+  return useReaderState((r) => {
     const cat = catalogOf(r.state);
     const done = progressOf(r.state, tenantId, userId);
     const skills = tenantOf(r.state, tenantId);

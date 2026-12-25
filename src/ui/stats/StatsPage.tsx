@@ -13,6 +13,7 @@ import { useDisplayNames } from '../common/names';
 import { NotFound } from '../common/NotFound';
 import { useI18n } from '../i18n/I18nProvider';
 import { useRuntimeState } from '../runtime/RuntimeProvider';
+import { useReaderState } from '../translate/useReading';
 import { useOrg } from '../session/RequireOrg';
 import { ActivityChart, LockedNote, Meter, Risks, SummaryTiles } from './charts';
 import { num, pct, shortDate } from './format';
@@ -28,7 +29,7 @@ export function StatsPage() {
   const data = useRuntimeState((r) => overview(r.state, tenantId, scope, now));
   const learners = useRuntimeState((r) => learnersInScope(r.state, tenantId, scope));
   const days = useRuntimeState((r) => activityByDay(r.state, tenantId, learners, now));
-  const courses = useRuntimeState((r) => catalogOf(r.state).courses);
+  const courses = useReaderState((r) => catalogOf(r.state).courses);
   const title = (id: string) => courses[id]?.title ?? id;
   const locked = useLockedRecords(learners);
   const teachers = useRuntimeState((r) =>

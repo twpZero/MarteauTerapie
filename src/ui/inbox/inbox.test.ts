@@ -1,5 +1,7 @@
 import { generateSymmetricKey, open, seal, type EventDraft, type PayloadVault } from '@/core';
+import { accessModule } from '@/modules/access';
 import { assessmentDrafts as a, assessmentModule } from '@/modules/assessment';
+import { catalogDrafts, catalogModule } from '@/modules/catalog';
 import { classroomDrafts as c, classroomModule, type SessionInput } from '@/modules/classroom';
 import {
   competencyDrafts,
@@ -30,6 +32,8 @@ const hour = 3_600_000;
 async function setup() {
   const h = await acme([
     groupsModule,
+    accessModule,
+    catalogModule,
     competencyModule,
     classroomModule,
     assessmentModule,
@@ -99,6 +103,27 @@ describe('inbox', () => {
         (i) => i.kind === 'register',
       ),
     ).toBe(false);
+  });
+
+  it('sends the owner of a published version to what is left to translate', async () => {
+    const h = await setup();
+    const now = Date.parse('2026-01-01T03:00:00.000Z');
+    const web = { kind: 'course', id: 'web' } as const;
+    await h.run(
+      catalogDrafts.createCourse('tom', 'acme', 'web', { title: 'Web basics', language: 'en' }),
+    );
+    await h.run(catalogDrafts.publishTranslation('tom', 'acme', web, 'fr'));
+    // A draft course has no readers yet
+    expect(h.kinds('tom', now)).not.toContain('translation');
+    await h.run(catalogDrafts.publishCourse('tom', 'acme', 'web'));
+    expect(inboxOf(h.runtime.state, 'acme', 'tom', now)).toContainEqual({
+      kind: 'translation',
+      to: '/courses/web/translate',
+      title: 'Web basics',
+      locale: 'fr',
+      left: 1,
+    });
+    expect(h.kinds('adam', now)).not.toContain('translation');
   });
 
   it('lists feedback to give until it is given', async () => {

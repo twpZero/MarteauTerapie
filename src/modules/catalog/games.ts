@@ -67,4 +67,7 @@ export const game: ExerciseKind = {
     const passed = r.passed === true;
     return { score: passed ? 1 : 0, success: passed };
   },
+  texts: (spec) => [
+    { key: 'html', kind: 'html', text: (spec as GameSpec).html, max: MAX_CONTENT_BYTES },
+  ],
 };

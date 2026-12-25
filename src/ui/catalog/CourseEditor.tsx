@@ -7,6 +7,7 @@ import {
   lessonOf,
   type Course,
 } from '@/modules/catalog';
+import { LOCALES } from '@/core';
 import { SharingPanel } from '../access/SharingPanel';
 import { ErrorText } from '../common/ErrorText';
 import { newId } from '../common/ids';
@@ -15,6 +16,7 @@ import { useAction } from '../common/useAction';
 import { useI18n } from '../i18n/I18nProvider';
 import { useRuntimeState } from '../runtime/RuntimeProvider';
 import { useOrg } from '../session/RequireOrg';
+import { LanguageSelect } from '../translate/LanguageSelect';
 import { AlignmentPanel } from '../competency/AlignmentPanel';
 import { RequirementBuilder } from '../requirements/RequirementBuilder';
 
@@ -38,7 +40,8 @@ function Editor({ course }: { course: Course }) {
   return (
     <section className="stack">
       <p>
-        <Link to={`/courses/${course.id}`}>← {t('common.preview')}</Link>
+        <Link to={`/courses/${course.id}`}>← {t('common.preview')}</Link> ·{' '}
+        <Link to={`/courses/${course.id}/translate`}>{t('translate.link')}</Link>
       </p>
       <h1>{t('editor.course')}</h1>
       <SettingsForm key={course.updatedAt} course={course} />
@@ -85,10 +88,19 @@ function SettingsForm({ course }: { course: Course }) {
   const { tenantId, userId, dispatch } = useOrg();
   const [title, setTitle] = useState(course.title);
   const [summary, setSummary] = useState(course.summary);
+  const [language, setLanguage] = useState(course.language);
   const [sequential, setSequential] = useState(course.sequential);
   const [requires, setRequires] = useState(course.requires ?? null);
   const save = useAction(() =>
-    dispatch(c.updateCourse(userId, tenantId, course.id, { title, summary, sequential, requires })),
+    dispatch(
+      c.updateCourse(userId, tenantId, course.id, {
+        title,
+        summary,
+        sequential,
+        requires,
+        ...(language ? { language } : {}),
+      }),
+    ),
   );
   const submit = (e: FormEvent) => {
     e.preventDefault();
@@ -110,6 +122,12 @@ function SettingsForm({ course }: { course: Course }) {
           rows={3}
         />
       </label>
+      <LanguageSelect
+        label={t('translate.writtenIn')}
+        value={language}
+        options={LOCALES}
+        onChange={setLanguage}
+      />
       <label className="check">
         <input
           type="checkbox"

@@ -9,7 +9,7 @@ import { newId } from '../common/ids';
 import { useDisplayNames } from '../common/names';
 import { useAction } from '../common/useAction';
 import { useI18n } from '../i18n/I18nProvider';
-import { useRuntimeState } from '../runtime/RuntimeProvider';
+import { useReaderState } from '../translate/useReading';
 import { useOrg } from '../session/RequireOrg';
 
 const byName = <T extends { name: string }>(a: T, b: T) => a.name.localeCompare(b.name);
@@ -19,7 +19,7 @@ export function NewRequestPage() {
   const navigate = useNavigate();
   const { tenantId, tenant, userId, dispatch } = useOrg();
   const name = useDisplayNames();
-  const options = useRuntimeState((r) => ({
+  const options = useReaderState((r) => ({
     skills: Object.values(competenciesOf(r.state, tenantId).competencies)
       .filter((c) => !c.archived)
       .sort(byName),

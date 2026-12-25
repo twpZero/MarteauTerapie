@@ -1,4 +1,12 @@
-import { createContext, useCallback, useContext, useMemo, useState, type ReactNode } from 'react';
+import {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useMemo,
+  useState,
+  type ReactNode,
+} from 'react';
 import { catalogs, type Locale, type MessageKey } from './messages';
 
 type Translate = (key: MessageKey, params?: Record<string, string | number>) => string;
@@ -22,10 +30,10 @@ export function detectLocale(languages: readonly string[] = navigator.languages)
 
 export function I18nProvider({ children, initial }: { children: ReactNode; initial?: Locale }) {
   const [locale, setLocaleState] = useState<Locale>(initial ?? detectLocale());
-  const setLocale = useCallback((l: Locale) => {
-    setLocaleState(l);
-    document.documentElement.lang = l;
-  }, []);
+  const setLocale = useCallback((l: Locale) => setLocaleState(l), []);
+  useEffect(() => {
+    document.documentElement.lang = locale;
+  }, [locale]);
   const t = useCallback<Translate>(
     (key, params = {}) =>
       catalogs[locale][key].replace(/\{(\w+)\}/g, (_, p: string) => String(params[p] ?? `{${p}}`)),

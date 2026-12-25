@@ -1,4 +1,5 @@
-import type { EventDraft, RequirementExpr } from '@/core';
+import type { EventDraft, Locale, RequirementExpr } from '@/core';
+import type { TranslationPayload } from './translation';
 import type { Block, PathContent } from './types';
 
 const ctx = (tenant: string) => ({ tenant, scope: { kind: 'tenant' as const } });
@@ -26,7 +27,7 @@ export const catalogDrafts = {
     actor: string,
     tenant: string,
     id: string,
-    info: { title: string; summary?: string },
+    info: { title: string; summary?: string; language?: Locale },
   ) => draft('catalog.course.created', actor, tenant, course(id), { summary: '', ...info }),
   updateCourse: (
     actor: string,
@@ -36,6 +37,7 @@ export const catalogDrafts = {
       title: string;
       summary?: string;
       sequential?: boolean;
+      language?: Locale;
       requires?: RequirementExpr | null;
     },
   ) => draft('catalog.course.updated', actor, tenant, course(id), settings),
@@ -88,13 +90,13 @@ export const catalogDrafts = {
     actor: string,
     tenant: string,
     id: string,
-    info: { title: string; summary?: string } & PathContent,
+    info: { title: string; summary?: string; language?: Locale } & PathContent,
   ) => draft('catalog.path.created', actor, tenant, path(id), { summary: '', ...info }),
   updatePath: (
     actor: string,
     tenant: string,
     id: string,
-    info: { title: string; summary?: string } & PathContent,
+    info: { title: string; summary?: string; language?: Locale } & PathContent,
   ) => draft('catalog.path.updated', actor, tenant, path(id), info),
   publishPath: (actor: string, tenant: string, id: string) =>
     draft('catalog.path.published', actor, tenant, path(id)),
@@ -110,6 +112,26 @@ export const catalogDrafts = {
     id: string,
     file: { lesson: string; name: string; size: number; data: string },
   ) => draft('catalog.attachment.added', actor, tenant, { kind: 'attachment', id }, file),
+
+  /** `item` is the course, lesson, exercise or path the texts belong to. */
+  saveTranslation: (
+    actor: string,
+    tenant: string,
+    item: { kind: 'course' | 'lesson' | 'exercise' | 'path'; id: string },
+    payload: TranslationPayload,
+  ) => draft('catalog.translation.saved', actor, tenant, item, payload),
+  publishTranslation: (
+    actor: string,
+    tenant: string,
+    item: { kind: 'course' | 'path'; id: string },
+    locale: Locale,
+  ) => draft('catalog.translation.published', actor, tenant, item, { locale }),
+  unpublishTranslation: (
+    actor: string,
+    tenant: string,
+    item: { kind: 'course' | 'path'; id: string },
+    locale: Locale,
+  ) => draft('catalog.translation.unpublished', actor, tenant, item, { locale }),
 
   attempt: (actor: string, tenant: string, exerciseId: string, answer: unknown) =>
     draft('catalog.exercise.attempted', actor, tenant, exercise(exerciseId), answer),

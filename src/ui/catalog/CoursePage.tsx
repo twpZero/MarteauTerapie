@@ -18,14 +18,18 @@ import { NotFound } from '../common/NotFound';
 import { RequirementList } from '../requirements/RequirementList';
 import { CourseRatingPanel, CourseScore } from '../feedback/CourseRating';
 import { TrainerName } from '../trainers/TrainerName';
+import { TranslationNotice } from '../translate/TranslationNotice';
+import { useReading } from '../translate/useReading';
 
 export function CoursePage() {
   const { t } = useI18n();
   const { courseId = '' } = useParams();
   const { tenantId, userId } = useOrg();
+  const reading = useReading(courseId, (state) => canEditCourse(state, tenantId, userId, courseId));
+  const { langOf, search } = reading;
   const view = useRuntimeState((r) => {
     if (!canSeeCourse(r.state, tenantId, userId, courseId)) return undefined;
-    const course = courseOf(r.state, tenantId, courseId)!;
+    const course = courseOf(reading.state, tenantId, courseId)!;
     const progress = progressOf(r.state, tenantId, userId);
     return {
       course,
@@ -33,7 +37,7 @@ export function CoursePage() {
       status: courseStatus(r.state, tenantId, userId, courseId),
       summary: courseProgress(r.state, tenantId, userId, courseId),
       lessons: course.lessons.map((id) => ({
-        lesson: lessonOf(r.state, tenantId, id)!,
+        lesson: lessonOf(reading.state, tenantId, id)!,
         done: !!progress.lessons[id],
         status: lessonStatus(r.state, tenantId, userId, id),
       })),
@@ -55,7 +59,7 @@ export function CoursePage() {
           share={summary.total ? summary.done / summary.total : 0}
         />
         <div className="stack-tight">
-          <h1>{course.title}</h1>
+          <h1 lang={langOf(course, 'title')}>{course.title}</h1>
           <p className="byline">
             {t('catalog.by')} <TrainerName userId={course.owner} />
             {summary.total > 0 && (
@@ -64,20 +68,30 @@ export function CoursePage() {
           </p>
         </div>
       </header>
-      {course.summary && <p className="lead">{course.summary}</p>}
+      {course.summary && (
+        <p className="lead" lang={langOf(course, 'summary')}>
+          {course.summary}
+        </p>
+      )}
+      <TranslationNotice reading={reading} items={[course.id]} />
       <CourseScore courseId={course.id} />
       {summary.completed && <p className="tag ok-tag">{t('course.completedOn')}</p>}
       <RequirementList missing={status.missing} />
       <div className="inline">
         {next && (
-          <Link className="button" to={`/courses/${course.id}/lessons/${next.lesson.id}`}>
+          <Link className="button" to={`/courses/${course.id}/lessons/${next.lesson.id}${search}`}>
             {summary.done === 0 ? t('course.start') : t('course.continue')}
           </Link>
         )}
         {editable && (
-          <Link className="button secondary" to={`/courses/${course.id}/edit`}>
-            {t('course.edit')}
-          </Link>
+          <>
+            <Link className="button secondary" to={`/courses/${course.id}/edit`}>
+              {t('course.edit')}
+            </Link>
+            <Link className="button secondary" to={`/courses/${course.id}/translate`}>
+              {t('translate.link')}
+            </Link>
+          </>
         )}
       </div>
       <h2>{t('course.lessons')}</h2>
@@ -102,11 +116,15 @@ export function CoursePage() {
                 {done ? <Check className="icon" /> : s.unlocked ? i + 1 : <Lock className="icon" />}
               </span>
               {s.unlocked ? (
-                <Link className="card-link" to={`/courses/${course.id}/lessons/${lesson.id}`}>
+                <Link
+                  className="card-link"
+                  lang={langOf(lesson, 'title')}
+                  to={`/courses/${course.id}/lessons/${lesson.id}${search}`}
+                >
                   {lesson.title}
                 </Link>
               ) : (
-                <span>{lesson.title}</span>
+                <span lang={langOf(lesson, 'title')}>{lesson.title}</span>
               )}
               {done && <span className="tag ok-tag">{t('catalog.completed')}</span>}
               {!s.unlocked && <span className="tag muted-tag">{t('catalog.locked')}</span>}

@@ -65,6 +65,15 @@ export function Inbox({ tenantId, userId }: { tenantId: string; userId: string }
           to: `/feedback/${item.request.id}`,
           action: t('inbox.answer'),
         };
+      case 'translation':
+        return {
+          text: tn('inbox.translation', item.left, {
+            title: item.title,
+            language: t(`language.${item.locale}`),
+          }),
+          to: item.to,
+          action: t('inbox.translate'),
+        };
       case 'credentials':
         return {
           text: tn('inbox.credentials', item.count),

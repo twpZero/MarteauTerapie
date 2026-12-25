@@ -4,7 +4,7 @@ import { tenantOf as competenciesOf } from '@/modules/competency';
 import { tenantRecognition } from '@/modules/recognition';
 import { useI18n } from '../i18n/I18nProvider';
 import type { MessageKey } from '../i18n/messages';
-import { useRuntimeState } from '../runtime/RuntimeProvider';
+import { useReaderState } from '../translate/useReading';
 import { useOrg } from '../session/RequireOrg';
 
 export interface RefOption {
@@ -48,7 +48,7 @@ const byLabel = (a: RefOption, b: RefOption) => a.label.localeCompare(b.label);
 export function useRequirementKinds(): KindSpec[] {
   const { t } = useI18n();
   const { tenantId } = useOrg();
-  return useRuntimeState((r) => {
+  return useReaderState((r) => {
     const cat = catalogOf(r.state);
     const skills = competenciesOf(r.state, tenantId).competencies;
     const rec = tenantRecognition(r.state, tenantId);

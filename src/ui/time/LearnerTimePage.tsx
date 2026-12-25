@@ -18,6 +18,7 @@ import { useDisplayNames } from '../common/names';
 import { NotFound } from '../common/NotFound';
 import { useI18n } from '../i18n/I18nProvider';
 import { useRuntimeState } from '../runtime/RuntimeProvider';
+import { useReaderState } from '../translate/useReading';
 import { useOrg } from '../session/RequireOrg';
 import { LockedNote, StatRow, StatTile } from '../stats/charts';
 import { useLockedRecords } from '../stats/useStats';
@@ -40,11 +41,11 @@ export function LearnerTimePage() {
   const rights = useTimeRights(learner);
   const name = useDisplayNames();
   const [period, setPeriod] = usePeriod();
-  const time = useRuntimeState((r) => learnerTime(r.state, tenantId, learner, period));
+  const time = useReaderState((r) => learnerTime(r.state, tenantId, learner, period));
   const log = useRuntimeState((r) => timeRecordsOf(r.state, tenantId, learner, period));
   const dayOf = useRuntimeState((r) => (iso: string) => dayIn(r.state, tenantId, iso));
   const certificates = useRuntimeState((r) => certificatesOf(r.state, tenantId, learner));
-  const catalog = useRuntimeState((r) => catalogOf(r.state));
+  const catalog = useReaderState((r) => catalogOf(r.state));
   // Trainings over the period: paths with time in them, groups with sessions attended
   const trainings = useRuntimeState((r) => {
     const c = catalogOf(r.state);

@@ -11,6 +11,7 @@ import { PersonLink } from '../people/PersonLink';
 import { NotFound } from '../common/NotFound';
 import { useI18n } from '../i18n/I18nProvider';
 import { useRuntimeState } from '../runtime/RuntimeProvider';
+import { useReaderState } from '../translate/useReading';
 import { useOrg } from '../session/RequireOrg';
 import { useFramework, useLocalized } from './common';
 
@@ -75,7 +76,7 @@ function Coverage() {
   });
   const sortedPeople = [...people].sort((a, b) => name(a).localeCompare(name(b), locale));
 
-  const rows = useRuntimeState((r): Row[] => {
+  const rows = useReaderState((r): Row[] => {
     if (trainerView) {
       const fw = trainersOf(r.state, tenantId).framework;
       if (!fw) return [];

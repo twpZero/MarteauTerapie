@@ -1,4 +1,5 @@
-import type { StateView } from '@/core';
+import type { Locale, StateView } from '@/core';
+import { translationsToFinish } from '@/modules/catalog';
 import { assessmentOf, focusOf } from '@/modules/assessment';
 import { canRunSession, classroomOf, learnersOf, type LiveSession } from '@/modules/classroom';
 import { pendingRequests } from '@/modules/credentials';
@@ -32,6 +33,7 @@ export type InboxItem =
   | { kind: 'ratings'; session: LiveSession; focus: number }
   | { kind: 'startsToday'; session: LiveSession }
   | { kind: 'feedback'; request: FeedbackRequest }
+  | { kind: 'translation'; to: string; title: string; locale: Locale; left: number }
   | { kind: 'credentials'; count: number }
   | { kind: 'badges'; trainer: string; badges: string[] }
   | { kind: 'grade'; trainer: string; grade: number }
@@ -190,6 +192,16 @@ export function inboxOf(
   const logbook = logbookItem(state, tenant, user, now);
   if (logbook) items.push(logbook);
   items.push(...coachItems(state, tenant, user, now, locked));
+  for (const { item, locale, left } of translationsToFinish(state, tenant, user)) {
+    const base = 'sections' in item ? '/paths' : '/courses';
+    items.push({
+      kind: 'translation',
+      to: `${base}/${item.id}/translate`,
+      title: item.title,
+      locale,
+      left,
+    });
+  }
   if (can(state, tenant, user, 'credentials.issue')) {
     const count = pendingRequests(state, tenant).length;
     if (count > 0) items.push({ kind: 'credentials', count });

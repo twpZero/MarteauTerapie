@@ -9,6 +9,7 @@ import { useI18n } from '../i18n/I18nProvider';
 import { COUNTERS } from '../requirements/useRequirements';
 import { useDescribeExpr } from '../requirements/useRequirements';
 import { useRuntimeState } from '../runtime/RuntimeProvider';
+import { useReaderState } from '../translate/useReading';
 import { useOrg } from '../session/RequireOrg';
 
 type Kind = 'course' | 'lesson' | 'competency' | 'badge' | 'level' | 'milestone';
@@ -24,7 +25,7 @@ interface Node {
 /** Every lockable item of the organisation, as one graph. */
 function useNodes(): { nodes: Node[]; known: Set<string> } {
   const { tenantId } = useOrg();
-  return useRuntimeState((r) => {
+  return useReaderState((r) => {
     const cat = catalogOf(r.state);
     const skills = competenciesOf(r.state, tenantId).competencies;
     const rec = tenantRecognition(r.state, tenantId);

@@ -8,7 +8,7 @@ import { tenantRecognition } from '@/modules/recognition';
 import { pick, trainersOf } from '@/modules/trainers';
 import { useDisplayNames } from '../common/names';
 import { useI18n } from '../i18n/I18nProvider';
-import { useRuntimeState } from '../runtime/RuntimeProvider';
+import { useReaderState } from '../translate/useReading';
 import { useOrg } from '../session/RequireOrg';
 
 const DESCRIBED = [
@@ -37,7 +37,7 @@ export function useNameOf(): (
 ) => { name: string; step?: string } {
   const { tenantId } = useOrg();
   const { locale } = useI18n();
-  return useRuntimeState((r) => {
+  return useReaderState((r) => {
     const cat = catalogOf(r.state);
     const framework = trainersOf(r.state, tenantId).framework;
     const skills = competenciesOf(r.state, tenantId).competencies;

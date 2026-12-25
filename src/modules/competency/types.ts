@@ -1,7 +1,6 @@
-import type { ObjectRef, RequirementExpr } from '@/core';
+import type { Locale, ObjectRef, RequirementExpr } from '@/core';
 
-export const LOCALES = ['en', 'fr'] as const;
-export type Locale = (typeof LOCALES)[number];
+export { LOCALES, type Locale } from '@/core';
 /** Text in other languages; a missing field falls back to the one written in the framework. */
 export type Translations<K extends string> = Partial<Record<Locale, Partial<Record<K, string>>>>;
 

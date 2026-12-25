@@ -8,6 +8,7 @@ import {
   catalogOf,
   courseProgress,
   courseStatus,
+  shownLanguage,
   type Course,
   type LearningPath,
 } from '@/modules/catalog';
@@ -19,9 +20,11 @@ import { KeystoneShape } from '../competency/forge/tiles';
 import { useTarget } from '../competency/TargetJob';
 import { useI18n } from '../i18n/I18nProvider';
 import { useRuntimeState } from '../runtime/RuntimeProvider';
+import { useReaderState } from '../translate/useReading';
 import { useOrg } from '../session/RequireOrg';
 import { RequirementList } from '../requirements/RequirementList';
 import { TrainerName } from '../trainers/TrainerName';
+import { useTitleLanguage } from '../translate/useReading';
 
 export function CatalogPage() {
   const { t } = useI18n();
@@ -32,12 +35,12 @@ export function CatalogPage() {
       can(r.state, tenantId, userId, 'content.author') ||
       can(r.state, tenantId, userId, 'sessions.manage'),
   );
-  const courses = useRuntimeState((r) =>
+  const courses = useReaderState((r) =>
     Object.values(catalogOf(r.state).courses).filter(
       (x) => x.tenant === tenantId && canSeeCourse(r.state, tenantId, userId, x.id),
     ),
   );
-  const paths = useRuntimeState((r) =>
+  const paths = useReaderState((r) =>
     Object.values(catalogOf(r.state).paths).filter(
       (x) => x.tenant === tenantId && canSeePath(r.state, tenantId, userId, x.id),
     ),
@@ -81,8 +84,21 @@ export function CatalogPage() {
   );
 }
 
+/** Tells a reader the content isn't in their language, before they open it. */
+function OnlyIn({ item }: { item: Course | LearningPath }) {
+  const { t, locale } = useI18n();
+  const shown = shownLanguage(item, locale);
+  if (!shown || shown === locale) return null;
+  return (
+    <span className="tag muted-tag">
+      {t('translate.inLanguage', { language: t(`language.${shown}`) })}
+    </span>
+  );
+}
+
 function CourseCard({ course }: { course: Course }) {
   const { t } = useI18n();
+  const lang = useTitleLanguage(course.id);
   const { tenantId, userId } = useOrg();
   const status = useRuntimeState((r) => courseStatus(r.state, tenantId, userId, course.id));
   const progress = useRuntimeState((r) => courseProgress(r.state, tenantId, userId, course.id));
@@ -100,7 +116,7 @@ function CourseCard({ course }: { course: Course }) {
         <KeystoneShape id={course.id} share={progress.total ? progress.done / progress.total : 0} />
         <div>
           <h3 id={`c-${course.id}`}>
-            <Link className="card-link" to={`/courses/${course.id}`}>
+            <Link className="card-link" lang={lang} to={`/courses/${course.id}`}>
               {course.title}
             </Link>
           </h3>
@@ -111,6 +127,7 @@ function CourseCard({ course }: { course: Course }) {
       </div>
       {course.summary && <p className="muted">{course.summary}</p>}
       <p className="badges">
+        <OnlyIn item={course} />
         {!course.published && <span className="tag muted-tag">{t('catalog.draft')}</span>}
         {!status.unlocked && <span className="tag muted-tag">{t('catalog.locked')}</span>}
         {progress.completed && <span className="tag ok-tag">{t('catalog.completed')}</span>}
@@ -134,21 +151,25 @@ function CourseCard({ course }: { course: Course }) {
 
 function PathCard({ path }: { path: LearningPath }) {
   const { t } = useI18n();
+  const lang = useTitleLanguage(path.id);
   return (
     <article className="card stack course-card" aria-labelledby={`p-${path.id}`}>
       <h3 id={`p-${path.id}`}>
-        <Link className="card-link" to={`/paths/${path.id}`}>
+        <Link className="card-link" lang={lang} to={`/paths/${path.id}`}>
           {path.title}
         </Link>
       </h3>
       {path.summary && <p className="muted">{path.summary}</p>}
-      {!path.published && <span className="tag muted-tag">{t('catalog.draft')}</span>}
+      <p className="badges">
+        <OnlyIn item={path} />
+        {!path.published && <span className="tag muted-tag">{t('catalog.draft')}</span>}
+      </p>
     </article>
   );
 }
 
 function NewContent() {
-  const { t } = useI18n();
+  const { t, locale } = useI18n();
   const { tenantId, userId, dispatch } = useOrg();
   const navigate = useNavigate();
   const [kind, setKind] = useState<'course' | 'path'>('course');
@@ -156,11 +177,11 @@ function NewContent() {
   const create = useAction(async () => {
     if (kind === 'course') {
       const id = newId('course');
-      await dispatch(c.createCourse(userId, tenantId, id, { title }));
+      await dispatch(c.createCourse(userId, tenantId, id, { title, language: locale }));
       navigate(`/courses/${id}/edit`);
     } else {
       const id = newId('path');
-      await dispatch(c.createPath(userId, tenantId, id, { title, courses: [] }));
+      await dispatch(c.createPath(userId, tenantId, id, { title, language: locale, courses: [] }));
       navigate(`/paths/${id}`);
     }
   });

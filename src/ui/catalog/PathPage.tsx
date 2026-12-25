@@ -1,3 +1,4 @@
+import { LOCALES } from '@/core';
 import { useState, type FormEvent } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { canAccess } from '@/modules/access';
@@ -26,6 +27,9 @@ import { useI18n } from '../i18n/I18nProvider';
 import { BadgeIcon } from '../recognition/BadgeIcon';
 import { useRuntimeState } from '../runtime/RuntimeProvider';
 import { useOrg } from '../session/RequireOrg';
+import { LanguageSelect } from '../translate/LanguageSelect';
+import { TranslationNotice } from '../translate/TranslationNotice';
+import { useReading } from '../translate/useReading';
 import { duration } from '../time/period';
 import { pathProgressOf, type StepView } from './pathProgress';
 
@@ -46,22 +50,29 @@ export function PathPage() {
   const { pathId = '' } = useParams();
   const { tenantId, userId, dispatch } = useOrg();
   const [now] = useState(() => Date.now());
+  const reading = useReading(pathId, (state) =>
+    canAccess(state, tenantId, userId, { kind: 'path', id: pathId }, 'edit'),
+  );
+  const { langOf } = reading;
   const view = useRuntimeState((r) => {
     if (!canSeePath(r.state, tenantId, userId, pathId)) return undefined;
-    const path = pathOf(r.state, tenantId, pathId)!;
+    // The form and the badge work on the original: only what is read is translated
+    const original = pathOf(r.state, tenantId, pathId)!;
+    const path = pathOf(reading.state, tenantId, pathId)!;
     const badge = completionBadge(tenantRecognition(r.state, tenantId).badges, path.id);
     return {
       path,
+      original,
       editable: canAccess(r.state, tenantId, userId, { kind: 'path', id: pathId }, 'edit'),
       manager: can(r.state, tenantId, userId, 'recognition.manage'),
-      progress: pathProgressOf(r.state, tenantId, userId, path, now),
+      progress: pathProgressOf(reading.state, tenantId, userId, path, now),
       badge,
       earned: !!badge && holds(r.state, tenantId, userId, badge.id),
     };
   });
   const action = useAction(dispatch);
   if (!view) return <NotFound />;
-  const { path, editable, manager, progress, badge, earned } = view;
+  const { path, original, editable, manager, progress, badge, earned } = view;
   const { next } = progress;
 
   return (
@@ -69,8 +80,20 @@ export function PathPage() {
       <p>
         <Link to="/catalog">← {t('catalog.title')}</Link>
       </p>
-      <h1>{path.title}</h1>
-      {path.summary && <p className="lead">{path.summary}</p>}
+      <h1 lang={langOf(path, 'title')}>{path.title}</h1>
+      {path.summary && (
+        <p className="lead" lang={langOf(path, 'summary')}>
+          {path.summary}
+        </p>
+      )}
+      <TranslationNotice reading={reading} items={[path.id]} />
+      {editable && (
+        <p>
+          <Link className="button secondary" to={`/paths/${path.id}/translate`}>
+            {t('translate.link')}
+          </Link>
+        </p>
+      )}
       <section className="card stack path-progress" aria-label={t('paths.yourProgress')}>
         <p>
           <progress max={Math.max(progress.total, 1)} value={progress.done} aria-hidden="true" />{' '}
@@ -117,7 +140,7 @@ export function PathPage() {
       ))}
       {editable && (
         <>
-          <PathForm key={JSON.stringify(path)} path={path} />
+          <PathForm key={JSON.stringify(original)} path={original} />
           {!badge && manager && (
             <div className="card inline">
               <span>{t('paths.noBadge')}</span>
@@ -128,8 +151,8 @@ export function PathPage() {
                 onClick={() =>
                   void action.run(
                     recognitionDrafts.saveBadge(userId, tenantId, newId('badge'), {
-                      name: path.title,
-                      description: t('paths.badgeDescription', { path: path.title }),
+                      name: original.title,
+                      description: t('paths.badgeDescription', { path: original.title }),
                       icon: '🧭',
                       color: '#2f6f4f',
                       audience: 'everyone',
@@ -219,10 +242,19 @@ function PathForm({ path }: { path: LearningPath }) {
   });
   const [title, setTitle] = useState(path.title);
   const [summary, setSummary] = useState(path.summary);
+  const [language, setLanguage] = useState(path.language);
   const [order, setOrder] = useState<PathOrder>(path.order);
   const [sections, setSections] = useState<PathSection[]>(path.sections);
   const save = useAction(() =>
-    dispatch(c.updatePath(userId, tenantId, path.id, { title, summary, sections, order })),
+    dispatch(
+      c.updatePath(userId, tenantId, path.id, {
+        title,
+        summary,
+        sections,
+        order,
+        ...(language ? { language } : {}),
+      }),
+    ),
   );
   const submit = (e: FormEvent) => {
     e.preventDefault();
@@ -248,6 +280,12 @@ function PathForm({ path }: { path: LearningPath }) {
           maxLength={1000}
         />
       </label>
+      <LanguageSelect
+        label={t('translate.writtenIn')}
+        value={language}
+        options={LOCALES}
+        onChange={setLanguage}
+      />
       <label>
         {t('paths.order')}
         <select value={order} onChange={(e) => setOrder(e.target.value as PathOrder)}>

@@ -22,6 +22,7 @@ import { AreaSelect, useAreas, useKindOf } from '../competency/areas';
 import { useFramework, useLocalized } from '../competency/common';
 import { useI18n } from '../i18n/I18nProvider';
 import { useRuntimeState } from '../runtime/RuntimeProvider';
+import { useReaderState } from '../translate/useReading';
 import { useOrg } from '../session/RequireOrg';
 import { StatRow, StatTile } from '../stats/charts';
 
@@ -70,7 +71,7 @@ function Gaps({ author, sessions }: { author: boolean; sessions: boolean }) {
     setSelected([]);
   };
 
-  const coverage = useRuntimeState((r) => contentCoverage(r.state, tenantId));
+  const coverage = useReaderState((r) => contentCoverage(r.state, tenantId));
   const groups = useRuntimeState((r) =>
     Object.values(groupsState(r.state).groups)
       .filter((g) => g.tenant === tenantId && !g.archived)
@@ -147,7 +148,7 @@ function Gaps({ author, sessions }: { author: boolean; sessions: boolean }) {
   const allShown = shownIds.length > 0 && shownIds.every((id) => selected.includes(id));
 
   const action = useAction(async (id: string, name: string) => {
-    await dispatch(c.createCourse(userId, tenantId, id, { title: name }));
+    await dispatch(c.createCourse(userId, tenantId, id, { title: name, language: locale }));
     for (const skill of chosen) {
       await dispatch(
         d.align(userId, tenantId, { kind: 'course', id }, skill.id, {

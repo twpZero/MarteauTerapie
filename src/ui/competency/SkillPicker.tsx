@@ -2,6 +2,7 @@ import { useId, useState } from 'react';
 import { contentCoverage, levelInfo, type Competency } from '@/modules/competency';
 import { useI18n } from '../i18n/I18nProvider';
 import { useRuntimeState } from '../runtime/RuntimeProvider';
+import { useReaderState } from '../translate/useReading';
 import { useOrg } from '../session/RequireOrg';
 import { useFramework, useLocalized } from './common';
 import { AreaSelect, useAreas, useKindOf } from './areas';
@@ -35,7 +36,7 @@ export function SkillPicker({
   const [area, setArea] = useState('');
   const [gapsOnly, setGapsOnly] = useState(false);
   const [shown, setShown] = useState(PAGE);
-  const coverage = useRuntimeState((r) => contentCoverage(r.state, tenantId));
+  const coverage = useReaderState((r) => contentCoverage(r.state, tenantId));
   const started = useRuntimeState((r) => {
     const out = new Map<string, number>();
     if (learners.length === 0) return out;

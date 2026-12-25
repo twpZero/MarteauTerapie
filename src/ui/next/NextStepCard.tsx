@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useLocalized } from '../competency/common';
 import { useI18n } from '../i18n/I18nProvider';
-import { useRuntimeState } from '../runtime/RuntimeProvider';
+import { useReaderState } from '../translate/useReading';
 import { useOrg } from '../session/RequireOrg';
 import { nextStepOf, type NextStep } from './nextStep';
 
@@ -12,7 +12,7 @@ export function NextStepCard() {
   const { tenantId, userId } = useOrg();
   const loc = useLocalized();
   const [now] = useState(() => Date.now());
-  const step = useRuntimeState((r) => nextStepOf(r.state, tenantId, userId, now));
+  const step = useReaderState((r) => nextStepOf(r.state, tenantId, userId, now));
 
   const view = (s: NextStep): { text: string; why: string; to: string; action: string } => {
     switch (s.kind) {

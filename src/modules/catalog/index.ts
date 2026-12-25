@@ -5,6 +5,7 @@ export * from './types';
 export * from './exercises';
 export * from './games';
 export * from './state';
+export * from './translation';
 export * from './drafts';
 export { createCatalogModule } from './module';
 

@@ -24,6 +24,7 @@ import { useAction } from '../common/useAction';
 import { useRatingLabel } from '../assessment/ratingLabel';
 import { useI18n } from '../i18n/I18nProvider';
 import { useRuntimeState } from '../runtime/RuntimeProvider';
+import { useReaderState } from '../translate/useReading';
 import { useOrg } from '../session/RequireOrg';
 import { LevelPips, useFramework, useLocalized } from './common';
 
@@ -115,7 +116,7 @@ function GuideSheet({ guide, level }: { guide: LevelGuide; level: number }) {
 /** Where a learner goes to see some content, and its title. */
 function useContent() {
   const { tenantId } = useOrg();
-  return useRuntimeState((r) => (ref: ObjectRef): { title: string; to?: string } => {
+  return useReaderState((r) => (ref: ObjectRef): { title: string; to?: string } => {
     const s = r.state;
     if (ref.kind === 'course') {
       const c = courseOf(s, tenantId, ref.id);

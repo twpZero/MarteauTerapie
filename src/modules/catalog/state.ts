@@ -2,6 +2,7 @@ import {
   defineProjection,
   meets,
   type DomainEvent,
+  type Locale,
   type RequirementExpr,
   type StateView,
 } from '@/core';
@@ -22,6 +23,7 @@ import type {
   PathStep,
   Progress,
 } from './types';
+import type { TranslationPayload } from './translation';
 
 export const CATALOG = 'catalog';
 export const catalogOf = (state: StateView) => state.get<CatalogState>(CATALOG);
@@ -94,6 +96,8 @@ export interface AttachmentPayload {
 export interface CourseInfo {
   title: string;
   summary: string;
+  /** Language it is written in. */
+  language?: Locale;
 }
 export interface CourseSettings extends CourseInfo {
   sequential?: boolean;
@@ -128,6 +132,8 @@ function patch<K extends Entities>(
     : s;
 }
 
+const written = (p: CourseInfo) => (p.language ? { language: p.language } : {});
+
 const withRequires = <T extends { requires?: RequirementExpr }>(
   x: T,
   r: RequirementExpr | null | undefined,
@@ -147,6 +153,9 @@ function updateProgress(
 }
 
 export function createCatalogProjection(kinds: Record<string, ExerciseKind>) {
+  const passages = (kind: string, spec: unknown) => ({
+    passages: kinds[kind]?.texts?.(spec) ?? [],
+  });
   return defineProjection<CatalogState>({
     name: CATALOG,
     initial: () => ({
@@ -155,6 +164,7 @@ export function createCatalogProjection(kinds: Record<string, ExerciseKind>) {
       exercises: {},
       paths: {},
       attachments: {},
+      translations: {},
       progress: {},
       grades: {},
     }),
@@ -174,6 +184,7 @@ export function createCatalogProjection(kinds: Record<string, ExerciseKind>) {
             archived: false,
             lessons: [],
             sequential: false,
+            ...written(p),
             updatedAt: e.time,
           };
           return { ...s, courses: { ...s.courses, [id]: course } };
@@ -187,6 +198,7 @@ export function createCatalogProjection(kinds: Record<string, ExerciseKind>) {
                 title: p.title.trim(),
                 summary: p.summary?.trim() ?? c.summary,
                 sequential: p.sequential ?? c.sequential,
+                ...written(p),
                 updatedAt: e.time,
               },
               p.requires,
@@ -265,6 +277,7 @@ export function createCatalogProjection(kinds: Record<string, ExerciseKind>) {
             title: p.title.trim(),
             kind: p.kind,
             spec: p.spec,
+            ...passages(p.kind, p.spec),
           };
           const next = { ...s, exercises: { ...s.exercises, [id]: exercise } };
           return patch(next, 'lessons', p.lesson, (l) => ({
@@ -274,7 +287,12 @@ export function createCatalogProjection(kinds: Record<string, ExerciseKind>) {
         }
         case 'catalog.exercise.updated': {
           const p = e.payload as Omit<ExerciseContent, 'kind'>;
-          return patch(s, 'exercises', id, (x) => ({ ...x, title: p.title.trim(), spec: p.spec }));
+          return patch(s, 'exercises', id, (x) => ({
+            ...x,
+            title: p.title.trim(),
+            spec: p.spec,
+            ...passages(x.kind, p.spec),
+          }));
         }
         case 'catalog.exercise.removed': {
           const exercise = s.exercises[id];
@@ -295,6 +313,7 @@ export function createCatalogProjection(kinds: Record<string, ExerciseKind>) {
             summary: p.summary?.trim() ?? '',
             owner: e.actor,
             ...pathContent(p),
+            ...written(p),
             published: false,
             archived: false,
           };
@@ -307,6 +326,7 @@ export function createCatalogProjection(kinds: Record<string, ExerciseKind>) {
             title: p.title.trim(),
             summary: p.summary?.trim() ?? x.summary,
             ...pathContent(p),
+            ...written(p),
           }));
         }
         case 'catalog.path.published':
@@ -315,6 +335,41 @@ export function createCatalogProjection(kinds: Record<string, ExerciseKind>) {
           return patch(s, 'paths', id, (x) => ({ ...x, published: false }));
         case 'catalog.path.archived':
           return patch(s, 'paths', id, (x) => ({ ...x, archived: true, published: false }));
+
+        // ---- translations ----
+        case 'catalog.translation.saved': {
+          const p = e.payload as TranslationPayload;
+          const item = s.translations?.[id] ?? {};
+          const texts = { ...item[p.locale] };
+          for (const [key, v] of Object.entries(p.texts)) {
+            if (!v.text.trim()) delete texts[key];
+            else {
+              texts[key] = {
+                text: v.text.trim(),
+                from: v.from,
+                ...(v.suggested ? { suggested: true } : {}),
+                by: e.actor,
+                at: e.time,
+              };
+            }
+          }
+          return {
+            ...s,
+            translations: { ...s.translations, [id]: { ...item, [p.locale]: texts } },
+          };
+        }
+        case 'catalog.translation.published':
+        case 'catalog.translation.unpublished': {
+          const { locale } = e.payload as { locale: Locale };
+          const set = <T extends { languages?: Locale[] }>(x: T): T => ({
+            ...x,
+            languages: [
+              ...(x.languages ?? []).filter((l) => l !== locale),
+              ...(e.type === 'catalog.translation.published' ? [locale] : []),
+            ],
+          });
+          return patch(patch(s, 'courses', id, set), 'paths', id, set);
+        }
 
         // ---- learners ----
         case 'catalog.exercise.attempted': {
