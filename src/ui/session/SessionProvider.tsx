@@ -1,5 +1,6 @@
 import { createContext, useCallback, useContext, useMemo, useState, type ReactNode } from 'react';
 import { generateSigningIdentity, type SigningIdentity } from '@/core';
+import type { TextTranslator } from '@/modules/catalog';
 import { identityOf, registerUser, type UserProfile } from '@/modules/identity';
 import { tenantsOf, type Tenant } from '@/modules/tenancy';
 import { newId } from '../common/ids';
@@ -26,6 +27,8 @@ export interface DeviceServices {
   xapi: XapiService;
   keyring: KeyringService;
   video: VideoService;
+  /** Suggests translations of courses, on the device. */
+  translator: TextTranslator;
 }
 
 /** Takes over an attendee's account: the id staff created and its claim code. */

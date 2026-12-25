@@ -1,5 +1,10 @@
 import { screen, waitFor, within } from '@testing-library/react';
-import { catalogDrafts as c, catalogOf, MAX_PDF_BYTES } from '@/modules/catalog';
+import {
+  catalogDrafts as c,
+  catalogOf,
+  MAX_PDF_BYTES,
+  type TextTranslator,
+} from '@/modules/catalog';
 import { tenancyOf } from '@/modules/tenancy';
 import { acmeWith, openPage, startApp, type User } from './testing/journey';
 
@@ -7,8 +12,8 @@ const setLanguage = (user: User, name: string) =>
   user.selectOptions(screen.getByLabelText(name === 'English' ? 'Langue' : 'Language'), name);
 
 /** Tom's published course in English, with a lesson of text and a quiz, open in the app. */
-async function course(learners: string[] = []) {
-  const app = await startApp();
+async function course(learners: string[] = [], translator?: TextTranslator) {
+  const app = await startApp(translator ? { services: { translator } } : {});
   const { user, runtime } = app;
   await acmeWith(user, learners);
   const tenant = Object.keys(tenancyOf(runtime.state).tenants)[0]!;
@@ -224,6 +229,89 @@ describe('translating a course', () => {
     await screen.findByRole('heading', { name: 'Web basics' });
     expect(screen.queryByText(/Preview in French/)).not.toBeInTheDocument();
     expect(screen.queryByRole('link', { name: 'Translate' })).not.toBeInTheDocument();
+  });
+});
+
+describe('suggestions from the browser', () => {
+  /** Puts `fr:` before each text; `gate` holds the texts it matches until released. */
+  function fake(gate?: RegExp) {
+    let release = () => {};
+    const held = new Promise<void>((resolve) => (release = resolve));
+    const close = vi.fn();
+    const translator: TextTranslator = {
+      availability: async () => 'download',
+      open: async (_from, _to, { onProgress }) => {
+        onProgress(0.4);
+        return {
+          translate: async (text) => {
+            if (gate?.test(text)) await held;
+            return `fr:${text}`;
+          },
+          close,
+        };
+      },
+    };
+    return { translator, close, release: () => release() };
+  }
+
+  it('fills what is missing, and shows it to learners once accepted', async () => {
+    const { translator, close, release } = fake(/HTTPS uses TLS/);
+    const { user, runtime, id } = await course([], translator);
+    const texts = (item: string) => catalogOf(runtime.state).translations[item]?.fr ?? {};
+    await user.click(await screen.findByRole('link', { name: 'Translate' }));
+    await user.click(await screen.findByRole('button', { name: 'Suggest the 8 missing passages' }));
+    await screen.findByText(/^Translating: \d of 8$/);
+    // Translated by hand meanwhile: the person's text stays
+    await user.click(screen.getByRole('heading', { name: 'HTTP' }));
+    await user.type(await field(/HTTPS uses TLS/), 'À la main');
+    await user.click(screen.getByRole('button', { name: 'Save lesson' }));
+    await waitFor(() => expect(texts('l1')['blocks/b1/markdown']?.text).toBe('À la main'));
+    release();
+    await screen.findByText(/^7 passages suggested/);
+    expect(close).toHaveBeenCalled();
+    expect(texts(id).title).toMatchObject({ text: 'fr:Web basics', suggested: true });
+    expect(texts('l1')['blocks/b1/markdown']).toMatchObject({ text: 'À la main' });
+    expect(texts('l1')['blocks/b3/url']).toBeUndefined();
+    expect(screen.getByText('1 of 8 passages done')).toBeInTheDocument();
+
+    const lesson = screen.getByRole('form', { name: 'HTTP' });
+    await user.click(within(lesson).getByRole('button', { name: 'Mark as checked: HTTPS port?' }));
+    await screen.findByText('2 of 8 passages done');
+    await user.click(within(lesson).getByRole('button', { name: 'Accept the 5 suggestions' }));
+    await screen.findByText('7 of 8 passages done');
+    expect(texts('x1').title).not.toHaveProperty('suggested', true);
+    expect(texts(id).title).toHaveProperty('suggested', true);
+  });
+
+  it('stops when asked, and keeps what is saved', async () => {
+    const { translator, close, release } = fake(/HTTPS uses TLS/);
+    const { user, runtime, id } = await course([], translator);
+    await user.click(await screen.findByRole('link', { name: 'Translate' }));
+    await user.click(await screen.findByRole('button', { name: /^Suggest the 8/ }));
+    await waitFor(() => expect(catalogOf(runtime.state).translations[id]?.fr).toBeDefined());
+    await user.click(screen.getByRole('button', { name: 'Stop' }));
+    release();
+    await screen.findByRole('button', { name: 'Suggest the 7 missing passages' });
+    expect(close).toHaveBeenCalled();
+    expect(catalogOf(runtime.state).translations.l1).toBeUndefined();
+  });
+
+  it('says what to do when the browser fails or has no translator', async () => {
+    vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const { translator } = fake();
+    const broken = { ...translator, open: () => Promise.reject(new Error('NetworkError')) };
+    const { user } = await course([], broken);
+    await user.click(await screen.findByRole('link', { name: 'Translate' }));
+    await user.click(await screen.findByRole('button', { name: /^Suggest the 8/ }));
+    expect(await screen.findByRole('alert')).toHaveTextContent('try again for the rest');
+    expect(screen.getByRole('button', { name: /^Suggest the 8/ })).toBeEnabled();
+  });
+
+  it('explains which browsers can', async () => {
+    const { user } = await course();
+    await user.click(await screen.findByRole('link', { name: 'Translate' }));
+    await screen.findByText(/need a recent Chrome or Edge/);
+    expect(screen.queryByRole('button', { name: /^Suggest/ })).not.toBeInTheDocument();
   });
 });
 

@@ -1,6 +1,7 @@
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { InMemoryEventStore, type EventStore } from '@/core';
+import type { DeviceServices } from '@/ui/session/SessionProvider';
 import { App } from '../App';
 import { createRuntime } from '../createRuntime';
 import { memoryDevice } from '../memoryDevice';
@@ -53,8 +54,10 @@ export async function createProfile(user: User, name: string) {
  * The app on an empty device, in English. With `store`, a new device whose log already
  * holds what another device wrote, as after a sync.
  */
-export async function startApp(options: { store?: EventStore } = {}) {
-  const device = memoryDevice();
+export async function startApp(
+  options: { store?: EventStore; services?: Partial<DeviceServices> } = {},
+) {
+  const device = { ...memoryDevice(), ...options.services };
   const store = options.store ?? new InMemoryEventStore();
   const runtime = createRuntime({
     store,

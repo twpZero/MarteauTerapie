@@ -24,6 +24,7 @@ import { useRuntimeState } from '../runtime/RuntimeProvider';
 import { useOrg } from '../session/RequireOrg';
 import { LanguageSelect } from './LanguageSelect';
 import { PassageField } from './PassageField';
+import { Suggestions } from './Suggestions';
 import { translationEvents, type Draft, type Drafts } from './save';
 
 /** An item of the course with where its translation stands. */
@@ -153,6 +154,13 @@ function Translate({ kind, subject }: { kind: 'course' | 'path'; subject: Course
         </div>
         <p className="hint">{published ? t('translate.isPublished') : t('translate.isDraft')}</p>
         <ErrorText error={action.error} />
+        <Suggestions
+          key={target}
+          id={subject.id}
+          original={subject.language}
+          target={target}
+          missing={rows.flatMap((x) => x.passages).filter((p) => p.status === 'missing').length}
+        />
       </div>
       {groups.map((group, i) => (
         <Group
@@ -261,6 +269,18 @@ function Group({
       return { ...all, [id]: draft ? { ...rest, [key]: draft } : rest };
     });
   };
+  // Read them all, then accept them in one click; what is being edited isn't touched
+  const toAccept: Drafts = Object.fromEntries(
+    rows.map(({ item, passages }) => [
+      item.id,
+      Object.fromEntries(
+        passages
+          .filter((p) => p.status === 'suggested' && !drafts[item.id]?.[p.key])
+          .map((p) => [p.key, { text: p.translation!.text }]),
+      ),
+    ]),
+  );
+  const suggested = Object.values(toAccept).reduce((n, x) => n + Object.keys(x).length, 0);
   const submit = (e: FormEvent) => {
     e.preventDefault();
     void save.run(drafts);
@@ -319,6 +339,16 @@ function Group({
             <button type="submit" disabled={save.pending || changes === 0}>
               {isLesson ? t('editor.saveLesson') : t('common.save')}
             </button>
+            {suggested > 1 && (
+              <button
+                type="button"
+                className="secondary"
+                disabled={save.pending}
+                onClick={() => void save.run(toAccept)}
+              >
+                {t('suggest.acceptAll', { count: suggested })}
+              </button>
+            )}
             {saved && changes === 0 && <span role="status">{t('common.saved')}</span>}
           </div>
           <ErrorText error={save.error} />
