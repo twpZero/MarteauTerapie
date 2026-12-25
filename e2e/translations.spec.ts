@@ -1,0 +1,92 @@
+import { expect, test, type Page } from '@playwright/test';
+import { openPage } from './nav';
+
+test.use({ locale: 'en-GB' });
+
+async function createProfile(page: Page, name: string) {
+  await page.getByLabel('Display name').fill(name);
+  await page.getByRole('button', { name: 'Create my profile' }).click();
+  await expect(page.getByText(`Hello ${name}`)).toBeVisible();
+}
+
+test('a course translated by its teacher is read, passed and kept in both languages', async ({
+  page,
+}) => {
+  await page.goto('/');
+  await createProfile(page, 'Tom');
+  await page.getByLabel('Organisation name').fill('ACME');
+  await page.getByRole('button', { name: 'Create', exact: true }).click();
+  await openPage(page, 'Organisation');
+  await page.getByRole('button', { name: 'Create invite' }).click();
+  const token = await page.getByTestId('invite-token').innerText();
+
+  await openPage(page, 'Courses');
+  const create = page.getByRole('form', { name: 'New course' });
+  await create.getByLabel('Title').fill('Web basics');
+  await create.getByRole('button', { name: 'Create' }).click();
+  await page.getByLabel('Lesson title').fill('Ports');
+  await page.getByRole('button', { name: 'Add lesson' }).click();
+  await page.getByRole('button', { name: 'Add text' }).click();
+  await page.getByLabel('Text (Markdown)').fill('A port is a door.');
+  await page.getByRole('button', { name: 'Save lesson' }).click();
+  await expect(page.getByText('Saved')).toBeVisible();
+  await page.getByRole('button', { name: 'Add quiz' }).click();
+  const quiz = page.getByRole('form', { name: 'Add quiz' });
+  await quiz.getByLabel('Exercise title').fill('Check');
+  await quiz.getByLabel('Question', { exact: true }).fill('HTTPS port?');
+  await quiz.getByLabel(/^Choices/).fill('*Port 443\nPort 80');
+  await quiz.getByRole('button', { name: 'Save exercise' }).click();
+  await expect(page.getByText('(quiz)')).toBeVisible();
+  await page.getByRole('link', { name: '← Edit course' }).click();
+  await page.getByRole('button', { name: 'Publish' }).click();
+  await page.getByRole('button', { name: 'Share' }).click();
+  await expect(page.getByText('Everyone in the organisation · View')).toBeVisible();
+
+  // Side by side on a computer, one above the other on a phone
+  await page.getByRole('link', { name: 'Translate' }).click();
+  await page.getByLabel(/^Translation \(Title\): Web basics/).fill('Les bases du web');
+  await page.getByRole('button', { name: 'Save', exact: true }).click();
+  await expect(page.getByText('1 of 7 passages done')).toBeVisible();
+  await page.getByRole('heading', { name: 'Ports' }).click();
+  const text = page.getByRole('textbox', { name: /A port is a door/ });
+  const original = page.getByText('A port is a door.', { exact: true });
+  const side = async () => {
+    const [a, b] = [(await original.boundingBox())!, (await text.boundingBox())!];
+    return b.x > a.x + a.width ? 'beside' : b.y > a.y ? 'below' : 'elsewhere';
+  };
+  expect(await side()).toBe('beside');
+  const desktop = page.viewportSize()!;
+  await page.setViewportSize({ width: 390, height: 844 });
+  expect(await side()).toBe('below');
+  await expect.poll(() => page.evaluate<number>('document.documentElement.scrollWidth')).toBe(390);
+  await page.setViewportSize(desktop);
+
+  await text.fill('Un port est une porte.');
+  await page.getByRole('textbox', { name: /Port 443/ }).fill('Le port 443');
+  await page.getByRole('button', { name: 'Save lesson' }).click();
+  await expect(page.getByText('3 of 7 passages done')).toBeVisible();
+  await page.getByRole('button', { name: 'Publish in French' }).click();
+  await expect(page.getByRole('button', { name: 'Unpublish in French' })).toBeVisible();
+
+  // Sara reads in French, passes in French, and keeps her progress in English
+  await page.getByLabel('Profile').selectOption({ label: 'New profile…' });
+  await createProfile(page, 'Sara');
+  await page.getByLabel('Invite code or link').fill(token);
+  await page.getByRole('button', { name: 'Join' }).click();
+  await expect(page.getByTestId('my-roles')).toBeVisible();
+  await openPage(page, 'Courses');
+  await page.getByLabel('Language').selectOption({ label: 'Français' });
+  await expect(page.locator('html')).toHaveAttribute('lang', 'fr');
+  await page.getByRole('link', { name: 'Les bases du web' }).click();
+  await page.getByRole('link', { name: 'Commencer' }).click();
+  await expect(page.getByText('Un port est une porte.')).toBeVisible();
+  await page.getByLabel('Le port 443').check();
+  await page.getByRole('button', { name: 'Valider' }).click();
+  await expect(page.getByRole('status').filter({ hasText: 'Réussi' })).toBeVisible();
+  await page.getByLabel('Langue').selectOption({ label: 'English' });
+  await expect(page.getByText('A port is a door.')).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Mark lesson as complete' })).toBeEnabled();
+  await page.reload();
+  await expect(page.getByText('A port is a door.')).toBeVisible();
+  await expect(page.getByText('1 attempt, best 100%')).toBeVisible();
+});
