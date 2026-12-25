@@ -34,17 +34,19 @@ also give orders of hours of practice.
   explained; level 4 new or complex cases, coaching others, measured effect; level 5
   improving the practice, with methods or tools others take up.
 - The text is ours, in English and French, written from ENISA's key skills (which give
-  no levels) and common practice. The first batch covered the 66 ECSF know-how items and
-  the 22 starter skills, the second the 67 knowledge items; soft skills follow. Knowledge
-  shows at work too: explained with notes, then used on a common case, then relied on in
-  real decisions, then taught in its grey zones, then extended. Seeds store a level as one
-  line per language, `can | step | point // point | why | evidence`, so the 775 levels
-  stay readable and are checked by a test.
+  no levels) and common practice. They cover the 66 ECSF know-how items, the 67 knowledge
+  items, the 16 soft skills and the 22 starter skills. Knowledge shows at work too:
+  explained with notes, then used on a common case, then relied on in real decisions, then
+  taught in its grey zones, then extended. So do soft skills: in a guided situation, then
+  alone day to day, then in real and tense ones, then in hard ones while helping others,
+  then by shaping how a team or field behaves. Seeds store a level as one line per
+  language, `can | step | point // point | why | evidence`, so the 855 levels stay
+  readable and are checked by a test.
 
 ## Consequences
 
-- Import events stay as small as before; the app grows by the guide text (about 620 kB
-  for know-how, knowledge and starter before compression), parsed only for the levels shown.
+- Import events stay as small as before; the app grows by the guide text (about 680 kB
+  before compression), parsed only for the levels shown.
 - Organisations see the guides as soon as they run the new version. The practice hours
   belong to the scale, so they come with the framework update (ECSF key skills "hours",
   starter 2026.5). Their own competencies can carry guides through the import format;

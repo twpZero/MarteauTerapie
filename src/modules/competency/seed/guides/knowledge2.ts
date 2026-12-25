@@ -1,6 +1,6 @@
 import type { GuideRow } from '.';
 
-/** ECSF knowledge items 22 to 44, same format as knowledge1. */
+/** ECSF knowledge items 22 to 43, same format as knowledge1. */
 export const KNOWLEDGE_2: Record<string, GuideRow[]> = {
   'Cybersecurity related laws, regulations and legislations': [
     [

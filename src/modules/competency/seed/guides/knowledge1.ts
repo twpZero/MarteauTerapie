@@ -1,7 +1,7 @@
 import type { GuideRow } from '.';
 
 /**
- * ECSF knowledge items 1 to 22. Knowledge also shows in the job: first explained with
+ * ECSF knowledge items 1 to 21. Knowledge also shows in the job: first explained with
  * notes, then used on common cases, then relied on in real decisions, then extended.
  */
 export const KNOWLEDGE_1: Record<string, GuideRow[]> = {

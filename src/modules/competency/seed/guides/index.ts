@@ -6,6 +6,7 @@ import { KNOW_HOW_3 } from './knowHow3';
 import { KNOWLEDGE_1 } from './knowledge1';
 import { KNOWLEDGE_2 } from './knowledge2';
 import { KNOWLEDGE_3 } from './knowledge3';
+import { SOFT_SKILLS } from './softSkills';
 import { STARTER_GUIDES } from './starter';
 
 /**
@@ -24,10 +25,11 @@ export function parseGuide(line: GuideLine): LevelGuide {
   return { can, step, keyPoints: points.split(POINT), why, evidence };
 }
 
-/** Level guides of the ECSF key skills and knowledge, by aptitude, then item name. */
-export const ECSF_GUIDES: Partial<Record<Aptitude, Record<string, GuideRow[]>>> = {
+/** Level guides of every ECSF key skill, knowledge item and soft skill, by aptitude, then item name. */
+export const ECSF_GUIDES: Record<Aptitude, Record<string, GuideRow[]>> = {
   'know-how': { ...KNOW_HOW_1, ...KNOW_HOW_2, ...KNOW_HOW_3 },
   knowledge: { ...KNOWLEDGE_1, ...KNOWLEDGE_2, ...KNOWLEDGE_3 },
+  soft: SOFT_SKILLS,
 };
 
 export { STARTER_GUIDES };
