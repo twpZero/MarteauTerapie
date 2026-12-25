@@ -533,7 +533,8 @@ input[type='search'] {
   outline-offset: 2px;
 }
 button,
-a.button {
+a.button,
+label.file-button {
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -566,14 +567,16 @@ button:disabled {
   cursor: not-allowed;
 }
 button.secondary,
-a.button.secondary {
+a.button.secondary,
+label.file-button {
   color: var(--text);
   background: transparent;
   border-color: color-mix(in srgb, var(--muted) 55%, var(--border));
   font-weight: 550;
 }
 button.secondary:hover:not(:disabled),
-a.button.secondary:hover {
+a.button.secondary:hover,
+label.file-button:hover {
   color: var(--text);
   background: var(--raised);
   border-color: var(--muted);
@@ -2205,13 +2208,7 @@ fieldset.segmented {
 }
 /* PDFs in lessons */
 label.file-button {
-  display: inline-block;
-  cursor: pointer;
-  background: transparent;
-  color: var(--text);
-  border: 1px solid var(--border);
-  border-radius: var(--radius-sm);
-  padding: 0.4rem 0.8rem;
+  font-size: inherit;
 }
 label.file-button:focus-within {
   outline: 2px solid var(--accent);
@@ -3047,4 +3044,10 @@ p.inline,
 }
 .inline > [role='status'] {
   align-self: center;
+}
+.translation-file {
+  margin-top: 0.75rem;
+}
+.translation-file ul {
+  margin: 0;
 }

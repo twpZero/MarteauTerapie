@@ -13,8 +13,6 @@ import {
   translationOf,
   type Course,
   type LearningPath,
-  type Translatable,
-  type TranslatedPassage,
 } from '@/modules/catalog';
 import { ErrorText } from '../common/ErrorText';
 import { NotFound } from '../common/NotFound';
@@ -25,13 +23,9 @@ import { useOrg } from '../session/RequireOrg';
 import { LanguageSelect } from './LanguageSelect';
 import { PassageField } from './PassageField';
 import { Suggestions } from './Suggestions';
+import { TranslationFile } from './TranslationFile';
+import type { Row } from './xliff';
 import { translationEvents, type Draft, type Drafts } from './save';
-
-/** An item of the course with where its translation stands. */
-interface Row {
-  item: Translatable;
-  passages: TranslatedPassage[];
-}
 
 /** Translates a course with its lessons and exercises, or a path, next to the original. */
 export function TranslatePage({ kind }: { kind: 'course' | 'path' }) {
@@ -160,6 +154,14 @@ function Translate({ kind, subject }: { kind: 'course' | 'path'; subject: Course
           original={subject.language}
           target={target}
           missing={rows.flatMap((x) => x.passages).filter((p) => p.status === 'missing').length}
+        />
+        <TranslationFile
+          key={`file-${target}`}
+          id={subject.id}
+          title={subject.title}
+          original={subject.language}
+          target={target}
+          rows={rows}
         />
       </div>
       {groups.map((group, i) => (

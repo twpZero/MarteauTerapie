@@ -315,6 +315,56 @@ describe('suggestions from the browser', () => {
   });
 });
 
+describe('translating in another tool', () => {
+  it('exports a file, and imports it back after a summary', async () => {
+    let exported: Blob | undefined;
+    vi.mocked(URL.createObjectURL).mockImplementation((x) => {
+      exported = x as Blob;
+      return 'blob:file';
+    });
+    vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => {});
+    const { user, runtime, write } = await course();
+    await user.click(await screen.findByRole('link', { name: 'Translate' }));
+    await user.click(await screen.findByText('Translate in another tool'));
+    await user.click(screen.getByRole('button', { name: 'Download the file' }));
+    const text = await new Promise<string>((resolve) => {
+      const reader = new FileReader();
+      reader.onload = () => resolve(reader.result as string);
+      reader.readAsText(exported!);
+    });
+    expect(text).toContain('<source>HTTPS uses TLS.</source>');
+    const translated = text.replace(
+      /<source>(.*)<\/source>/g,
+      (all, source: string) => `${all}<target state="translated">fr ${source}</target>`,
+    );
+    const input = screen.getByLabelText('Import a translated file');
+    const upload = (content: string) =>
+      user.upload(input, new File([content], 'web.xlf', { type: 'application/xliff+xml' }));
+
+    await upload(translated.replace(/original="[^"]*"/, 'original="other"'));
+    expect(await screen.findByRole('alert')).toHaveTextContent('belongs to another course');
+
+    // The original changes while the translator works
+    await write('HTTPS uses TLS 1.3.');
+    await upload(translated);
+    const summary = await screen.findByRole('group', { name: 'web.xlf' });
+    expect(within(summary).getByRole('status')).toHaveTextContent('8 passages to import');
+    expect(summary).toHaveTextContent('1 translates an original that changed since');
+    expect(catalogOf(runtime.state).translations.l1).toBeUndefined();
+    await user.click(within(summary).getByRole('button', { name: 'Import' }));
+    await screen.findByText('8 passages imported.');
+    expect(screen.getByText('7 of 8 passages done')).toBeInTheDocument();
+    expect(catalogOf(runtime.state).translations.x1!.fr!.title!.text).toBe('fr Ports');
+
+    // Nothing new the second time
+    await upload(translated);
+    await screen.findByText('web.xlf: 0 passages to import');
+    expect(screen.queryByRole('button', { name: 'Import' })).not.toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Cancel' }));
+    expect(screen.queryByRole('group', { name: 'web.xlf' })).not.toBeInTheDocument();
+  });
+});
+
 /** The course from the French menu. */
 async function openFrenchCourse(user: User) {
   await user.click(screen.getByRole('link', { name: 'Cours' }));

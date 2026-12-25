@@ -3,6 +3,7 @@ import {
   catalogDrafts as c,
   jsonBytes,
   MAX_CONTENT_BYTES,
+  MAX_PASSAGES,
   type Translatable,
   type TranslatedPassage,
   type TranslationPayload,
@@ -61,7 +62,8 @@ export function translationEvents(
         from: draft.from ?? p.now,
         ...(draft.suggested ? { suggested: true } : {}),
       };
-      if (jsonBytes({ ...texts, [p.key]: entry }) > MAX_CONTENT_BYTES) flush();
+      const full = Object.keys(texts).length === MAX_PASSAGES;
+      if (full || jsonBytes({ ...texts, [p.key]: entry }) > MAX_CONTENT_BYTES) flush();
       texts[p.key] = entry;
     }
     flush();

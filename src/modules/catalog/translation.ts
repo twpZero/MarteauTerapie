@@ -92,6 +92,9 @@ export function applyTexts<T extends Translatable>(item: T, texts: Record<string
 
 // ---- payloads ---------------------------------------------------------------
 
+/** Most passages in one save. */
+export const MAX_PASSAGES = 500;
+
 /** Only the passages that change. An empty text removes the translation. */
 export interface TranslationPayload {
   locale: Locale;
@@ -107,7 +110,9 @@ export function translationErrors(p: unknown): string[] {
     return [...localeErrors(p), 'texts must be an object'];
   }
   const entries = Object.entries(texts as Record<string, Partial<TranslatedText> | null>);
-  if (entries.length === 0 || entries.length > 500) return ['a translation has 1 to 500 passages'];
+  if (entries.length === 0 || entries.length > MAX_PASSAGES) {
+    return [`a translation has 1 to ${MAX_PASSAGES} passages`];
+  }
   if (jsonBytes(texts) > MAX_CONTENT_BYTES) {
     return [`a translation is at most ${MAX_CONTENT_BYTES / 1000} KB at a time`];
   }
