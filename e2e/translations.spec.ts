@@ -1,3 +1,4 @@
+import { readFile } from 'node:fs/promises';
 import { expect, test, type Page } from '@playwright/test';
 import { openPage } from './nav';
 
@@ -121,4 +122,39 @@ test('the browser suggests what is missing, and says so where it cannot', async 
   await page.reload();
   await expect(page.getByRole('heading', { name: 'Translate into French' })).toBeVisible();
   await expect(page.getByRole('button', { name: /^Suggest/ })).toHaveCount(0);
+});
+
+test('a translator works on a file, and the course takes it back', async ({ page }) => {
+  await page.goto('/');
+  await createProfile(page, 'Tom');
+  await page.getByLabel('Organisation name').fill('ACME');
+  await page.getByRole('button', { name: 'Create', exact: true }).click();
+  await openPage(page, 'Courses');
+  const create = page.getByRole('form', { name: 'New course' });
+  await create.getByLabel('Title').fill('Détection & <réponse>');
+  await create.getByRole('button', { name: 'Create' }).click();
+  await page.getByRole('link', { name: 'Translate' }).click();
+  await page.getByText('Translate in another tool').click();
+  const download = page.waitForEvent('download');
+  await page.getByRole('button', { name: 'Download the file' }).click();
+  const file = await download;
+  expect(file.suggestedFilename()).toBe('detection-reponse-en-fr.xlf');
+  const text = await readFile(await file.path(), 'utf8');
+  expect(text).toContain('<source>Détection &amp; &lt;réponse&gt;</source>');
+
+  // Some tools save in UTF-16
+  const translated = text
+    .replace('</source>', '</source><target state="translated">Traduit &amp; relu</target>')
+    .replace('encoding="UTF-8"', 'encoding="UTF-16"');
+  await page.getByLabel('Import a translated file').setInputFiles({
+    name: 'back.xlf',
+    mimeType: 'application/xliff+xml',
+    buffer: Buffer.from(`\uFEFF${translated}`, 'utf16le'),
+  });
+  await expect(page.getByText('back.xlf: 1 passage to import')).toBeVisible();
+  await page.setViewportSize({ width: 390, height: 844 });
+  await expect.poll(() => page.evaluate<number>('document.documentElement.scrollWidth')).toBe(390);
+  await page.getByRole('button', { name: 'Import', exact: true }).click();
+  await expect(page.getByText('1 passage imported.')).toBeVisible();
+  await expect(page.getByRole('textbox', { name: /Détection/ })).toHaveValue('Traduit & relu');
 });
