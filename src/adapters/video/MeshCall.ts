@@ -49,6 +49,9 @@ export class MeshCall {
   private state: MeshStatus = 'connecting';
   private snapshot: MeshPeer[] = [];
   private closed = false;
+  /** Encryption takes a varying time: signals still leave and are read in order. */
+  private sending: Promise<void> = Promise.resolve();
+  private receiving: Promise<void> = Promise.resolve();
 
   constructor(
     private readonly room: string,
@@ -120,14 +123,24 @@ export class MeshCall {
         void this.send({ kind: 'hello', from: this.me, name: this.name }, socket);
         this.refresh();
       };
-      socket.onmessage = (m) => void this.receive(String(m.data));
+      socket.onmessage = (m) => {
+        this.receiving = this.receiving
+          .then(() => this.receive(String(m.data)))
+          .catch((e) => console.warn('Video signal ignored', e));
+      };
       socket.onclose = () => this.refresh();
       this.sockets.push(socket);
     }
     if (this.sockets.length === 0) this.set('offline');
   }
 
-  private async send(signal: Signal, only?: WebSocket) {
+  private send(signal: Signal, only?: WebSocket): Promise<void> {
+    const sent = this.sending.then(() => this.sendNow(signal, only));
+    this.sending = sent.catch(() => {});
+    return sent;
+  }
+
+  private async sendNow(signal: Signal, only?: WebSocket) {
     if (!this.key) return;
     const data = await seal(signal, this.key);
     const message = JSON.stringify({ type: 'publish', topic: this.topic, data });

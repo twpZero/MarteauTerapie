@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { InMemoryEventStore, type EventStore } from '@/core';
 import { App } from '../App';
@@ -14,9 +14,20 @@ const SPACES = ['Learn', 'Teach', 'Manage', 'Me'];
  * the first space that has it (two clicks).
  */
 export async function openPage(user: User, name: string) {
+  // On a slow machine the menu may not have caught up with what was just done
+  for (let tries = 0; !(await tryPage(user, name)); tries++) {
+    if (tries === 60) throw new Error(`No tab named ${name} in the menu`);
+    await act(() => new Promise((resolve) => setTimeout(resolve, 50)));
+  }
+}
+
+async function tryPage(user: User, name: string): Promise<boolean> {
   const tabsHere = screen.queryByRole('navigation', { name: /^Sections of / });
   const here = tabsHere && within(tabsHere).queryByRole('link', { name });
-  if (here) return user.click(here);
+  if (here) {
+    await user.click(here);
+    return true;
+  }
   const main = await screen.findByRole('navigation', { name: 'Main' });
   for (const space of SPACES) {
     const link = within(main).queryByRole('link', { name: space });
@@ -24,9 +35,12 @@ export async function openPage(user: User, name: string) {
     await user.click(link);
     const tabs = await screen.findByRole('navigation', { name: `Sections of ${space}` });
     const tab = within(tabs).queryByRole('link', { name });
-    if (tab) return user.click(tab);
+    if (tab) {
+      await user.click(tab);
+      return true;
+    }
   }
-  throw new Error(`No tab named ${name} in the menu`);
+  return false;
 }
 
 export async function createProfile(user: User, name: string) {

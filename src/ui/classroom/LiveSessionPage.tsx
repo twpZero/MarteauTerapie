@@ -22,7 +22,7 @@ import { NotFound } from '../common/NotFound';
 import { useAction } from '../common/useAction';
 import { useFramework, useLocalized } from '../competency/common';
 import { useI18n } from '../i18n/I18nProvider';
-import { useRuntimeState } from '../runtime/RuntimeProvider';
+import { useRuntime, useRuntimeState } from '../runtime/RuntimeProvider';
 import { useOrg } from '../session/RequireOrg';
 import { keyProblem } from './keys';
 import { EvaluationForm } from './Rubrics';
@@ -196,7 +196,19 @@ function LearnerCard({
   const [evaluating, setEvaluating] = useState(false);
   const noteText = note ?? record?.note ?? '';
 
-  const mark = (status: AttendanceStatus, text = record?.note ?? '') => {
+  // One at a time, each starting from what the last one saved: a tap on the attendance
+  // while the note is being saved must not put the old note back.
+  const runtime = useRuntime();
+  const queue = useRef<Promise<unknown>>(Promise.resolve());
+  const mark = (change: { status?: AttendanceStatus; text?: string }) => {
+    const next = queue.current.catch(() => {}).then(() => markNow(change));
+    queue.current = next;
+    return next;
+  };
+  const markNow = (change: { status?: AttendanceStatus; text?: string }) => {
+    const record = classroomOf(runtime.state, tenantId).attendance[session.id]?.[learner];
+    const status = change.status ?? record!.status;
+    const text = change.text ?? record?.note ?? '';
     const late = status === 'late' ? (record?.minutesLate ?? minutesSinceStart()) : undefined;
     const attended = status === 'present' || status === 'late';
     return dispatch(
@@ -216,10 +228,11 @@ function LearnerCard({
     now >= Date.parse(session.start) && now <= Date.parse(session.end)
       ? Math.max(1, Math.round((now - Date.parse(session.start)) / 60_000))
       : undefined;
-  const attend = useAction((status: AttendanceStatus) => mark(status));
+  const attend = useAction((status: AttendanceStatus) => mark({ status }));
   const saveNote = useAction(async () => {
-    await mark(record!.status, noteText);
-    setNote(null);
+    await mark({ text: noteText });
+    // What was typed while saving stays
+    setNote((now) => (now === noteText ? null : now));
   });
   const rate = useAction((item: string, rating: number) =>
     dispatch(
