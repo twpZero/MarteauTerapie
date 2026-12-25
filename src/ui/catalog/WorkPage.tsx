@@ -250,6 +250,7 @@ function NewLesson({ piece }: { piece: WorkPiece }) {
       await dispatch(
         c.createCourse(userId, tenantId, courseId, {
           title: t('work.courseTitle', { profile: profileName }),
+          language: locale,
         }),
       );
     }

@@ -1,4 +1,11 @@
-import { defineModule, requirementErrors, Verbs, type DomainEvent, type StateView } from '@/core';
+import {
+  defineModule,
+  isLocale,
+  requirementErrors,
+  Verbs,
+  type DomainEvent,
+  type StateView,
+} from '@/core';
 import { canAccess } from '../access';
 import { can } from '../tenancy';
 import {
@@ -22,6 +29,13 @@ import {
   type LessonContent,
 } from './state';
 import { gameErrors, jsonBytes, MAX_CONTENT_BYTES } from './games';
+import {
+  itemOf,
+  localeErrors,
+  translationErrors,
+  translationFits,
+  type TranslationPayload,
+} from './translation';
 import {
   MAX_PDF_BYTES,
   MAX_SECTIONS,
@@ -47,8 +61,12 @@ const text = (v: unknown, field: string, max: number, required = true): string[]
 };
 
 const infoErrors = (p: unknown) => {
-  const v = p as { title?: unknown; summary?: unknown };
-  return [...text(v.title, 'title', 120), ...text(v.summary, 'summary', 1000, false)];
+  const v = p as { title?: unknown; summary?: unknown; language?: unknown };
+  return [
+    ...text(v.title, 'title', 120),
+    ...text(v.summary, 'summary', 1000, false),
+    ...(v.language === undefined || isLocale(v.language) ? [] : ['unknown language']),
+  ];
 };
 
 /** Content was once labelled internal or external: older events keep the label, ignored. */
@@ -168,6 +186,9 @@ const editsExercise = (e: DomainEvent, state: StateView) => {
 const editsPath = (e: DomainEvent, state: StateView) =>
   !!pathOf(state, tenantOf(e), e.object.id) &&
   canAccess(state, tenantOf(e), e.actor, { kind: 'path', id: e.object.id }, 'edit');
+/** What a translation is about: a course or one of its parts, or a path. */
+const editsItem = (e: DomainEvent, state: StateView) =>
+  editsCourse(e, state) || editsLesson(e, state) || editsExercise(e, state) || editsPath(e, state);
 /** Every step points at a course, or a lab, of the same organisation. */
 const stepsExist = (e: DomainEvent, state: StateView) =>
   pathContent(e.payload as PathContent)
@@ -314,6 +335,35 @@ export function createCatalogModule(kinds: Record<string, ExerciseKind>) {
       'catalog.path.published': { verb: Verbs.updated, authorize: editsPath },
       'catalog.path.unpublished': { verb: Verbs.updated, authorize: editsPath },
       'catalog.path.archived': { verb: Verbs.deleted, authorize: editsPath },
+
+      // ---- authoring: translations ----
+      'catalog.translation.saved': {
+        verb: Verbs.updated,
+        validate: translationErrors,
+        authorize: (e, state) => {
+          const item = itemOf(catalogOf(state), e.object.id);
+          const { texts } = e.payload as TranslationPayload;
+          return !!item && editsItem(e, state) && translationFits(state, tenantOf(e), item, texts);
+        },
+      },
+      'catalog.translation.published': {
+        verb: Verbs.updated,
+        validate: localeErrors,
+        authorize: (e, state) => {
+          const s = catalogOf(state);
+          const { language } = s.courses[e.object.id] ?? s.paths[e.object.id] ?? {};
+          return (
+            !!language &&
+            language !== (e.payload as { locale: string }).locale &&
+            (editsCourse(e, state) || editsPath(e, state))
+          );
+        },
+      },
+      'catalog.translation.unpublished': {
+        verb: Verbs.updated,
+        validate: localeErrors,
+        authorize: (e, state) => editsCourse(e, state) || editsPath(e, state),
+      },
 
       // ---- learning ----
       'catalog.exercise.attempted': {

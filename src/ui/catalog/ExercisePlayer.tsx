@@ -19,6 +19,8 @@ import { useOrg } from '../session/RequireOrg';
 
 interface Props {
   exercise: Exercise;
+  /** Language of its texts, when known */
+  lang?: string | undefined;
   disabled: boolean;
 }
 
@@ -27,7 +29,7 @@ export function ExercisePlayer(props: Props) {
   return props.exercise.kind === 'lab' ? <LabPlayer {...props} /> : <AnswerPlayer {...props} />;
 }
 
-function AnswerPlayer({ exercise, disabled }: Props) {
+function AnswerPlayer({ exercise, lang, disabled }: Props) {
   const { t, tn } = useI18n();
   const { tenantId, userId, dispatch } = useOrg();
   const [lastAttempt, setLastAttempt] = useState<string | null>(null);
@@ -45,11 +47,13 @@ function AnswerPlayer({ exercise, disabled }: Props) {
   return (
     <article className="card stack" aria-labelledby={`x-${exercise.id}`}>
       <h3 id={`x-${exercise.id}`}>
-        {exercise.title} {stats?.passed && <span className="tag">{t('exercise.passed')}</span>}
+        <span lang={lang}>{exercise.title}</span>{' '}
+        {stats?.passed && <span className="tag">{t('exercise.passed')}</span>}
       </h3>
       {exercise.kind === 'quiz' && (
         <QuizForm
           spec={exercise.spec as QuizSpec}
+          lang={lang}
           disabled={disabled || submit.pending}
           onSubmit={submit.run}
         />
@@ -57,6 +61,7 @@ function AnswerPlayer({ exercise, disabled }: Props) {
       {exercise.kind === 'flag' && (
         <FlagForm
           spec={exercise.spec as FlagSpec}
+          lang={lang}
           disabled={disabled || submit.pending}
           onSubmit={submit.run}
         />
@@ -131,10 +136,12 @@ function GamePlay({
 
 function QuizForm({
   spec,
+  lang,
   disabled,
   onSubmit,
 }: {
   spec: QuizSpec;
+  lang?: string | undefined;
   disabled: boolean;
   onSubmit: (answer: unknown) => Promise<boolean>;
 }) {
@@ -159,7 +166,7 @@ function QuizForm({
       {spec.questions.map((q) => {
         const multiple = q.correct.length > 1;
         return (
-          <fieldset key={q.id} className="question">
+          <fieldset key={q.id} className="question" lang={lang}>
             <legend>{q.prompt}</legend>
             {q.choices.map((choice) => (
               <label key={choice.id} className="choice">
@@ -184,10 +191,12 @@ function QuizForm({
 
 function FlagForm({
   spec,
+  lang,
   disabled,
   onSubmit,
 }: {
   spec: FlagSpec;
+  lang?: string | undefined;
   disabled: boolean;
   onSubmit: (answer: unknown) => Promise<boolean>;
 }) {
@@ -199,7 +208,7 @@ function FlagForm({
   };
   return (
     <form className="stack" onSubmit={submit}>
-      <p>{spec.prompt}</p>
+      <p lang={lang}>{spec.prompt}</p>
       <label>
         {t('exercise.flag')}
         <input

@@ -7,6 +7,7 @@ import { useDisplayNames } from '../common/names';
 import { NotFound } from '../common/NotFound';
 import { useI18n } from '../i18n/I18nProvider';
 import { useRuntimeState } from '../runtime/RuntimeProvider';
+import { useReaderState } from '../translate/useReading';
 import { useOrg } from '../session/RequireOrg';
 import { formatDay } from '../classroom/time';
 import { ActivityChart, LockedNote, Meter, Risks, SummaryTiles } from './charts';
@@ -23,7 +24,7 @@ export function GroupStatsPage() {
   const now = useNow();
   const group = useRuntimeState((r) => groupsState(r.state).groups[groupId]);
   const data = useRuntimeState((r) => groupStats(r.state, tenantId, groupId, now));
-  const courses = useRuntimeState((r) => catalogOf(r.state).courses);
+  const courses = useReaderState((r) => catalogOf(r.state).courses);
   const learners = data?.learners.map((l) => l.learner) ?? [];
   const days = useRuntimeState((r) => activityByDay(r.state, tenantId, learners, now));
   const locked = useLockedRecords(learners);

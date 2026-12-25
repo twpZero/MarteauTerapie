@@ -8,6 +8,7 @@ import { downloadText, fileSlug, toCsv } from '../common/csv';
 import { useDisplayNames } from '../common/names';
 import { useI18n } from '../i18n/I18nProvider';
 import { useRuntimeState } from '../runtime/RuntimeProvider';
+import { useReaderState } from '../translate/useReading';
 import { useOrg } from '../session/RequireOrg';
 import { LockedNote } from '../stats/charts';
 import { useLockedRecords, useStatsScope } from '../stats/useStats';
@@ -39,7 +40,7 @@ export function TimePage() {
       .map((u) => ({ learner: u, time: learnerTime(r.state, tenantId, u, period) }))
       .sort((a, b) => name(a.learner).localeCompare(name(b.learner))),
   );
-  const paths = useRuntimeState((r) =>
+  const paths = useReaderState((r) =>
     Object.values(catalogOf(r.state).paths)
       .filter((p) => p.tenant === tenantId && !p.archived)
       .sort((a, b) => a.title.localeCompare(b.title, locale)),

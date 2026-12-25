@@ -1,7 +1,7 @@
 import { sha256 } from '@noble/hashes/sha2.js';
 import { bytesToHex, utf8ToBytes } from '@noble/hashes/utils.js';
 import { game } from './games';
-import type { ExerciseKind, Grade } from './types';
+import type { ExerciseKind, Grade, Passage } from './types';
 
 const FAIL: Grade = { score: 0, success: false };
 
@@ -52,6 +52,19 @@ export const quiz: ExerciseKind = {
     const score = right / s.questions.length;
     return { score, success: score >= s.passScore };
   },
+  texts: (spec) =>
+    (spec as QuizSpec).questions.flatMap((q): Passage[] => {
+      const at = `questions/${encodeURIComponent(q.id)}`;
+      return [
+        { key: `${at}/prompt`, kind: 'text', text: q.prompt, max: 2000 },
+        ...q.choices.map((c): Passage => ({
+          key: `${at}/choices/${encodeURIComponent(c.id)}/text`,
+          kind: 'line',
+          text: c.text,
+          max: 1000,
+        })),
+      ];
+    }),
 };
 
 // ---- Capture the flag ------------------------------------------------------
@@ -102,6 +115,7 @@ export const flag: ExerciseKind = {
     const ok = hashFlag(given, s.salt, s.caseSensitive) === s.hash;
     return { score: ok ? 1 : 0, success: ok };
   },
+  texts: (spec) => [{ key: 'prompt', kind: 'text', text: (spec as FlagSpec).prompt, max: 5000 }],
 };
 
 export const defaultExerciseKinds: Record<string, ExerciseKind> = { quiz, flag, game };

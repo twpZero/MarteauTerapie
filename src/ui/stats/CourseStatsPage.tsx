@@ -11,6 +11,7 @@ import { useDisplayNames } from '../common/names';
 import { NotFound } from '../common/NotFound';
 import { useI18n } from '../i18n/I18nProvider';
 import { useRuntimeState } from '../runtime/RuntimeProvider';
+import { useReaderState } from '../translate/useReading';
 import { useOrg } from '../session/RequireOrg';
 import { FunnelChart, Meter, StatRow, StatTile } from './charts';
 import { num, pct, shortDate } from './format';
@@ -23,11 +24,11 @@ export function CourseStatsPage() {
   const { tenantId } = useOrg();
   const name = useDisplayNames();
   const scope = useStatsScope();
-  const course = useRuntimeState((r) => courseOf(r.state, tenantId, courseId));
+  const course = useReaderState((r) => courseOf(r.state, tenantId, courseId));
   const visible = useRuntimeState((r) => coursesInScope(r.state, tenantId, scope)).includes(
     courseId,
   );
-  const data = useRuntimeState((r) =>
+  const data = useReaderState((r) =>
     courseStats(
       r.state,
       tenantId,

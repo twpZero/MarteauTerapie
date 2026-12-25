@@ -1,4 +1,4 @@
-import type { RequirementExpr } from '@/core';
+import type { Locale, RequirementExpr } from '@/core';
 
 export type Block =
   | { id: string; type: 'text'; markdown: string }
@@ -25,6 +25,26 @@ export interface Attachment {
   at: string;
 }
 
+/** A text that can be said in another language. */
+export interface Passage {
+  /** Where it stands in its item, list entries by id: `blocks/b1/markdown`. */
+  key: string;
+  kind: 'line' | 'text' | 'markdown' | 'url' | 'html' | 'pdf';
+  text: string;
+  /** Longest text that fits, in characters. */
+  max: number;
+}
+
+export interface TranslatedText {
+  text: string;
+  /** Fingerprint of the original it translates. */
+  from: string;
+  /** Proposed by a tool or a file, and not checked yet: readers don't see it. */
+  suggested?: boolean;
+  by: string;
+  at: string;
+}
+
 export interface Course {
   id: string;
   tenant: string;
@@ -38,6 +58,10 @@ export interface Course {
   /** Each lesson requires the previous one */
   sequential: boolean;
   requires?: RequirementExpr;
+  /** Language it is written in; content from before translations doesn't say. */
+  language?: Locale;
+  /** Other languages it is published in. */
+  languages?: Locale[];
   updatedAt: string;
 }
 
@@ -60,6 +84,8 @@ export interface Exercise {
   title: string;
   kind: string;
   spec: unknown;
+  /** The texts of its spec, as its kind lists them. */
+  passages?: Passage[];
 }
 
 /** What a path step points at: a course, a lab exercise, or live sessions of a course. */
@@ -102,6 +128,8 @@ export interface LearningPath {
   order: PathOrder;
   published: boolean;
   archived: boolean;
+  language?: Locale;
+  languages?: Locale[];
 }
 
 /** What a path is made of, as authored. Older paths only list their courses. */
@@ -129,6 +157,8 @@ export interface CatalogState {
   exercises: Record<string, Exercise>;
   paths: Record<string, LearningPath>;
   attachments: Record<string, Attachment>;
+  /** item id -> language -> passage key -> text */
+  translations: Record<string, Partial<Record<Locale, Record<string, TranslatedText>>>>;
   /** `${tenant}|${user}` -> progress */
   progress: Record<string, Progress>;
   /** attempt event id -> grade (read by rules) */
@@ -139,4 +169,6 @@ export interface CatalogState {
 export interface ExerciseKind {
   validate(spec: unknown): string[];
   grade(spec: unknown, answer: unknown): Grade;
+  /** Texts of a valid spec that can be translated. Never what decides the grade. */
+  texts?(spec: unknown): Passage[];
 }

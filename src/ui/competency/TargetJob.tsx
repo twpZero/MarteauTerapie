@@ -11,6 +11,7 @@ import { ErrorText } from '../common/ErrorText';
 import { useAction } from '../common/useAction';
 import { useI18n } from '../i18n/I18nProvider';
 import { useRuntimeState } from '../runtime/RuntimeProvider';
+import { useReaderState } from '../translate/useReading';
 import { useOrg } from '../session/RequireOrg';
 import { useFramework, useLocalized } from './common';
 
@@ -36,7 +37,7 @@ export function useTarget(person?: string) {
 /** Courses aligned with each competency, published ones only. */
 export function useAlignedCourses() {
   const { tenantId } = useOrg();
-  return useRuntimeState((r) => {
+  return useReaderState((r) => {
     const courses = catalogOf(r.state).courses;
     const map = new Map<string, { id: string; title: string }[]>();
     for (const a of Object.values(tenantOf(r.state, tenantId).alignments)) {

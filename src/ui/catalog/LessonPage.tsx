@@ -9,6 +9,7 @@ import {
   lessonOf,
   lessonStatus,
   progressOf,
+  blockKey,
 } from '@/modules/catalog';
 import { ErrorText } from '../common/ErrorText';
 import { NotFound } from '../common/NotFound';
@@ -19,22 +20,26 @@ import { useOrg } from '../session/RequireOrg';
 import { BlockView } from './BlockView';
 import { ExercisePlayer } from './ExercisePlayer';
 import { RequirementList } from '../requirements/RequirementList';
+import { TranslationNotice } from '../translate/TranslationNotice';
+import { useReading } from '../translate/useReading';
 import { useLearningActivity } from '../time/LearningClock';
 
 export function LessonPage() {
   const { t } = useI18n();
   const { courseId = '', lessonId = '' } = useParams();
   const { tenantId, userId, dispatch } = useOrg();
+  const reading = useReading(courseId, (state) => canEditCourse(state, tenantId, userId, courseId));
+  const { langOf, search } = reading;
   const view = useRuntimeState((r) => {
-    const lesson = lessonOf(r.state, tenantId, lessonId);
+    const lesson = lessonOf(reading.state, tenantId, lessonId);
     if (!lesson || lesson.course !== courseId || !canSeeCourse(r.state, tenantId, userId, courseId))
       return undefined;
-    const course = courseOf(r.state, tenantId, courseId)!;
+    const course = courseOf(reading.state, tenantId, courseId)!;
     const index = course.lessons.indexOf(lessonId);
     return {
       course,
       lesson,
-      exercises: lesson.exercises.map((id) => exerciseOf(r.state, tenantId, id)!),
+      exercises: lesson.exercises.map((id) => exerciseOf(reading.state, tenantId, id)!),
       status: lessonStatus(r.state, tenantId, userId, lessonId),
       done: !!progressOf(r.state, tenantId, userId).lessons[lessonId],
       exercisesPassed: lessonExercisesPassed(r.state, tenantId, userId, lessonId),
@@ -54,9 +59,10 @@ export function LessonPage() {
   return (
     <section className="stack lesson">
       <p>
-        <Link to={`/courses/${course.id}`}>← {course.title}</Link>
+        <Link to={`/courses/${course.id}${search}`}>← {course.title}</Link>
       </p>
-      <h1>{lesson.title}</h1>
+      <h1 lang={langOf(lesson, 'title')}>{lesson.title}</h1>
+      <TranslationNotice reading={reading} items={[lesson.id, ...lesson.exercises]} />
       {editable && (
         <p>
           <Link to={`/courses/${course.id}/lessons/${lesson.id}/edit`}>{t('lesson.edit')}</Link>
@@ -73,11 +79,13 @@ export function LessonPage() {
             {t('time.recordedHere')} <Link to="/time/me">{t('time.seeMine')}</Link>
           </p>
           {lesson.blocks.map((b) => (
-            <BlockView key={b.id} block={b} />
+            <div key={b.id} lang={langOf(lesson, blockKey(b))}>
+              <BlockView block={b} />
+            </div>
           ))}
           {exercises.length > 0 && <h2>{t('lesson.exercises')}</h2>}
           {exercises.map((x) => (
-            <ExercisePlayer key={x.id} exercise={x} disabled={false} />
+            <ExercisePlayer key={x.id} exercise={x} lang={langOf(x, 'title')} disabled={false} />
           ))}
           <div className="inline">
             {done ? (
@@ -92,7 +100,7 @@ export function LessonPage() {
               </button>
             )}
             {done && next && (
-              <Link className="button" to={`/courses/${course.id}/lessons/${next}`}>
+              <Link className="button" to={`/courses/${course.id}/lessons/${next}${search}`}>
                 {t('lesson.next')}
               </Link>
             )}

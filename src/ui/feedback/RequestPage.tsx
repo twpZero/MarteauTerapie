@@ -22,6 +22,7 @@ import { NotFound } from '../common/NotFound';
 import { useAction } from '../common/useAction';
 import { useI18n } from '../i18n/I18nProvider';
 import { useRuntimeState } from '../runtime/RuntimeProvider';
+import { useReaderState } from '../translate/useReading';
 import { useOrg } from '../session/RequireOrg';
 import { RatingInput, Score } from './RatingInput';
 
@@ -30,7 +31,7 @@ export function RequestPage() {
   const { requestId = '' } = useParams();
   const { tenantId, userId } = useOrg();
   const name = useDisplayNames();
-  const view = useRuntimeState((r) => {
+  const view = useReaderState((r) => {
     const request = requestOf(r.state, tenantId, requestId);
     if (!request) return undefined;
     const admin = can(r.state, tenantId, userId, 'feedback.manage');

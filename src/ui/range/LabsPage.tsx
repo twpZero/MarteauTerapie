@@ -16,6 +16,7 @@ import { newId } from '../common/ids';
 import { useAction } from '../common/useAction';
 import { useI18n } from '../i18n/I18nProvider';
 import { useRuntimeState } from '../runtime/RuntimeProvider';
+import { useReaderState } from '../translate/useReading';
 import { useOrg } from '../session/RequireOrg';
 import { useScenarios } from './LabBuilder';
 import { useConnect, useRanges } from './RangesProvider';
@@ -45,7 +46,7 @@ export function LabsPage() {
 function MyLabs() {
   const { t } = useI18n();
   const { tenantId, userId } = useOrg();
-  const rows = useRuntimeState((x) => {
+  const rows = useReaderState((x) => {
     const cat = catalogOf(x.state);
     return Object.values(cat.exercises)
       .filter((e) => e.tenant === tenantId && e.kind === 'lab')

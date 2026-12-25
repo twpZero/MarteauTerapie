@@ -1,4 +1,4 @@
-import { hashFlag, type ExerciseKind } from '../catalog';
+import { hashFlag, type ExerciseKind, type Passage } from '../catalog';
 import type { LabObjective, LabSpec, ObjectiveCheck, Scenario } from './types';
 
 const errorsOfObjective = (o: Partial<LabObjective>, i: number): string[] => {
@@ -60,6 +60,19 @@ export function labSpecErrors(spec: unknown): string[] {
 export const labExercise: ExerciseKind = {
   validate: labSpecErrors,
   grade: () => ({ score: 0, success: false }),
+  texts: (spec) => {
+    const s = spec as LabSpec;
+    return [
+      { key: 'briefing', kind: 'text', text: s.briefing, max: 5000 },
+      ...s.objectives.flatMap((o): Passage[] => {
+        const at = `objectives/${encodeURIComponent(o.id)}`;
+        return [
+          { key: `${at}/title`, kind: 'line', text: o.title, max: 200 },
+          { key: `${at}/hint`, kind: 'text', text: o.hint ?? '', max: 1000 },
+        ];
+      }),
+    ];
+  },
 };
 
 /** Whether an answer meets a flag check. */

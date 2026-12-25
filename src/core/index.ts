@@ -8,3 +8,4 @@ export * from './unlock';
 export * from './module';
 export * from './runtime';
 export * from './sync';
+export * from './locale';

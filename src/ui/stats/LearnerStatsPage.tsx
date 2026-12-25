@@ -6,6 +6,7 @@ import { useDisplayNames } from '../common/names';
 import { NotFound } from '../common/NotFound';
 import { useI18n } from '../i18n/I18nProvider';
 import { useRuntimeState } from '../runtime/RuntimeProvider';
+import { useReaderState } from '../translate/useReading';
 import { useOrg } from '../session/RequireOrg';
 import { formatDay } from '../classroom/time';
 import { LockedNote, Meter, Risks, StatRow, StatTile } from './charts';
@@ -21,7 +22,7 @@ export function LearnerStatsPage() {
   const scope = useStatsScope();
   const now = useNow();
   const report = useRuntimeState((r) => learnerReport(r.state, tenantId, scope, learnerId, now));
-  const courses = useRuntimeState((r) => catalogOf(r.state).courses);
+  const courses = useReaderState((r) => catalogOf(r.state).courses);
   const rubrics = useRuntimeState((r) => classroomOf(r.state, tenantId).rubrics);
   const locked = useLockedRecords([learnerId]);
   if (!report) return <NotFound />;

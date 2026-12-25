@@ -43,6 +43,9 @@ const PersonPage = lazy(() =>
 );
 const GapsPage = lazy(() => import('@/ui/catalog/GapsPage').then((m) => ({ default: m.GapsPage })));
 const WorkPage = lazy(() => import('@/ui/catalog/WorkPage').then((m) => ({ default: m.WorkPage })));
+const TranslatePage = lazy(() =>
+  import('@/ui/translate/TranslatePage').then((m) => ({ default: m.TranslatePage })),
+);
 const PathPage = lazy(() => import('@/ui/catalog/PathPage').then((m) => ({ default: m.PathPage })));
 const SkillTreePage = lazy(() =>
   import('@/ui/competency/SkillTreePage').then((m) => ({ default: m.SkillTreePage })),
@@ -213,8 +216,10 @@ const routes = [
       { path: 'catalog/work', element: org(<WorkPage />) },
       { path: 'courses/:courseId', element: org(<CoursePage />) },
       { path: 'courses/:courseId/edit', element: org(<CourseEditor />) },
+      { path: 'courses/:courseId/translate', element: org(<TranslatePage kind="course" />) },
       { path: 'courses/:courseId/lessons/:lessonId', element: org(<LessonPage />) },
       { path: 'courses/:courseId/lessons/:lessonId/edit', element: org(<LessonEditor />) },
+      { path: 'paths/:pathId/translate', element: org(<TranslatePage kind="path" />) },
       { path: 'paths/:pathId', element: org(<PathPage />) },
       { path: 'people/:personId', element: org(<PersonPage />) },
       { path: 'competencies', element: org(<SkillTreePage />) },
