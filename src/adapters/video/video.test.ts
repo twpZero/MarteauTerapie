@@ -80,13 +80,16 @@ class FakePeerConnection {
 const stream = { getTracks: () => [{ kind: 'video' }] } as unknown as MediaStream;
 const tick = () => new Promise((r) => setTimeout(r, 20));
 async function until(check: () => boolean) {
-  for (let i = 0; i < 100 && !check(); i++) await tick();
+  for (let i = 0; i < 200 && !check(); i++) await tick();
   expect(check()).toBe(true);
 }
 
 describe('mesh video', () => {
   beforeAll(() => {
     (globalThis as Record<string, unknown>).RTCPeerConnection = FakePeerConnection;
+  });
+  afterEach(() => {
+    vi.restoreAllMocks();
   });
   afterAll(() => {
     delete (globalThis as Record<string, unknown>).RTCPeerConnection;
@@ -97,6 +100,27 @@ describe('mesh video', () => {
     iceServers: [],
     limit,
     socket: hub.socket,
+  });
+
+  it('connects even when the greeting takes longer to encrypt than the offer', async () => {
+    const encrypt = crypto.subtle.encrypt.bind(crypto.subtle);
+    vi.spyOn(crypto.subtle, 'encrypt').mockImplementation(async (algorithm, key, data) => {
+      const result = await encrypt(algorithm, key, data);
+      const slow = new TextDecoder().decode(data).includes('"welcome"');
+      if (slow) await new Promise((r) => setTimeout(r, 100));
+      return result;
+    });
+    // The first to arrive greets and offers: the case where order matters
+    vi.spyOn(crypto, 'randomUUID')
+      .mockReturnValueOnce('00000000-0000-4000-8000-000000000000')
+      .mockReturnValueOnce('11111111-0000-4000-8000-000000000000');
+    const hub = new Hub();
+    const tom = new MeshCall('room-1', 'Tom', stream, options(hub));
+    await until(() => hub.seen.length === 2);
+    const sara = new MeshCall('room-1', 'Sara', stream, options(hub));
+    await until(() => tom.list()[0]?.stream !== undefined && sara.list()[0]?.stream !== undefined);
+    tom.leave();
+    sara.leave();
   });
 
   it('connects everyone in a room, through encrypted signaling', async () => {
