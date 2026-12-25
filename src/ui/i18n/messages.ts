@@ -3,6 +3,7 @@ export const en = {
   'app.tagline': 'Cybersecurity learning platform',
   'app.skip': 'Skip to content',
   'nav.main': 'Main',
+  'nav.account': 'Account and language',
   'nav.home': 'Home',
   'crash.title': 'Something went wrong',
   'crash.intro':
@@ -153,6 +154,7 @@ export const en = {
   'sessions.edit': 'Edit session',
   'sessions.saveChanges': 'Save changes',
   'sessions.cancel': 'Cancel session',
+  'sessions.cancelMenu': 'Cancel…',
   'sessions.cancelReason': 'Reason for cancelling',
   'sessions.cancelled': 'Cancelled',
   'sessions.cancelledBecause': 'This session is cancelled: {reason}',
@@ -444,6 +446,9 @@ export const en = {
   'onboarding.existing': 'Or continue as',
 
   'home.title': 'Learn cybersecurity, one skill at a time',
+  'welcome.learn': 'Follow courses and practise in hands-on labs.',
+  'welcome.forge': 'See every skill grow, from first steps to expert.',
+  'welcome.private': 'Your data stays on your devices, encrypted between them.',
   'home.hello': 'Hello {name}',
   'home.yourRoles': 'Your roles in {org}: {roles}',
   'home.noOrg': 'You are not part of an organisation yet.',
@@ -2207,6 +2212,7 @@ export const fr: Record<MessageKey, string> = {
   'app.tagline': 'Plateforme d’apprentissage en cybersécurité',
   'app.skip': 'Aller au contenu',
   'nav.main': 'Principal',
+  'nav.account': 'Compte et langue',
   'nav.home': 'Accueil',
   'crash.title': 'Un problème est survenu',
   'crash.intro':
@@ -2358,6 +2364,7 @@ export const fr: Record<MessageKey, string> = {
   'sessions.edit': 'Modifier la séance',
   'sessions.saveChanges': 'Enregistrer les modifications',
   'sessions.cancel': 'Annuler la séance',
+  'sessions.cancelMenu': 'Annuler…',
   'sessions.cancelReason': 'Motif de l’annulation',
   'sessions.cancelled': 'Annulée',
   'sessions.cancelledBecause': 'Cette séance est annulée : {reason}',
@@ -2653,6 +2660,9 @@ export const fr: Record<MessageKey, string> = {
   'onboarding.existing': 'Ou continuer en tant que',
 
   'home.title': 'Apprendre la cybersécurité, une compétence à la fois',
+  'welcome.learn': 'Suivez des cours et pratiquez dans des labs.',
+  'welcome.forge': 'Voyez chaque compétence grandir, des premiers pas à l’expertise.',
+  'welcome.private': 'Vos données restent sur vos appareils, chiffrées entre eux.',
   'home.hello': 'Bonjour {name}',
   'home.yourRoles': 'Vos rôles dans {org} : {roles}',
   'home.noOrg': 'Vous ne faites encore partie d’aucune organisation.',

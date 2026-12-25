@@ -19,9 +19,11 @@
     "format:check": "prettier --check ."
   },
   "dependencies": {
+    "@fontsource-variable/archivo": "^5.3.1",
     "@noble/curves": "^2.5.0",
     "@noble/hashes": "^2.5.0",
     "jsonld": "^9.0.0",
+    "lucide-react": "^1.96.0",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
     "react-markdown": "^10.1.0",

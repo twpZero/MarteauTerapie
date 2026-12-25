@@ -23,7 +23,6 @@ export interface Space {
   id: SpaceId;
   to: string;
   label: MessageKey;
-  icon: string;
   tabs: Tab[];
 }
 
@@ -66,12 +65,11 @@ export function useSpaces(): Space[] {
     about: 'space.about.organisation',
   };
   const spaces: Space[] = [
-    { id: 'home', to: '/', label: 'nav.home', icon: '🏠', tabs: [] },
+    { id: 'home', to: '/', label: 'nav.home', tabs: [] },
     {
       id: 'learn',
       to: '/learn',
       label: 'space.learn',
-      icon: '📚',
       tabs: pick(
         rights.org
           ? [
@@ -109,7 +107,6 @@ export function useSpaces(): Space[] {
       id: 'teach',
       to: '/teach',
       label: 'space.teach',
-      icon: '🎓',
       tabs: pick([
         rights.staff && sessions,
         rights.groups && { to: '/groups', label: 'nav.groups', about: 'space.about.groups' },
@@ -147,7 +144,6 @@ export function useSpaces(): Space[] {
       id: 'manage',
       to: '/manage',
       label: 'space.manage',
-      icon: '⚙️',
       tabs: pick([
         rights.admin && organisation,
         rights.access && {
@@ -181,7 +177,6 @@ export function useSpaces(): Space[] {
       id: 'me',
       to: '/me',
       label: 'space.me',
-      icon: '👤',
       tabs: pick([
         rights.org && {
           to: personPath(user.id),

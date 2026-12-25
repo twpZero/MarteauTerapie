@@ -15,6 +15,7 @@ import { can } from '@/modules/tenancy';
 import { ErrorText } from '../common/ErrorText';
 import { newId } from '../common/ids';
 import { useAction } from '../common/useAction';
+import { KeystoneShape } from '../competency/forge/tiles';
 import { useTarget } from '../competency/TargetJob';
 import { useI18n } from '../i18n/I18nProvider';
 import { useRuntimeState } from '../runtime/RuntimeProvider';
@@ -44,30 +45,33 @@ export function CatalogPage() {
 
   return (
     <section className="stack">
-      <h1>{t('catalog.title')}</h1>
-      <p className="lead">{t('catalog.intro')}</p>
-      {planner && (
-        <p className="inline">
-          {author && <Link to="/catalog/access">{t('accessGrid.link')}</Link>}
-          <Link to="/catalog/gaps">{t('gaps.link')}</Link>
-        </p>
-      )}
+      <header className="page-head">
+        <h1>{t('catalog.title')}</h1>
+        <p className="lead">{t('catalog.intro')}</p>
+        {planner && (
+          <p className="inline">
+            {author && <Link to="/catalog/access">{t('accessGrid.link')}</Link>}
+            <Link to="/catalog/gaps">{t('gaps.link')}</Link>
+          </p>
+        )}
+      </header>
       {author && <NewContent />}
       {paths.length > 0 && (
         <>
           <h2>{t('catalog.paths')}</h2>
-          <div className="grid-2">
+          <div className="course-grid">
             {paths.map((p) => (
               <PathCard key={p.id} path={p} />
             ))}
           </div>
         </>
       )}
-      <h2>{t('catalog.courses')}</h2>
+      {/* Without paths the page's title already says it */}
+      <h2 className={paths.length === 0 ? 'visually-hidden' : undefined}>{t('catalog.courses')}</h2>
       {courses.length === 0 ? (
         <p className="muted">{t('catalog.none')}</p>
       ) : (
-        <div className="grid-2">
+        <div className="course-grid">
           {courses.map((course) => (
             <CourseCard key={course.id} course={course} />
           ))}
@@ -91,23 +95,31 @@ function CourseCard({ course }: { course: Course }) {
       ),
   );
   return (
-    <article className="card stack" aria-labelledby={`c-${course.id}`}>
-      <h3 id={`c-${course.id}`}>
-        <Link to={`/courses/${course.id}`}>{course.title}</Link>
-      </h3>
+    <article className="card stack course-card" aria-labelledby={`c-${course.id}`}>
+      <div className="course-card__head">
+        <KeystoneShape id={course.id} share={progress.total ? progress.done / progress.total : 0} />
+        <div>
+          <h3 id={`c-${course.id}`}>
+            <Link className="card-link" to={`/courses/${course.id}`}>
+              {course.title}
+            </Link>
+          </h3>
+          <p className="byline">
+            {t('catalog.by')} <TrainerName userId={course.owner} />
+          </p>
+        </div>
+      </div>
       {course.summary && <p className="muted">{course.summary}</p>}
-      <p className="byline">
-        {t('catalog.by')} <TrainerName userId={course.owner} />
-      </p>
       <p className="badges">
         {!course.published && <span className="tag muted-tag">{t('catalog.draft')}</span>}
         {!status.unlocked && <span className="tag muted-tag">{t('catalog.locked')}</span>}
-        {progress.completed && <span className="tag">{t('catalog.completed')}</span>}
+        {progress.completed && <span className="tag ok-tag">{t('catalog.completed')}</span>}
         {forTarget && !progress.completed && (
           <span className="tag target-tag">{t('target.forTarget')}</span>
         )}
       </p>
       <progress
+        className="visually-hidden"
         max={Math.max(progress.total, 1)}
         value={progress.done}
         aria-label={t('catalog.progress', { done: progress.done, total: progress.total })}
@@ -123,9 +135,11 @@ function CourseCard({ course }: { course: Course }) {
 function PathCard({ path }: { path: LearningPath }) {
   const { t } = useI18n();
   return (
-    <article className="card stack" aria-labelledby={`p-${path.id}`}>
+    <article className="card stack course-card" aria-labelledby={`p-${path.id}`}>
       <h3 id={`p-${path.id}`}>
-        <Link to={`/paths/${path.id}`}>{path.title}</Link>
+        <Link className="card-link" to={`/paths/${path.id}`}>
+          {path.title}
+        </Link>
       </h3>
       {path.summary && <p className="muted">{path.summary}</p>}
       {!path.published && <span className="tag muted-tag">{t('catalog.draft')}</span>}
@@ -155,7 +169,7 @@ function NewContent() {
     void create.run();
   };
   return (
-    <form className="card inline" onSubmit={submit} aria-label={t('catalog.newCourse')}>
+    <form className="inline new-content" onSubmit={submit} aria-label={t('catalog.newCourse')}>
       <label>
         {t('catalog.create')}
         <select value={kind} onChange={(e) => setKind(e.target.value as 'course' | 'path')}>

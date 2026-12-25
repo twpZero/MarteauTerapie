@@ -1,6 +1,9 @@
-import { NavLink, Outlet, useLocation, useMatch } from 'react-router-dom';
+import { useState } from 'react';
+import { Settings2 } from 'lucide-react';
+import { Link, NavLink, Outlet, useLocation, useMatch } from 'react-router-dom';
 import { useI18n } from '../i18n/I18nProvider';
 import type { Locale } from '../i18n/messages';
+import { Emblem } from '../competency/forge/tiles';
 import { GameChip } from '../gamification/GameChip';
 import { usePageViews } from '../runtime/usePageViews';
 import { LearningClock } from '../time/LearningClock';
@@ -8,6 +11,7 @@ import { Onboarding } from '../session/Onboarding';
 import { useSession } from '../session/SessionProvider';
 import { SyncChip } from '../sync/SyncChip';
 import { CredentialSigner } from '../credentials/CredentialSigner';
+import { SpaceIcon } from './icons';
 import { placeOf, useSpaces } from './spaces';
 import { SpaceTabs } from './SpaceTabs';
 
@@ -28,16 +32,19 @@ export function Shell() {
   const spaces = useSpaces();
   const { pathname } = useLocation();
   const place = placeOf(spaces, pathname);
+  // On small screens the pickers fold behind a button; a new page folds them again.
+  const [openOn, setOpenOn] = useState<string>();
+  const open = openOn === pathname;
   return (
-    <div className="shell">
+    <div className={user ? 'shell' : 'shell shell--bare'}>
       <a className="skip-link" href="#main">
         {t('app.skip')}
       </a>
       <header className="shell__header">
-        <div className="brand">
+        <Link to="/" className="brand" title={t('app.tagline')}>
+          <Emblem size={36} />
           <span className="brand__name">{t('app.name')}</span>
-          <span className="brand__tagline">{t('app.tagline')}</span>
-        </div>
+        </Link>
         {user && (
           <nav className="main-nav" aria-label={t('nav.main')}>
             {spaces.map((space) => (
@@ -49,17 +56,28 @@ export function Shell() {
                   isActive || place?.space.id === space.id ? 'active' : undefined
                 }
               >
-                <span className="main-nav__icon" aria-hidden="true">
-                  {space.icon}
-                </span>
+                <SpaceIcon id={space.id} />
                 <span className="main-nav__label">{t(space.label)}</span>
               </NavLink>
             ))}
           </nav>
         )}
-        <div className="shell__controls">
+        {user && <SpaceTabs />}
+        <div className="shell__chips">
           {user && tenant && <SyncChip tenantId={tenant.id} />}
           {user && tenant && <GameChip tenantId={tenant.id} userId={user.id} />}
+          <button
+            type="button"
+            className="shell__toggle"
+            aria-expanded={open}
+            aria-controls="shell-controls"
+            onClick={() => setOpenOn(open ? undefined : pathname)}
+          >
+            <Settings2 className="icon" aria-hidden="true" />
+            <span className="visually-hidden">{t('nav.account')}</span>
+          </button>
+        </div>
+        <div id="shell-controls" className="shell__controls" data-open={open}>
           {myTenants.length > 1 && (
             <label>
               <span className="visually-hidden">{t('nav.organisationSwitch')}</span>
@@ -102,7 +120,6 @@ export function Shell() {
       <main id="main" className="shell__main">
         {user || pairing || recovering || claiming || verifying ? (
           <LearningClock>
-            {user && <SpaceTabs />}
             <Outlet />
           </LearningClock>
         ) : (

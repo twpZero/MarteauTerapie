@@ -100,15 +100,23 @@ function SessionList({
       {sessions.map((s) => {
         const status = attendance[s.id]?.[userId]?.status;
         return (
-          <li key={s.id} className="card">
-            <Link to={`/sessions/${s.id}`}>{s.title}</Link>{' '}
-            {s.cancelled && <span className="tag">{t('sessions.cancelled')}</span>}
-            {status && <span className="tag">{t(`attendance.${status}`)}</span>}
-            <div className="hint">
-              {formatSlot(s.start, s.end, locale)}
-              {s.location && ` · ${s.location}`}
-              {' · '}
-              {s.groups.map((g) => groups[g]?.name ?? g).join(', ')}
+          <li key={s.id} className="card session-row">
+            <time className="session-row__day" dateTime={s.start} aria-hidden="true">
+              <b>{new Date(s.start).toLocaleDateString(locale, { day: 'numeric' })}</b>
+              {new Date(s.start).toLocaleDateString(locale, { month: 'short' })}
+            </time>
+            <div>
+              <Link className="card-link" to={`/sessions/${s.id}`}>
+                {s.title}
+              </Link>{' '}
+              {s.cancelled && <span className="tag muted-tag">{t('sessions.cancelled')}</span>}
+              {status && <span className="tag">{t(`attendance.${status}`)}</span>}
+              <div className="hint">
+                {formatSlot(s.start, s.end, locale)}
+                {s.location && ` · ${s.location}`}
+                {' · '}
+                {s.groups.map((g) => groups[g]?.name ?? g).join(', ')}
+              </div>
             </div>
           </li>
         );

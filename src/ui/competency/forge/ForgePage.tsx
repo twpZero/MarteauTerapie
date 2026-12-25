@@ -253,8 +253,8 @@ function Forge({
               key={b.id}
               className="forge-wheel__spoke"
               style={{
-                left: `calc(50% + ${(Math.cos(angle) * 36).toFixed(2)}% - 2.5rem)`,
-                top: `calc(50% + ${(Math.sin(angle) * 36).toFixed(2)}% - 2.5rem)`,
+                left: `calc(50% + ${(Math.cos(angle) * 39).toFixed(2)}% - 3.25rem)`,
+                top: `calc(50% + ${(Math.sin(angle) * 39).toFixed(2)}% - 2.75rem)`,
               }}
             >
               <button

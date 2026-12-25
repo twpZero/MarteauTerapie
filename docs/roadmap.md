@@ -1,7 +1,7 @@
 # Roadmap
 
 Milestones are vertical slices: each ships working, tested features on GitHub Pages.
-M0 to M61 are done.
+M0 to M62 are done.
 
 | #   | Milestone           | Content                                                                                                                                                                    |
 | --- | ------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -67,6 +67,7 @@ M0 to M61 are done.
 | M59 | Role spaces         | Home, Learn, Teach, Manage, Me: every page in three clicks, bottom bar on phones                                                                                           |
 | M60 | Real-work exercises | ECSF deliverables, parts and tasks become practical lessons on know-how                                                                                                    |
 | M61 | Level guides        | Each skill level says what it looks like on the job, with a TWI sheet and hours of practice                                                                                |
+| M62 | Forge look          | One identity for the whole app, a single sidebar, a home that starts with the next step, and phone screens                                                                 |
 
 ## Carried over
 
