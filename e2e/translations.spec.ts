@@ -90,3 +90,35 @@ test('a course translated by its teacher is read, passed and kept in both langua
   await expect(page.getByText('A port is a door.')).toBeVisible();
   await expect(page.getByText('1 attempt, best 100%')).toBeVisible();
 });
+
+test('the browser suggests what is missing, and says so where it cannot', async ({ page }) => {
+  // The real one needs a model download: this one marks what it was given
+  await page.addInitScript(`
+    globalThis.Translator = {
+      availability: async () => 'downloadable',
+      create: async ({ targetLanguage }) => ({
+        translate: async (text) => targetLanguage + ': ' + text,
+        destroy() {},
+      }),
+    };
+  `);
+  await page.goto('/');
+  await createProfile(page, 'Tom');
+  await page.getByLabel('Organisation name').fill('ACME');
+  await page.getByRole('button', { name: 'Create', exact: true }).click();
+  await openPage(page, 'Courses');
+  const create = page.getByRole('form', { name: 'New course' });
+  await create.getByLabel('Title').fill('Web basics');
+  await create.getByRole('button', { name: 'Create' }).click();
+  await page.getByRole('link', { name: 'Translate' }).click();
+  await page.getByRole('button', { name: 'Suggest the missing passage' }).click();
+  await expect(page.getByText('1 passage suggested.')).toBeVisible();
+  await expect(page.getByRole('textbox', { name: /Web basics/ })).toHaveValue('fr: Web basics');
+  await page.getByRole('button', { name: 'Mark as checked: Web basics' }).click();
+  await expect(page.getByText('1 of 1 passages done')).toBeVisible();
+
+  await page.addInitScript('delete globalThis.Translator');
+  await page.reload();
+  await expect(page.getByRole('heading', { name: 'Translate into French' })).toBeVisible();
+  await expect(page.getByRole('button', { name: /^Suggest/ })).toHaveCount(0);
+});
