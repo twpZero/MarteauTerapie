@@ -169,9 +169,7 @@ function Coverage() {
           </label>
         )}
         {!trainerView && group && (
-          <Link to={`/competencies/forge?group=${encodeURIComponent(group)}`}>
-            {t('coverage.forge')}
-          </Link>
+          <Link to={`/competencies?group=${encodeURIComponent(group)}`}>{t('coverage.forge')}</Link>
         )}
       </div>
       {rows.length === 0 || sortedPeople.length === 0 ? (

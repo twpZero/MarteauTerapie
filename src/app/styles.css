@@ -999,9 +999,10 @@ select[multiple] {
   }
   .tabs {
     gap: 0;
-    justify-content: space-between;
   }
   .tabs a {
+    flex: 1 1 auto;
+    justify-content: center;
     padding-inline: 0.35rem;
     font-size: 0.875rem;
     line-height: 1.25;
@@ -2269,7 +2270,8 @@ label.file-button:focus-within {
   width: min(100%, 44rem);
   aspect-ratio: 1;
   margin: 0 auto;
-  border-radius: 50%;
+  /* Rounder than a board, with room in the corners for the longest names */
+  border-radius: 25%;
   background: radial-gradient(circle, #2a1d14 0%, var(--forge-bg) 70%);
   list-style: none;
   padding: 0;

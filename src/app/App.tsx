@@ -87,6 +87,9 @@ const JoinPage = lazy(() => import('@/ui/sync/JoinPage').then((m) => ({ default:
 const ForgePage = lazy(() =>
   import('@/ui/competency/forge/ForgePage').then((m) => ({ default: m.ForgePage })),
 );
+const ForgeRedirect = lazy(() =>
+  import('@/ui/competency/forge/ForgePage').then((m) => ({ default: m.ForgeRedirect })),
+);
 const ClaimPage = lazy(() => import('@/ui/sync/ClaimPage').then((m) => ({ default: m.ClaimPage })));
 const PairPage = lazy(() => import('@/ui/sync/PairPage').then((m) => ({ default: m.PairPage })));
 const RecoverPage = lazy(() =>
@@ -223,11 +226,12 @@ const routes = [
       { path: 'paths/:pathId', element: org(<PathPage />) },
       { path: 'people/:personId', element: org(<PersonPage />) },
       { path: 'people/:personId/:tab', element: org(<PersonPage />) },
-      { path: 'competencies', element: org(<SkillTreePage />) },
+      { path: 'competencies', element: org(<ForgePage />) },
+      { path: 'competencies/list', element: org(<SkillTreePage />) },
       { path: 'competencies/manage', element: org(<ManagePage />) },
       { path: 'competencies/profiles', element: org(<ProfilesPage />) },
       { path: 'competencies/coverage', element: org(<CoveragePage />) },
-      { path: 'competencies/forge', element: org(<ForgePage />) },
+      { path: 'competencies/forge', element: <ForgeRedirect /> },
       { path: 'competencies/:competencyId', element: org(<CompetencyPage />) },
       { path: 'badges', element: org(<BadgesPage />) },
       { path: 'badges/manage', element: org(<ManageRecognitionPage />) },

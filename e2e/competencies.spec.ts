@@ -19,6 +19,7 @@ test('a manager imports ECSF and NICE, and a skill locks a course until earned',
   // Imports are events: they survive a reload
   await page.reload();
   await page.getByRole('link', { name: '← Skills' }).click();
+  await page.getByRole('link', { name: 'List', exact: true }).click();
   await page.getByLabel('Group by').selectOption({ label: 'ECSF role profile' });
   const pentest = page.locator('details', {
     has: page.locator('summary', { hasText: /^Penetration Tester/ }),

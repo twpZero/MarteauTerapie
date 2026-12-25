@@ -1046,7 +1046,10 @@ export const en = {
   'nav.skills': 'Skills',
   'skills.title': 'Skills',
   'skills.intro':
-    'Competencies of your organisation as a skill tree. Levels come from finished content and from trainers.',
+    'Every skill of your organisation. Levels come from finished content and from trainers.',
+  'skills.views': 'Views of the skills',
+  'skills.view.forge': 'Forge',
+  'skills.view.list': 'List',
   'skills.manage': 'Manage the framework',
   'skills.empty': 'No competencies yet.',
   'skills.emptyManager':
@@ -1082,11 +1085,11 @@ export const en = {
   'skills.children': 'Sub-skills',
   'forge.title': 'Skill forge',
   'forge.intro':
-    'Every skill is a tile to forge. Pick a branch: tiles light up as you earn them, and glow when everything they build on is started.',
+    'Pick a branch: tiles light up as you earn them, and glow when you are ready for them.',
   'forge.arrange': 'Arrange by',
   'forge.mode.roles': 'Job roles',
   'forge.mode.aptitudes': 'Aptitudes',
-  'forge.empty': 'No branches yet: import the ECSF frameworks first.',
+  'forge.empty': 'No branches yet: the forge needs the ECSF or NICE framework.',
   'forge.branches': 'Branches',
   'forge.branchOf': '{name}: {done} of {total} started',
   'forge.progress': '{done} of {total} started',
@@ -3383,7 +3386,10 @@ export const fr: Record<MessageKey, string> = {
   'nav.skills': 'Compétences',
   'skills.title': 'Compétences',
   'skills.intro':
-    'Les compétences de votre organisation sous forme d’arbre. Les niveaux viennent des contenus terminés et des formateurs.',
+    'Toutes les compétences de votre organisation. Les niveaux viennent des contenus terminés et des formateurs.',
+  'skills.views': 'Vues des compétences',
+  'skills.view.forge': 'Forge',
+  'skills.view.list': 'Liste',
   'skills.manage': 'Gérer le référentiel',
   'skills.empty': 'Aucune compétence pour l’instant.',
   'skills.emptyManager':
@@ -3419,11 +3425,11 @@ export const fr: Record<MessageKey, string> = {
   'skills.children': 'Sous-compétences',
   'forge.title': 'La forge des compétences',
   'forge.intro':
-    'Chaque compétence est une tuile à forger. Choisissez une branche : les tuiles s’allument quand vous les obtenez, et brillent quand tout ce sur quoi elles s’appuient est commencé.',
+    'Choisissez une branche : les tuiles s’allument quand vous les obtenez, et brillent quand vous êtes prêt pour elles.',
   'forge.arrange': 'Organiser par',
   'forge.mode.roles': 'Métiers',
   'forge.mode.aptitudes': 'Aptitudes',
-  'forge.empty': 'Aucune branche pour l’instant : importez d’abord les référentiels ECSF.',
+  'forge.empty': 'Aucune branche pour l’instant : la forge a besoin du référentiel ECSF ou NICE.',
   'forge.branches': 'Branches',
   'forge.branchOf': '{name} : {done} sur {total} commencées',
   'forge.progress': '{done} sur {total} commencées',
