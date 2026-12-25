@@ -627,6 +627,7 @@ See [ADR 14](adr/0014-skill-level-scale.md).
 - M62: one look (ADR 31). `src/app/styles.css` starts with the colour tokens, light and dark, and the shell: a sidebar on wide screens, a slim bar, a tab strip and a bottom bar on small ones, from the same markup (`Shell`, `SpaceTabs`). `ui/layout/icons.tsx` maps spaces and tabs to icons. Course cards and pages reuse the forge's `KeystoneShape` as a mark with a progress ring.
 - M63: course translations (ADR 32). `catalog/translation.ts` lists the passages of a course, lesson, exercise or path, applies translated texts and says where each stands. `catalogIn(state, locale)` is the catalog as a reader sees it; pages use it through `useReaderState` and `useReading` (`ui/translate`), forms that save content never do. An exercise kind lists its translatable texts in `texts(spec)`.
 - M64: suggested translations. `TextTranslator` (`catalog/suggest.ts`) is the port, `adapters/browser/translator.ts` uses the browser's `Translator`. `translateMarkdown` works line by line and keeps code and links intact.
+- M65: files for translators. `ui/translate/xliff.ts` writes and reads XLIFF 1.2 (`toXliff`, `fromXliff`); reading saves nothing and returns drafts with a summary.
 
 ## Path to a backend (no domain refactor)
 

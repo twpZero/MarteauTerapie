@@ -46,6 +46,19 @@ bilingual organisation had to copy it, which split progress, badges and statisti
   links or bold marks don't come out intact stays in the original. Games, videos and PDFs
   are left to people.
 
+## Files for translators (M65)
+
+- Texts leave and come back as XLIFF 1.2, which translation tools read more widely than 2.x.
+  One file per course or path: a group per item, a unit per passage, with its state and
+  longest length. Games and PDFs are not in it.
+- Importing shows what would happen first: how many passages, which ones translate an
+  original that changed, replace a translation, or no longer exist. Nothing is saved before.
+- A passage's fingerprint is taken from the source text in the file, so one that changed
+  meanwhile comes back "to review". Units a tool marks as unfinished come back as
+  suggestions.
+- A file is refused when it is over 5 MB, malformed, has a DOCTYPE, or is for other content
+  or another language. Addresses and documents in a file are never taken.
+
 ## Consequences
 
 - One progress, one set of statistics and badges, whatever the language.
