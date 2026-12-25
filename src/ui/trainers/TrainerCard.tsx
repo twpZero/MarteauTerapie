@@ -10,6 +10,7 @@ import {
 } from '@/modules/trainers';
 import { useDisplayNames } from '../common/names';
 import { useI18n } from '../i18n/I18nProvider';
+import { personPath } from '../people/access';
 import { RankRing } from './RankRing';
 import { initialsOf } from './ring';
 import { useText } from './useTrainers';
@@ -59,7 +60,7 @@ export function TrainerCard({
       />
       <div className="stack-tight">
         <h3>
-          <Link to={`/trainers/${encodeURIComponent(trainer.id)}`}>{face.name}</Link>
+          <Link to={personPath(trainer.id, reads ? 'coaching' : 'overview')}>{face.name}</Link>
         </h3>
         <p className="muted">
           {face.grade > 0

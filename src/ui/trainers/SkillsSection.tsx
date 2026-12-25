@@ -39,7 +39,7 @@ export function SkillsSection({
   const earned = framework.badges.filter((b) => trainer.badges[b.id]).length;
   return (
     <>
-      <h2>{t('trainers.skills')}</h2>
+      <h2>{t('trainers.trainerSkills')}</h2>
       <p className="muted">
         {t('trainers.badgesOf', { earned, total: framework.badges.length })} ·{' '}
         {t('trainers.skillsHint')}

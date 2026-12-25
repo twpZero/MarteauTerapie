@@ -30,6 +30,22 @@ through a special invite. The invite form offered both, and nobody could tell wh
 - With everyone in the programme, reminders about trainers nobody coaches would fill the
   managers' inbox. They are one line, which leads to the page where coaches are chosen.
 
+### One page per person (M67)
+
+- `/people/:id` is the page of everyone, whether they learn, teach or both. The trainer page
+  repeated the name, the badges and the skills of the person page; its addresses now lead
+  to the profile.
+- The header is the same for all: name, roles, groups, target job. A trainer's rank ring
+  takes the place of the avatar.
+- Four parts have an address each, so links can open the right one: **Overview** (figures,
+  badges, achievements, one's own settings), **Skills** (the forge, then the sixteen trainer
+  skills), **Teaching** (what they taught and wrote) and **Coaching** (logbook, grade,
+  observed sessions, plan). A learner has the first two.
+- Nobody sees more than before. Badges, forge and target job are for the person and those who
+  run sessions. A trainer's micro-badges, achievements and teaching are open to the
+  organisation. Stars and Coaching are for the trainer, their coaches and the managers. A
+  part someone may not read is not listed, and its address says "not found".
+
 ## Consequences
 
 - Any trainer can confirm the micro-badges a peer confirms.

@@ -1,7 +1,7 @@
 import { matchPath } from 'react-router-dom';
 import { hasStats, statsScope } from '@/modules/stats';
 import { can, type Capability } from '@/modules/tenancy';
-import { inProgramme } from '@/modules/trainers';
+import { activeTrainers, inProgramme } from '@/modules/trainers';
 import type { MessageKey } from '../i18n/messages';
 import { personPath } from '../people/access';
 import { useRuntimeState } from '../runtime/RuntimeProvider';
@@ -49,6 +49,13 @@ export function useSpaces(): Space[] {
       integrations: has('credentials.issue'),
       stats: !!user && !!tenant && hasStats(statsScope(r.state, tenant.id, user.id)),
       trainers: !!user && !!tenant && inProgramme(r.state, tenant.id, user.id),
+      // Another trainer's page belongs with the trainers, one's own under Me
+      team:
+        user && tenant
+          ? activeTrainers(r.state, tenant.id)
+              .map((x) => x.id)
+              .filter((id) => id !== user.id)
+          : [],
     };
   });
   if (!user) return [];
@@ -136,7 +143,7 @@ export function useSpaces(): Space[] {
           to: '/trainers',
           label: 'nav.trainers',
           about: 'space.about.trainers',
-          also: ['/trainers/*'],
+          also: ['/trainers/*', ...rights.team.map((id) => `${personPath(id)}/*`)],
         },
       ]),
     },
@@ -182,6 +189,7 @@ export function useSpaces(): Space[] {
           to: personPath(user.id),
           label: 'nav.me',
           about: 'space.about.profile',
+          also: [`${personPath(user.id)}/*`],
         },
         rights.org && {
           to: rights.stats ? '/time/me' : '/time',

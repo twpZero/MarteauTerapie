@@ -593,7 +593,7 @@ See [ADR 14](adr/0014-skill-level-scale.md).
 - M38: the starter skills gain `buildsOn` links (bundle 2026.3); their `requires` stay.
 - M39 ([ADR 22](adr/0022-skill-forge.md)): `ui/competency/forge` lays a branch out in
   tiers (`layoutBranch`) and draws generated octagonal tiles in SVG (`tiles.tsx`).
-- M40: `TrainerPage` orders its parts by reader (logbook first for the trainer) and lists
+- M40: the coaching part (then `TrainerPage`) orders its parts by reader (logbook first for the trainer) and lists
   them in a sticky menu.
 - M41: `forge/branches.ts` gathers a branch's values (`valuesUnder`) and items
   (`itemsOf`), following the ECSF and NICE crosswalk for NICE branches.
@@ -630,6 +630,10 @@ See [ADR 14](adr/0014-skill-level-scale.md).
 - M66 ([ADR 33](adr/0033-one-trainer-role-one-profile.md)): the rules
   `trainers.enrol-invited` and `trainers.enrol-promoted` open a trainer's file with the
   role, stored as `teacher`; `activeTrainers` lists who is in the programme.
+- M67 ([ADR 33](adr/0033-one-trainer-role-one-profile.md)): `ui/people/PersonPage` holds
+  the header and the parts (`PERSON_TABS`, `personPath(id, part)`); `usePersonAccess` says
+  which ones a viewer may open. `ui/trainers/Coaching` is the private part;
+  `/trainers/:id` redirects.
 
 ## Path to a backend (no domain refactor)
 

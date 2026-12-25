@@ -3,6 +3,7 @@ import { activeTrainer, trainersOf, type Trainer, type TrainersTenant } from '@/
 import { useDisplayNames } from '../common/names';
 import { useRuntimeState } from '../runtime/RuntimeProvider';
 import { useOrg } from '../session/RequireOrg';
+import { personPath } from '../people/access';
 import { RankRing } from './RankRing';
 import { initialsOf } from './ring';
 import { useText } from './useTrainers';
@@ -37,7 +38,7 @@ function Shown({ programme, trainer }: { programme: TrainersTenant; trainer: Tra
         wheel={face.wheel}
         {...(face.rank ? { rank: face.rank, rankName: text(face.rank.name) } : {})}
       />
-      <Link to={`/trainers/${trainer.id}`}>{face.name}</Link>
+      <Link to={personPath(trainer.id)}>{face.name}</Link>
     </span>
   );
 }

@@ -134,8 +134,8 @@ const LearnerStatsPage = lazy(() =>
 const TrainersPage = lazy(() =>
   import('@/ui/trainers/TrainersPage').then((m) => ({ default: m.TrainersPage })),
 );
-const TrainerPage = lazy(() =>
-  import('@/ui/trainers/TrainerPage').then((m) => ({ default: m.TrainerPage })),
+const TrainerRedirect = lazy(() =>
+  import('@/ui/people/PersonPage').then((m) => ({ default: m.TrainerRedirect })),
 );
 const TrainerBriefPage = lazy(() =>
   import('@/ui/trainers/BriefPage').then((m) => ({ default: m.BriefPage })),
@@ -222,6 +222,7 @@ const routes = [
       { path: 'paths/:pathId/translate', element: org(<TranslatePage kind="path" />) },
       { path: 'paths/:pathId', element: org(<PathPage />) },
       { path: 'people/:personId', element: org(<PersonPage />) },
+      { path: 'people/:personId/:tab', element: org(<PersonPage />) },
       { path: 'competencies', element: org(<SkillTreePage />) },
       { path: 'competencies/manage', element: org(<ManagePage />) },
       { path: 'competencies/profiles', element: org(<ProfilesPage />) },
@@ -254,7 +255,7 @@ const routes = [
       { path: 'trainers', element: org(<TrainersPage />) },
       { path: 'trainers/framework', element: org(<TrainerFrameworkPage />) },
       { path: 'trainers/brief', element: org(<TrainerBriefPage />) },
-      { path: 'trainers/:trainerId', element: org(<TrainerPage />) },
+      { path: 'trainers/:trainerId', element: org(<TrainerRedirect />) },
       { path: 'feedback/new', element: org(<NewRequestPage />) },
       { path: 'feedback/:requestId', element: org(<RequestPage />) },
       { path: '*', element: <NotFound /> },

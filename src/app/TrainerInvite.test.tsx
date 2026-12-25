@@ -66,7 +66,7 @@ describe('trainers on their content', () => {
     ).toBeInTheDocument();
     expect(within(card).getByRole('link', { name: 'Xavier' })).toHaveAttribute(
       'href',
-      `#/trainers/${xavier.userId}`,
+      `#/people/${xavier.userId}`,
     );
   });
 });
