@@ -151,7 +151,7 @@ export function Inbox({ tenantId, userId }: { tenantId: string; userId: string }
             return (
               <li key={i} className={`row inbox-${item.kind}`}>
                 <span>{text}</span>
-                <Link to={to} aria-label={`${action}: ${text}`}>
+                <Link className="button secondary" to={to} aria-label={`${action}: ${text}`}>
                   {action}
                 </Link>
               </li>

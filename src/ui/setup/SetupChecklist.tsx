@@ -95,11 +95,9 @@ export function SetupChecklist({ tenantId, userId }: { tenantId: string; userId:
               return (
                 <li key={step} className={`row ${ok ? 'met' : 'unmet'}`}>
                   <span>
-                    <span aria-hidden="true">{ok ? '✓' : '○'} </span>
                     <Link to={LINKS[step]}>{t(`setup.step.${step}`)}</Link>
                     <span className="sr-only"> · {ok ? t('setup.done') : t('setup.todo')}</span>
-                    <br />
-                    <span className="hint">{t(`setup.hint.${step}`)}</span>
+                    {!ok && <span className="hint">{t(`setup.hint.${step}`)}</span>}
                   </span>
                   {!ok && action(step)}
                 </li>

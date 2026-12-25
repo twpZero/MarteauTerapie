@@ -134,14 +134,16 @@ export function KeystoneShape({
   return (
     <svg width={size} height={size} viewBox={`0 0 ${size} ${size}`} aria-hidden="true">
       <circle cx={c} cy={c} r={size * 0.47} className="forge-progress__track" />
-      <circle
-        cx={c}
-        cy={c}
-        r={size * 0.47}
-        className="forge-progress"
-        strokeDasharray={`${arc * share} ${arc}`}
-        transform={`rotate(-90 ${c} ${c})`}
-      />
+      {share > 0 && (
+        <circle
+          cx={c}
+          cy={c}
+          r={size * 0.47}
+          className="forge-progress"
+          strokeDasharray={`${arc * share} ${arc}`}
+          transform={`rotate(-90 ${c} ${c})`}
+        />
+      )}
       <g className="forge-tile forge-tile--keystone">
         <polygon points={octagon(c, c, r)} className="forge-tile__outer" />
         <polygon points={octagon(c, c, r * 0.82)} className="forge-tile__face" />

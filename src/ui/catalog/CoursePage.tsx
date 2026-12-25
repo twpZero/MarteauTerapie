@@ -9,6 +9,8 @@ import {
   lessonStatus,
   progressOf,
 } from '@/modules/catalog';
+import { Check, ChevronRight, Lock } from 'lucide-react';
+import { KeystoneShape } from '../competency/forge/tiles';
 import { useI18n } from '../i18n/I18nProvider';
 import { useRuntimeState } from '../runtime/RuntimeProvider';
 import { useOrg } from '../session/RequireOrg';
@@ -46,13 +48,25 @@ export function CoursePage() {
       <p>
         <Link to="/catalog">← {t('catalog.title')}</Link>
       </p>
-      <h1>{course.title}</h1>
-      <p className="byline">
-        {t('catalog.by')} <TrainerName userId={course.owner} />
-      </p>
+      <header className="course-hero">
+        <KeystoneShape
+          id={course.id}
+          size={96}
+          share={summary.total ? summary.done / summary.total : 0}
+        />
+        <div className="stack-tight">
+          <h1>{course.title}</h1>
+          <p className="byline">
+            {t('catalog.by')} <TrainerName userId={course.owner} />
+            {summary.total > 0 && (
+              <> · {t('catalog.progress', { done: summary.done, total: summary.total })}</>
+            )}
+          </p>
+        </div>
+      </header>
       {course.summary && <p className="lead">{course.summary}</p>}
       <CourseScore courseId={course.id} />
-      {summary.completed && <p className="tag">{t('course.completedOn')}</p>}
+      {summary.completed && <p className="tag ok-tag">{t('course.completedOn')}</p>}
       <RequirementList missing={status.missing} />
       <div className="inline">
         {next && (
@@ -71,15 +85,32 @@ export function CoursePage() {
         <p className="muted">{t('course.noLessons')}</p>
       ) : (
         <ol className="lessons">
-          {lessons.map(({ lesson, done, status: s }) => (
-            <li key={lesson.id} className={done ? 'is-done' : s.unlocked ? '' : 'is-locked'}>
+          {lessons.map(({ lesson, done, status: s }, i) => (
+            <li
+              key={lesson.id}
+              className={
+                done
+                  ? 'is-done'
+                  : !s.unlocked
+                    ? 'is-locked'
+                    : lesson.id === next?.lesson.id
+                      ? 'is-next'
+                      : undefined
+              }
+            >
+              <span className="lessons__mark" aria-hidden="true">
+                {done ? <Check className="icon" /> : s.unlocked ? i + 1 : <Lock className="icon" />}
+              </span>
               {s.unlocked ? (
-                <Link to={`/courses/${course.id}/lessons/${lesson.id}`}>{lesson.title}</Link>
+                <Link className="card-link" to={`/courses/${course.id}/lessons/${lesson.id}`}>
+                  {lesson.title}
+                </Link>
               ) : (
                 <span>{lesson.title}</span>
               )}
-              {done && <span className="tag">{t('catalog.completed')}</span>}
+              {done && <span className="tag ok-tag">{t('catalog.completed')}</span>}
               {!s.unlocked && <span className="tag muted-tag">{t('catalog.locked')}</span>}
+              {s.unlocked && <ChevronRight className="icon lessons__go" aria-hidden="true" />}
             </li>
           ))}
         </ol>

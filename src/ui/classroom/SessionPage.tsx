@@ -114,13 +114,18 @@ function Session({ session, runs }: { session: LiveSession; runs: boolean }) {
           <button type="button" className="secondary" onClick={() => setEditing(!editing)}>
             {t('sessions.edit')}
           </button>
-          <label>
-            {t('sessions.cancelReason')}
-            <input value={reason} onChange={(e) => setReason(e.target.value)} maxLength={500} />
-          </label>
-          <button type="button" className="secondary" onClick={() => void cancel.run()}>
-            {t('sessions.cancel')}
-          </button>
+          <details className="menu">
+            <summary className="button secondary">{t('sessions.cancelMenu')}</summary>
+            <div className="card stack">
+              <label>
+                {t('sessions.cancelReason')}
+                <input value={reason} onChange={(e) => setReason(e.target.value)} maxLength={500} />
+              </label>
+              <button type="button" className="danger" onClick={() => void cancel.run()}>
+                {t('sessions.cancel')}
+              </button>
+            </div>
+          </details>
         </div>
       )}
       <ErrorText error={cancel.error} />

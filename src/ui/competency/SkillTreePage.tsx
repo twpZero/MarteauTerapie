@@ -58,17 +58,19 @@ export function SkillTreePage() {
 
   return (
     <section className="stack">
-      <div className="row">
+      <header className="page-head">
         <h1>{t('skills.title')}</h1>
-        <span className="inline">
-          <Link to="/competencies/forge">{t('forge.title')}</Link>
+        <p className="lead">{t('skills.intro')}</p>
+        <p className="inline page-links">
+          <Link className="button" to="/competencies/forge">
+            {t('forge.title')}
+          </Link>
           <Link to="/competencies/profiles">{t('profiles.title')}</Link>
           {staff && <Link to="/competencies/coverage">{t('coverage.title')}</Link>}
           {staff && <Link to="/catalog/gaps">{t('gaps.link')}</Link>}
           {manager && <Link to="/competencies/manage">{t('skills.manage')}</Link>}
-        </span>
-      </div>
-      <p className="lead">{t('skills.intro')}</p>
+        </p>
+      </header>
       {Object.keys(framework.competencies).length === 0 ? (
         <div className="card stack">
           <p>{t('skills.empty')}</p>

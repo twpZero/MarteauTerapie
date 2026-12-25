@@ -2,12 +2,11 @@ import { describe, expect, it } from 'vitest';
 import { placeOf, type Space } from './spaces';
 
 const spaces: Space[] = [
-  { id: 'home', to: '/', label: 'nav.home', icon: '', tabs: [] },
+  { id: 'home', to: '/', label: 'nav.home', tabs: [] },
   {
     id: 'learn',
     to: '/learn',
     label: 'space.learn',
-    icon: '',
     tabs: [
       { to: '/catalog', label: 'nav.catalog', about: 'space.about.catalog', also: ['/courses/*'] },
       {
@@ -22,14 +21,12 @@ const spaces: Space[] = [
     id: 'teach',
     to: '/teach',
     label: 'space.teach',
-    icon: '',
     tabs: [{ to: '/catalog/gaps', label: 'gaps.link', about: 'space.about.gaps' }],
   },
   {
     id: 'manage',
     to: '/manage',
     label: 'space.manage',
-    icon: '',
     tabs: [{ to: '/competencies/manage', label: 'skills.manage', about: 'space.about.framework' }],
   },
 ];

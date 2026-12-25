@@ -24,25 +24,32 @@ export function Home() {
 
   return (
     <section className="stack">
-      <h1>{t('home.title')}</h1>
-      <p className="lead">{t('home.hello', { name: user.displayName })}</p>
-      {tenant && member ? (
-        <p data-testid="my-roles">
-          {t('home.yourRoles', {
-            org: tenant.name,
-            roles: member.roles.map((r) => t(`role.${r}`)).join(', '),
-          })}
-        </p>
-      ) : (
-        <p>{t('home.noOrg')}</p>
-      )}
+      <header className="page-head">
+        <h1>{t('home.hello', { name: user.displayName })}</h1>
+        {tenant && member ? (
+          <p className="muted" data-testid="my-roles">
+            {t('home.yourRoles', {
+              org: tenant.name,
+              roles: member.roles.map((r) => t(`role.${r}`)).join(', '),
+            })}
+          </p>
+        ) : (
+          <p className="muted">{t('home.noOrg')}</p>
+        )}
+      </header>
       {tenant && member && (
         <RequireOrg>
-          <SetupChecklist tenantId={tenant.id} userId={user.id} />
-          <Inbox tenantId={tenant.id} userId={user.id} />
-          <DigestCard key={`${tenant.id}.${user.id}`} />
-          <NextStepCard />
-          <TargetJobCard />
+          <div className="home">
+            <div className="stack">
+              <NextStepCard />
+              <Inbox tenantId={tenant.id} userId={user.id} />
+              <SetupChecklist tenantId={tenant.id} userId={user.id} />
+            </div>
+            <div className="stack">
+              <TargetJobCard />
+              <DigestCard key={`${tenant.id}.${user.id}`} />
+            </div>
+          </div>
         </RequireOrg>
       )}
       {tenant && member ? (
