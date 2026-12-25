@@ -2,6 +2,7 @@ import type { SigningIdentity } from '@/core';
 import { HttpRangeConnector, MockRangeConnector } from '@/adapters/range';
 import { Keyring } from '@/adapters/keyring';
 import { XapiHub } from '@/adapters/xapi';
+import { noTranslator } from '@/modules/catalog';
 import { noVideo } from '@/ui/classroom/video';
 import type { DeviceServices } from '@/ui/session/SessionProvider';
 import { localOnlySync } from '@/ui/sync/SyncProvider';
@@ -29,5 +30,6 @@ export function memoryDevice(): DeviceServices {
     xapi: new XapiHub({ settings: deviceSettings }),
     keyring: new Keyring(deviceSettings),
     video: noVideo,
+    translator: noTranslator,
   };
 }

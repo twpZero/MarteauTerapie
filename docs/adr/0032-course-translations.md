@@ -32,6 +32,20 @@ bilingual organisation had to copy it, which split progress, badges and statisti
 - Certificates, verifiable badges and xAPI statements keep the original's titles: an
   official document must not change with its reader.
 
+## Suggestions (M64)
+
+- A first version can come from the browser's own `Translator`, behind the `TextTranslator`
+  port. It runs on the device: no account, no cost, and no course sent to a service. It
+  exists in Chrome (138) and Edge (148) on computers; elsewhere the page says so and the rest
+  works the same.
+- Only passages without a translation are suggested. One that fell behind keeps the text a
+  person wrote.
+- A suggestion is saved as `suggested` and stays out of what learners read until an editor
+  accepts or rewrites it, one by one or a lesson at a time.
+- Markdown is translated line by line. Code blocks are left alone, and a line whose code,
+  links or bold marks don't come out intact stays in the original. Games, videos and PDFs
+  are left to people.
+
 ## Consequences
 
 - One progress, one set of statistics and badges, whatever the language.

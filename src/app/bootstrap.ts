@@ -1,5 +1,5 @@
 import type { EventStore } from '@/core';
-import { IndexedDbEventStore, KeyVault, Settings } from '@/adapters/browser';
+import { browserTranslator, IndexedDbEventStore, KeyVault, Settings } from '@/adapters/browser';
 import { HttpRangeConnector, MockRangeConnector } from '@/adapters/range';
 import { SyncManager, webrtcConnections } from '@/adapters/sync';
 import { Keyring } from '@/adapters/keyring';
@@ -96,10 +96,11 @@ export async function bootstrap() {
         iceServers: iceServers(),
         limit: ROOM_LIMIT,
       }),
+      translator: browserTranslator,
     };
   } catch (error) {
     console.warn('IndexedDB unavailable, data will not persist', error);
-    device = { ...memoryDevice(), ranges: rangeServices() };
+    device = { ...memoryDevice(), ranges: rangeServices(), translator: browserTranslator };
   }
   const runtime = createRuntime({
     ...(store ? { store } : {}),
