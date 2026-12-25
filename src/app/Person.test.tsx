@@ -38,7 +38,15 @@ describe('person page', () => {
     expect(summary).toHaveTextContent('Skills started1');
     const badges = screen.getByRole('region', { name: 'Badges' });
     expect(within(badges).getByRole('link', { name: 'Helper' })).toBeInTheDocument();
-    const forge = screen.getByRole('region', { name: 'Skill forge' });
+    // A learner has two parts: what they achieved, and their skills
+    const tabs = screen.getByRole('navigation', { name: 'Parts of this profile' });
+    expect(
+      within(tabs)
+        .getAllByRole('link')
+        .map((x) => x.textContent),
+    ).toEqual(['Overview', 'Skills']);
+    await user.click(within(tabs).getByRole('link', { name: 'Skills' }));
+    const forge = await screen.findByRole('region', { name: 'Skill forge' });
     expect(within(forge).getByRole('list', { name: 'Branches' })).toBeInTheDocument();
     await user.click(
       within(forge).getByRole('button', { name: /^Cyber Threat Intelligence Specialist: 1 of/ }),

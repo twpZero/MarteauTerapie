@@ -25,6 +25,13 @@ async function join(user: User, name: string, token: string) {
   await screen.findByTestId('my-roles');
 }
 
+const openTab = (user: User, name: string) =>
+  user.click(
+    within(screen.getByRole('navigation', { name: 'Parts of this profile' })).getByRole('link', {
+      name,
+    }),
+  );
+
 describe('trainer programme journey', () => {
   it('sets up the programme, and lets a trainer and their coach work through it', async () => {
     const device = memoryDevice();
@@ -80,25 +87,18 @@ describe('trainer programme journey', () => {
       within(parts)
         .getAllByRole('button')
         .map((b) => b.textContent),
-    ).toEqual([
-      'Logbook',
-      'Grade',
-      'Observed sessions',
-      'Plan',
-      'Teaching',
-      'Skills',
-      'Achievements',
-      'My credentials',
-    ]);
+    ).toEqual(['Logbook', 'Grade', 'Observed sessions', 'Plan']);
     expect(screen.getAllByRole('heading', { level: 2 })[0]).toHaveTextContent('Logbook');
     expect(screen.getByRole('status', { name: '' })).toHaveTextContent(
       /^The week of \d{4}-\d{2}-\d{2} isn't in your logbook yet\.$/,
     );
-    await user.click(within(parts).getByRole('button', { name: 'Skills' }));
-    expect(document.activeElement).toHaveAttribute('id', 'part-skills');
-    // What he did as a teacher, then one card per skill
+    await user.click(within(parts).getByRole('button', { name: 'Plan' }));
+    expect(document.activeElement).toHaveAttribute('id', 'part-plan');
+    // What he taught, then his skills
+    await openTab(user, 'Teaching');
     const teaching = await screen.findByLabelText('Teaching');
     expect(within(teaching).getByText('Sessions taught').nextSibling).toHaveTextContent('0');
+    await openTab(user, 'Skills');
     // One card per skill: each star with its sentence and the micro-badges preparing it
     await user.click(
       await screen.findByText('H1 · Analyse the need and set objectives', { selector: 'h3' }),
@@ -115,6 +115,7 @@ describe('trainer programme journey', () => {
     expect(await screen.findByText(/Confirmed by Tom/)).toBeInTheDocument();
     // A peer's badge is not his to claim
     expect(screen.queryByRole('button', { name: 'Claim H2.1' })).not.toBeInTheDocument();
+    await openTab(user, 'Coaching');
     const record = screen.getByRole('form', { name: 'Add a flight record' });
     const elsewhere = within(record).getByLabelText('Face-to-face hours outside platform sessions');
     await user.clear(elsewhere);
@@ -125,6 +126,7 @@ describe('trainer programme journey', () => {
     expect((await screen.findByText(/^Working on:/)).parentElement).toHaveTextContent(
       'Pause before key ideas',
     );
+    await openTab(user, 'Overview');
     await user.click(screen.getByRole('checkbox', { name: 'Show my rank to the organisation' }));
     await waitFor(() =>
       expect(
@@ -147,9 +149,11 @@ describe('trainer programme journey', () => {
         .map((h) => h.textContent),
     ).toEqual(['Grade', 'Logbook']);
     expect(screen.queryByText(/isn't in your logbook yet/)).not.toBeInTheDocument();
+    await openTab(user, 'Skills');
     await user.click(screen.getByText('H2 · Design and structure a sequence', { selector: 'h3' }));
     await user.click(screen.getByText('H2.1 · Full arc'));
     await user.click(screen.getByRole('button', { name: 'Confirm H2.1' }));
+    await openTab(user, 'Coaching');
     await user.click(screen.getByText('Record an observed session'));
     const observed = screen.getByRole('form', { name: 'Record an observed session' });
     await user.selectOptions(within(observed).getByLabelText('Skill'), 'S1');
@@ -161,9 +165,11 @@ describe('trainer programme journey', () => {
       'dev',
     );
     // The skill card shows the way to its next star
+    await openTab(user, 'Skills');
     const s1 = screen.getByRole('list', { name: 'Stars of S1' });
     expect(within(s1).getByText('★☆☆☆☆: 1 of 3 sessions, 1 of 1 audiences')).toBeInTheDocument();
     expect(within(s1.closest('details')!).getAllByText('0 of 5 stars')).toHaveLength(1);
+    await openTab(user, 'Coaching');
     await user.click(screen.getByText('Award a grade after the exam'));
     const exam = screen.getByRole('form', { name: 'Award a grade after the exam' });
     await user.selectOptions(within(exam).getByLabelText('Grade'), '1');
@@ -179,8 +185,14 @@ describe('trainer programme journey', () => {
     await screen.findByRole('heading', { name: 'Trainers', level: 1 });
     expect(screen.getByText(/Tom earned the micro-badge H1.1/)).toBeInTheDocument();
     await user.click(screen.getByRole('link', { name: 'Tom' }));
-    expect(await screen.findByText(/private to the trainer, their coaches/)).toBeInTheDocument();
-    expect(screen.queryByRole('heading', { name: 'Logbook' })).not.toBeInTheDocument();
+    const tabs = await screen.findByRole('navigation', { name: 'Parts of this profile' });
+    expect(
+      within(tabs)
+        .getAllByRole('link')
+        .map((x) => x.textContent),
+    ).toEqual(['Overview', 'Skills', 'Teaching']);
+    await openTab(user, 'Skills');
+    expect(screen.getByText(/private to the trainer, their coaches/)).toBeInTheDocument();
     // Badges are public, stars are not
     const h1Card = screen.getByRole('list', { name: 'Stars of H1' }).closest('details')!;
     expect(within(h1Card).getByText('1 of 5 micro-badges')).toBeInTheDocument();

@@ -124,7 +124,7 @@ describe('the flight log', () => {
     const inbox = await screen.findByRole('region', { name: /^Needs you/ });
     expect(
       within(inbox).getByRole('link', { name: "Check in: Sara hasn't logged a week yet" }),
-    ).toHaveAttribute('href', `#/trainers/${sara}`);
+    ).toHaveAttribute('href', `#/people/${sara}/coaching`);
     expect(
       within(inbox).getByRole('link', {
         name: "Plan an observation: Sara hasn't been observed yet",

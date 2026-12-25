@@ -4,6 +4,7 @@ import { isSealedPayload } from '@/core';
 import { keyringOf } from '@/modules/keyring';
 import { useDisplayNames } from '../common/names';
 import { useI18n } from '../i18n/I18nProvider';
+import { personPath } from '../people/access';
 import { useRuntimeState } from '../runtime/RuntimeProvider';
 import { inboxOf, type InboxItem } from './inbox';
 
@@ -86,13 +87,13 @@ export function Inbox({ tenantId, userId }: { tenantId: string; userId: string }
             name: name(item.trainer),
             badges: item.badges.join(', '),
           }),
-          to: `/trainers/${item.trainer}`,
+          to: personPath(item.trainer, 'skills'),
           action: t('inbox.confirm'),
         };
       case 'grade':
         return {
           text: t('inbox.grade', { name: name(item.trainer), grade: item.grade }),
-          to: `/trainers/${item.trainer}`,
+          to: personPath(item.trainer, 'coaching'),
           action: t('inbox.award'),
         };
       case 'keys':
@@ -111,7 +112,7 @@ export function Inbox({ tenantId, userId }: { tenantId: string; userId: string }
                 hours: item.hours.toLocaleString(locale, { maximumFractionDigits: 2 }),
               })
             : t('inbox.logbook', { week: item.week }),
-          to: `/trainers/${userId}`,
+          to: personPath(userId, 'coaching'),
           action: t('inbox.logWeek'),
         };
       case 'quietLog':
@@ -119,7 +120,7 @@ export function Inbox({ tenantId, userId }: { tenantId: string; userId: string }
           text: item.lastWeek
             ? t('inbox.quietLog', { name: name(item.trainer), week: item.lastWeek })
             : t('inbox.neverLogged', { name: name(item.trainer) }),
-          to: `/trainers/${item.trainer}`,
+          to: personPath(item.trainer, 'coaching'),
           action: t('inbox.checkIn'),
         };
       case 'uncoached':
@@ -147,7 +148,7 @@ export function Inbox({ tenantId, userId }: { tenantId: string; userId: string }
                 }),
               })}`
             : seen,
-          to: `/trainers/${item.trainer}`,
+          to: personPath(item.trainer, 'coaching'),
           action: t('inbox.observeAction'),
         };
       }

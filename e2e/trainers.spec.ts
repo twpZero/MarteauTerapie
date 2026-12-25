@@ -9,6 +9,12 @@ async function createProfile(page: Page, name: string) {
   await expect(page.getByText(`Hello ${name}`)).toBeVisible();
 }
 
+const openTab = (page: Page, name: string) =>
+  page
+    .getByRole('navigation', { name: 'Parts of this profile' })
+    .getByRole('link', { name })
+    .click();
+
 // Two devices: the programme manager's and a trainer's. The trainer's logbook is sealed on
 // his device and reaches the manager's once his device has passed her the coaching key.
 test('a trainer logs his week and claims a badge; the manager reads it and awards a grade', async ({
@@ -56,10 +62,12 @@ test('a trainer logs his week and claims a badge; the manager reads it and award
   await expect(tom.getByText(/^Working on:/).locator('..')).toContainText(
     'Two-second pause before key ideas',
   );
+  await openTab(tom, 'Skills');
   await tom.getByRole('heading', { name: 'H1 · Analyse the need and set objectives' }).click();
   await tom.getByText('H1.1 · Action verb').click();
   await tom.getByRole('button', { name: 'Claim H1.1' }).click();
   await expect(tom.getByText(/Confirmed by Tom/)).toBeVisible();
+  await openTab(tom, 'Overview');
   const showRank = tom.getByRole('checkbox', { name: 'Show my rank to the organisation' });
   await showRank.click();
   await expect(showRank).toBeChecked();
@@ -89,8 +97,19 @@ test('a trainer logs his week and claims a badge; the manager reads it and award
   await expect(tom.getByRole('img', { name: /Tom, User \(grade 1\), 1 of 80/ })).toBeVisible({
     timeout: 30_000,
   });
+  await openTab(tom, 'Coaching');
   await expect(tom.getByRole('table', { name: 'Observed sessions' })).toContainText('Olga');
-  await tom.getByRole('link', { name: '← Trainers' }).click();
+  // On a narrow phone his profile keeps its four parts in sight
+  await tom.setViewportSize({ width: 360, height: 780 });
+  for (const name of ['Overview', 'Skills', 'Teaching', 'Coaching']) {
+    await openTab(tom, name);
+    await expect(tom.getByRole('link', { name: 'Coaching' })).toBeInViewport({ ratio: 1 });
+    expect(
+      await tom.evaluate<number>('document.documentElement.scrollWidth - window.innerWidth'),
+    ).toBeLessThanOrEqual(0);
+  }
+  await tom.setViewportSize({ width: 1280, height: 900 });
+  await openPage(tom, 'Trainers');
   await expect(tom.getByText('Tom earned the micro-badge H1.1 · Action verb')).toBeVisible();
   await tom.screenshot({ path: testInfo.outputPath('trainers-team.png'), fullPage: true });
   await tom.getByRole('link', { name: /^The framework/ }).click();

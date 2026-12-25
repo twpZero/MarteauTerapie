@@ -27,6 +27,7 @@ import { useFramework } from '../competency/common';
 import { useI18n } from '../i18n/I18nProvider';
 import { useRuntimeState } from '../runtime/RuntimeProvider';
 import { useOrg } from '../session/RequireOrg';
+import { personPath } from '../people/access';
 import { useProgramme, useText } from '../trainers/useTrainers';
 import { keyProblem } from './keys';
 import { Evaluations } from './SessionPage';
@@ -264,7 +265,7 @@ function LogbookPart({
           {t('wrapUp.logbookSaved', { date: recorded.date })} {recorded.actionPoint}
         </p>
         <p>
-          <Link to={`/trainers/${userId}`}>{t('wrapUp.openLogbook')}</Link>
+          <Link to={personPath(userId, 'coaching')}>{t('wrapUp.openLogbook')}</Link>
         </p>
       </section>
     );
@@ -305,7 +306,7 @@ function LogbookPart({
           <button type="submit" disabled={save.pending}>
             {t('wrapUp.saveLogbook')}
           </button>{' '}
-          <Link to={`/trainers/${userId}`}>{t('wrapUp.openLogbook')}</Link>
+          <Link to={personPath(userId, 'coaching')}>{t('wrapUp.openLogbook')}</Link>
         </p>
         <ErrorText error={save.error} />
       </form>

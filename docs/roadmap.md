@@ -1,7 +1,7 @@
 # Roadmap
 
 Milestones are vertical slices: each ships working, tested features on GitHub Pages.
-M0 to M66 are done.
+M0 to M67 are done.
 
 | #   | Milestone           | Content                                                                                                                                                                    |
 | --- | ------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -72,6 +72,7 @@ M0 to M66 are done.
 | M64 | Suggested texts     | The browser suggests missing translations on the device; learners see them once an editor accepts them                                                                     |
 | M65 | Translator files    | Course texts out to a translation tool and back as XLIFF 1.2, with a summary before importing                                                                              |
 | M66 | One trainer role    | Teachers and trainers are one role, and the role puts people in the programme                                                                                              |
+| M67 | One profile page    | Everyone has one page: overview, skills, teaching and coaching, each for those who may read it                                                                             |
 
 ## Carried over
 

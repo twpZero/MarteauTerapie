@@ -1,6 +1,7 @@
 # 24. Person page
 
-Status: accepted. Builds on [ADR 22](0022-skill-forge.md) (skill forge).
+Status: accepted. Builds on [ADR 22](0022-skill-forge.md) (skill forge). Since
+[ADR 33](0033-one-trainer-role-one-profile.md), trainers have the same page.
 
 ## Context
 
