@@ -1,4 +1,4 @@
-import { screen, within } from '@testing-library/react';
+import { fireEvent, screen, within } from '@testing-library/react';
 import {
   acmeWith,
   createGroup,
@@ -99,5 +99,27 @@ describe('live session mode', () => {
     );
     await user.click(screen.getByRole('link', { name: 'Home' }));
     expect(await screen.findByText('Nothing waits for you. Well done.')).toBeInTheDocument();
+  });
+
+  it('keeps a note when attendance is tapped while it is being saved', async () => {
+    const { user, runtime } = await startApp();
+    await acmeWith(user, ['Sara']);
+    await createGroup(user, 'Blue team', ['Sara']);
+    await scheduleSession(user, 'Incident drill', 'Blue team', [], { today: true });
+    await user.click(screen.getByRole('link', { name: 'Live mode' }));
+    const sara = await screen.findByRole('article', { name: 'Sara' });
+    await user.click(within(sara).getByRole('button', { name: 'Late' }));
+    await within(sara).findByRole('button', { name: 'Late', pressed: true });
+    await user.type(within(sara).getByLabelText('Note about Sara'), 'Led the triage');
+
+    const dispatch = runtime.dispatch.bind(runtime);
+    vi.spyOn(runtime, 'dispatch').mockImplementation(async (draft) => {
+      await new Promise((resolve) => setTimeout(resolve, 100));
+      return dispatch(draft);
+    });
+    fireEvent.click(within(sara).getByRole('button', { name: 'Save note' }));
+    fireEvent.click(within(sara).getByRole('button', { name: 'Present' }));
+    await within(sara).findByRole('button', { name: 'Present', pressed: true });
+    expect(within(sara).getByLabelText('Note about Sara')).toHaveValue('Led the triage');
   });
 });
