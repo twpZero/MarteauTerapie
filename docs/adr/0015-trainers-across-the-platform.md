@@ -1,6 +1,7 @@
 # 15. Trainers across the platform
 
-Status: accepted. Builds on [ADR 10](0010-trainer-programme.md) (the trainer programme).
+Status: accepted. Enrolment changed in
+[ADR 33](0033-one-trainer-role-one-profile.md). Builds on [ADR 10](0010-trainer-programme.md) (the trainer programme).
 
 ## Context
 

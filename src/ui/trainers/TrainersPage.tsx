@@ -2,12 +2,14 @@ import { useState, type FormEvent } from 'react';
 import { Link } from 'react-router-dom';
 import { tenancyOf } from '@/modules/tenancy';
 import {
+  activeTrainers,
   coachedBy,
   coachesOf,
   cyberTrainers,
   managesTrainers,
   recentWins,
   trainersDrafts as d,
+  withoutRole,
   type Season,
   type Trainer,
   type TrainersTenant,
@@ -25,14 +27,14 @@ import { today, useProgramme, useText } from './useTrainers';
 
 /** The trainer programme: the team, its season, its recent wins, and its settings. */
 export function TrainersPage() {
-  const { t } = useI18n();
+  const { t, locale } = useI18n();
   const { tenantId, userId } = useOrg();
   const programme = useProgramme();
   const manages = useRuntimeState((r) => managesTrainers(r.state, tenantId, userId));
   const reads = useRuntimeState((r) => coachedBy(r.state, tenantId, userId));
-  const active = Object.values(programme.trainers)
-    .filter((tr) => !tr.withdrawn)
-    .sort((a, b) => a.id.localeCompare(b.id));
+  const name = useDisplayNames();
+  const team = useRuntimeState((r) => activeTrainers(r.state, tenantId));
+  const active = [...team].sort((a, b) => name(a.id).localeCompare(name(b.id), locale));
 
   return (
     <section className="stack">
@@ -71,7 +73,7 @@ export function TrainersPage() {
           )}
           <Seasons programme={programme} manages={manages} />
           <Wins trainers={active} reads={reads} programme={programme} />
-          {manages && <Manage programme={programme} />}
+          {manages && <Manage programme={programme} active={active} />}
         </>
       )}
     </section>
@@ -367,19 +369,13 @@ function CoachPicker({
   );
 }
 
-function Manage({ programme }: { programme: TrainersTenant }) {
+function Manage({ programme, active }: { programme: TrainersTenant; active: Trainer[] }) {
   const { t } = useI18n();
   const text = useText();
-  const name = useDisplayNames();
   const { tenantId, userId, dispatch } = useOrg();
   const members = useRuntimeState((r) =>
     Object.keys(tenancyOf(r.state).tenants[tenantId]?.members ?? {}).sort(),
   );
-  const active = Object.values(programme.trainers).filter((tr) => !tr.withdrawn);
-  const candidates = members.filter((m) => !active.some((tr) => tr.id === m));
-  const [who, setWho] = useState('');
-  const [coaches, setCoaches] = useState<string[]>([]);
-  const enrol = useAction(() => dispatch(d.enrol(userId, tenantId, who, coaches)));
   const theme = useAction((id: string) => dispatch(d.settings(userId, tenantId, { theme: id })));
   const themes = programme.framework?.themes ?? [];
 
@@ -401,36 +397,9 @@ function Manage({ programme }: { programme: TrainersTenant }) {
       </label>
       <ErrorText error={theme.error} />
 
-      <form
-        className="stack"
-        onSubmit={(e) => {
-          e.preventDefault();
-          void enrol.run().then((ok) => {
-            if (ok) {
-              setWho('');
-              setCoaches([]);
-            }
-          });
-        }}
-      >
-        <h3>{t('trainers.enrol')}</h3>
-        <label>
-          {t('trainers.member')}
-          <select required value={who} onChange={(e) => setWho(e.target.value)}>
-            <option value="">{t('trainers.pickMember')}</option>
-            {candidates.map((m) => (
-              <option key={m} value={m}>
-                {name(m)}
-              </option>
-            ))}
-          </select>
-        </label>
-        <CoachPicker members={members} trainer={who} value={coaches} onChange={setCoaches} />
-        <button type="submit" disabled={!who || enrol.pending}>
-          {t('trainers.enrolButton')}
-        </button>
-        <ErrorText error={enrol.error} />
-      </form>
+      <p className="hint">
+        {t('trainers.byRole')} <Link to="/organisation">{t('nav.organisation')}</Link>
+      </p>
 
       {active.length > 0 && (
         <table className="table">
@@ -461,6 +430,8 @@ function TrainerRow({ trainer, members }: { trainer: Trainer; members: string[] 
   const { tenantId, userId, dispatch } = useOrg();
   const [coaches, setCoaches] = useState(trainer.coaches);
   const save = useAction(() => dispatch(d.setCoaches(userId, tenantId, trainer.id, coaches)));
+  // Older organisations enrolled people without the role: they leave by hand
+  const byHand = useRuntimeState((r) => withoutRole(r.state, tenantId, trainer.id));
   const withdraw = useAction(() => dispatch(d.withdraw(userId, tenantId, trainer.id)));
   return (
     <tr>
@@ -481,15 +452,20 @@ function TrainerRow({ trainer, members }: { trainer: Trainer; members: string[] 
         </details>
       </td>
       <td>
-        <button
-          type="button"
-          className="secondary"
-          disabled={withdraw.pending}
-          onClick={() => void withdraw.run()}
-        >
-          {t('trainers.withdraw', { name: name(trainer.id) })}
-        </button>
-        <ErrorText error={withdraw.error} />
+        {byHand && (
+          <>
+            <button
+              type="button"
+              className="secondary"
+              disabled={withdraw.pending}
+              onClick={() => void withdraw.run()}
+            >
+              {t('trainers.withdraw', { name: name(trainer.id) })}
+            </button>
+            <p className="hint">{t('trainers.noRole')}</p>
+            <ErrorText error={withdraw.error} />
+          </>
+        )}
       </td>
     </tr>
   );

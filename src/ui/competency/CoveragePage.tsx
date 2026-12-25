@@ -5,7 +5,7 @@ import { catalogOf } from '@/modules/catalog';
 import { aptitudeGroups, levelInfo, profilesOf, tenantOf } from '@/modules/competency';
 import { groupsState } from '@/modules/groups';
 import { can } from '@/modules/tenancy';
-import { levelsOf, pick, starProfile, STARS, trainersOf } from '@/modules/trainers';
+import { activeTrainers, levelsOf, pick, starProfile, STARS, trainersOf } from '@/modules/trainers';
 import { useDisplayNames } from '../common/names';
 import { PersonLink } from '../people/PersonLink';
 import { NotFound } from '../common/NotFound';
@@ -65,9 +65,7 @@ function Coverage() {
 
   const people = useRuntimeState((r) => {
     if (trainerView) {
-      return Object.values(trainersOf(r.state, tenantId).trainers)
-        .filter((tr) => !tr.withdrawn)
-        .map((tr) => tr.id);
+      return activeTrainers(r.state, tenantId).map((tr) => tr.id);
     }
     const g = groupsState(r.state).groups[group];
     return Object.entries(g?.members ?? {})

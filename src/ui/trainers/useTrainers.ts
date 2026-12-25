@@ -3,6 +3,7 @@ import { isSealedPayload } from '@/core';
 import { keyringOf } from '@/modules/keyring';
 import { taughtByWeek } from '@/modules/stats';
 import {
+  activeTrainer,
   coachingReaders,
   evaluates,
   localDay,
@@ -34,6 +35,7 @@ export function useRights(trainer: string) {
   const { tenantId, userId } = useOrg();
   return useRuntimeState((r) => ({
     self: userId === trainer,
+    active: !!activeTrainer(r.state, tenantId, trainer),
     reads: coachingReaders(r.state, tenantId, trainer).includes(userId),
     evaluates: evaluates(r.state, tenantId, userId, trainer),
     manages: managesTrainers(r.state, tenantId, userId),

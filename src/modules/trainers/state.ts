@@ -25,10 +25,40 @@ export const trainersOf = (state: StateView, tenant: string): TrainersTenant =>
 export const trainerOf = (state: StateView, tenant: string, id: string): Trainer | undefined =>
   trainersOf(state, tenant).trainers[id];
 
-/** Enrolled, not withdrawn, and still a member. */
+/** Has the trainer role, stored as `teacher` since the first version. */
+const hasRole = (state: StateView, tenant: string, id: string) =>
+  !!memberOf(state, tenant, id)?.roles.includes('teacher');
+
+/** Has the trainer role and no trainer file under it yet. */
+export const needsFile = (state: StateView, tenant: string, id: string) =>
+  hasRole(state, tenant, id) && !trainerOf(state, tenant, id)?.byRole;
+
+/**
+ * A trainer of the programme: a member with the trainer role, or one enrolled by hand
+ * without it, as older organisations did, until they are withdrawn.
+ */
 export function activeTrainer(state: StateView, tenant: string, id: string): Trainer | undefined {
   const t = trainerOf(state, tenant, id);
-  return t && !t.withdrawn && memberOf(state, tenant, id) ? t : undefined;
+  if (!t || !memberOf(state, tenant, id)) return undefined;
+  return hasRole(state, tenant, id) || (!t.byRole && !t.withdrawn) ? t : undefined;
+}
+
+export const activeTrainers = (state: StateView, tenant: string): Trainer[] =>
+  Object.keys(trainersOf(state, tenant).trainers).flatMap(
+    (id) => activeTrainer(state, tenant, id) ?? [],
+  );
+
+/** Enrolled by hand without the role: only these can be withdrawn by hand. */
+export const withoutRole = (state: StateView, tenant: string, id: string) =>
+  !!activeTrainer(state, tenant, id) && !hasRole(state, tenant, id);
+
+/**
+ * Whether a manager may enrol `id` by hand. The app no longer does, but older logs hold
+ * enrolments of people who now have a file through their role: those choose the coaches.
+ */
+export function mayBeEnrolled(state: StateView, tenant: string, id: string): boolean {
+  const t = activeTrainer(state, tenant, id);
+  return !t || !t.enrolled || t.withdrawn;
 }
 
 export const managesTrainers = (state: StateView, tenant: string, userId: string) =>
@@ -71,9 +101,7 @@ export function coachedBy(state: StateView, tenant: string, userId: string): str
 export function inProgramme(state: StateView, tenant: string, userId: string): boolean {
   if (!memberOf(state, tenant, userId)) return false;
   if (managesTrainers(state, tenant, userId)) return true;
-  return Object.values(trainersOf(state, tenant).trainers).some(
-    (t) => !t.withdrawn && (t.id === userId || t.coaches.includes(userId)),
-  );
+  return activeTrainers(state, tenant).some((t) => t.id === userId || t.coaches.includes(userId));
 }
 
 // ---- projection ---------------------------------------------------------------
@@ -82,6 +110,8 @@ const newTrainer = (id: string, coaches: string[], since: string): Trainer => ({
   id,
   coaches,
   since,
+  byRole: false,
+  enrolled: false,
   withdrawn: false,
   showRank: false,
   feminine: false,
@@ -129,10 +159,20 @@ export const trainersProjection = defineProjection<TrainersState>({
       case 'trainers.trainer.enrolled': {
         const { coaches } = e.payload as { coaches: string[] };
         return update(s, tenant, (t) => {
-          const known = t.trainers[id];
-          const trainer = known
-            ? { ...known, coaches, withdrawn: false }
-            : newTrainer(id, coaches, e.time);
+          const known = t.trainers[id] ?? newTrainer(id, coaches, e.time);
+          if (e.context.source === 'rule') {
+            // The role opens the file, and never touches one that is there
+            return { ...t, trainers: { ...t.trainers, [id]: { ...known, byRole: true } } };
+          }
+          // Hours declared then count up to the day they were enrolled: so do sessions
+          const first = known.byRole && !known.enrolled && !known.withdrawn;
+          const trainer = {
+            ...known,
+            coaches,
+            enrolled: true,
+            withdrawn: false,
+            ...(first ? { since: e.time } : {}),
+          };
           return { ...t, trainers: { ...t.trainers, [id]: trainer } };
         });
       }

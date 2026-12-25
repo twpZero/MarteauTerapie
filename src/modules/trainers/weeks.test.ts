@@ -14,6 +14,8 @@ const trainer = (since: string, weeks: string[]): Trainer => ({
   id: 'tom',
   coaches: [],
   since,
+  byRole: true,
+  enrolled: false,
   withdrawn: false,
   showRank: false,
   feminine: false,

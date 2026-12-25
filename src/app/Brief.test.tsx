@@ -6,7 +6,7 @@ import { tenancyOf } from '@/modules/tenancy';
 import { cyberTrainers, trainersDrafts as d } from '@/modules/trainers';
 import { acmeWith, startApp, openPage } from './testing/journey';
 
-describe('teacher brief', () => {
+describe('trainer brief', () => {
   it('shares roughly how much a teacher taught and the micro-badges they earned', async () => {
     const { user, runtime } = await startApp();
     await acmeWith(user, ['Sara']);
@@ -33,7 +33,7 @@ describe('teacher brief', () => {
     await runtime.dispatch(d.awardBadge(tom, org, tom, 'H1.1'));
 
     window.location.hash = `#/trainers/${tom}`;
-    await user.click(await screen.findByRole('link', { name: 'Share my teacher brief' }));
+    await user.click(await screen.findByRole('link', { name: 'Share my trainer brief' }));
     expect(await screen.findByText('24 hours of live teaching so far')).toBeInTheDocument();
     expect(screen.getByRole('meter', { name: 'On the way to 100 hours' })).toBeInTheDocument();
     const preview = screen.getByRole('article', { name: 'Tom' });
@@ -101,7 +101,7 @@ describe('trainer credentials', () => {
     expect(issued.credential.credentialSubject.identifier?.[0]?.identityHash).toBe('Tom Durand');
 
     // The brief carries it, checked by whoever opens the link
-    await user.click(screen.getByRole('link', { name: 'Share my teacher brief' }));
+    await user.click(screen.getByRole('link', { name: 'Share my trainer brief' }));
     await user.click(await screen.findByRole('button', { name: 'Create a share link' }));
     const url = ((await screen.findByLabelText('Share link')) as HTMLInputElement).value;
     window.location.hash = url.slice(url.indexOf('#'));

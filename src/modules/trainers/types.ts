@@ -250,6 +250,11 @@ export interface Trainer {
   id: string;
   coaches: string[];
   since: string;
+  /** Had the trainer role: they are in the programme as long as they keep it. */
+  byRole: boolean;
+  /** Enrolled by hand, before the role alone put people in the programme. */
+  enrolled: boolean;
+  /** Left by hand, for those enrolled without the role */
   withdrawn: boolean;
   /** Show the rank ring to the organisation. */
   showRank: boolean;

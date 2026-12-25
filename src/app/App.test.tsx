@@ -44,7 +44,7 @@ describe('app', () => {
     await createProfile(user, 'Tom');
     await user.type(screen.getByLabelText('Invite code or link'), token);
     await user.click(screen.getByRole('button', { name: 'Join' }));
-    expect(await screen.findByTestId('my-roles')).toHaveTextContent('Teacher');
+    expect(await screen.findByTestId('my-roles')).toHaveTextContent('Trainer');
 
     // Tom creates a group and adds himself... and Olga
     await openPage(user, 'Groups');
@@ -56,7 +56,7 @@ describe('app', () => {
     await user.click(within(card).getByRole('button', { name: 'Add' }));
     await waitFor(() => expect(within(card).getByText('2 members')).toBeInTheDocument());
 
-    // Every step was recorded and signed
+    // Every step was recorded and signed, bar what rules derived from them
     await openPage(user, 'Activity log');
     await screen.findByRole('heading', { name: 'Activity log' });
     const types = runtime.log().map((e) => e.event.type);
@@ -70,7 +70,9 @@ describe('app', () => {
         'groups.member.added',
       ]),
     );
-    expect(runtime.log().every((e) => e.status === 'applied' && e.event.sig)).toBe(true);
+    expect(runtime.log().every((e) => e.status === 'applied' && (e.derived || e.event.sig))).toBe(
+      true,
+    );
     fireEvent.change(screen.getByRole('slider'), { target: { value: '0' } });
     expect(screen.getByTestId('state-snapshot')).toHaveTextContent('"users": {}');
   });
@@ -90,8 +92,8 @@ describe('app', () => {
     await user.click(screen.getByRole('button', { name: 'Create' }));
     await openPage(user, 'Organisation');
     const roles = await screen.findByRole('group', { name: 'Roles of Olga' });
-    await user.click(within(roles).getByLabelText('Teacher'));
-    await waitFor(() => expect(within(roles).getByLabelText('Teacher')).toBeChecked());
+    await user.click(within(roles).getByLabelText('Trainer'));
+    await waitFor(() => expect(within(roles).getByLabelText('Trainer')).toBeChecked());
     // last owner cannot drop the owner role
     await user.click(within(roles).getByLabelText('Owner'));
     expect(await screen.findByRole('alert')).toHaveTextContent('Not allowed');

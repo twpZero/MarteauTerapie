@@ -9,6 +9,7 @@ import { can, tenancyOf } from '@/modules/tenancy';
 import { taughtBetween } from '@/modules/stats';
 import {
   activeTrainer,
+  activeTrainers,
   coachesOf,
   coachingDue,
   currentGrade,
@@ -40,6 +41,7 @@ export type InboxItem =
   | { kind: 'keys'; learners: string[] }
   | { kind: 'logbook'; week: string; sessions: number; hours: number }
   | { kind: 'quietLog'; trainer: string; lastWeek?: string }
+  | { kind: 'uncoached'; trainers: string[] }
   | { kind: 'observe'; trainer: string; last?: string; session?: LiveSession };
 
 const sameDay = (a: Date, b: Date) =>
@@ -79,11 +81,11 @@ function sessionItems(state: StateView, tenant: string, user: string, now: numbe
 }
 
 function trainerItems(state: StateView, tenant: string, user: string): InboxItem[] {
-  const { framework, trainers } = trainersOf(state, tenant);
+  const { framework } = trainersOf(state, tenant);
   if (!framework) return [];
   const items: InboxItem[] = [];
-  for (const trainer of Object.values(trainers)) {
-    if (trainer.withdrawn || trainer.id === user) continue;
+  for (const trainer of activeTrainers(state, tenant)) {
+    if (trainer.id === user) continue;
     const profile = starProfile(framework, trainer);
     const levels = levelsOf(profile);
     const ready = framework.badges
@@ -104,9 +106,9 @@ function trainerItems(state: StateView, tenant: string, user: string): InboxItem
 }
 
 /**
- * For coaches (and managers of trainers without a coach): trainers whose logbook went
- * quiet, and observations due, with the next session they teach. Skipped for a trainer
- * whose private records this device can't open yet: their logbook would look empty.
+ * For coaches: trainers whose logbook went quiet, and observations due, with the next
+ * session they teach. Managers get one line for all those nobody coaches. Skipped for a
+ * trainer whose private records this device can't open yet: their logbook would look empty.
  */
 function coachItems(
   state: StateView,
@@ -115,15 +117,16 @@ function coachItems(
   now: number,
   locked: ReadonlySet<string>,
 ): InboxItem[] {
-  const { framework, trainers } = trainersOf(state, tenant);
-  if (!framework) return [];
+  if (!trainersOf(state, tenant).framework) return [];
   const manages = can(state, tenant, user, 'trainers.manage');
   const items: InboxItem[] = [];
-  for (const trainer of Object.values(trainers)) {
-    if (trainer.withdrawn || trainer.id === user || locked.has(trainer.id)) continue;
+  const uncoached: string[] = [];
+  for (const trainer of activeTrainers(state, tenant)) {
+    if (trainer.id === user || locked.has(trainer.id)) continue;
     const coaches = coachesOf(state, tenant, trainer.id);
-    if (!(coaches.includes(user) || (coaches.length === 0 && manages))) continue;
     const due = coachingDue(trainer, now);
+    if (coaches.length === 0 && manages && (due.quiet || due.observe)) uncoached.push(trainer.id);
+    if (!coaches.includes(user)) continue;
     if (due.quiet) items.push({ kind: 'quietLog', trainer: trainer.id, ...due.quiet });
     if (due.observe) {
       const session = Object.values(classroomOf(state, tenant).sessions)
@@ -143,6 +146,7 @@ function coachItems(
       });
     }
   }
+  if (uncoached.length) items.push({ kind: 'uncoached', trainers: uncoached });
   return items;
 }
 

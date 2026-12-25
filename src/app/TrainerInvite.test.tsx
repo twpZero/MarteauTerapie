@@ -6,7 +6,7 @@ import { accessDrafts } from '@/modules/access';
 import { createProfile, startApp, switchTo, openPage } from './testing/journey';
 
 describe('trainers on their content', () => {
-  it('invites a trainer from outside, and shows their ring on courses once they show their rank', async () => {
+  it('invites a trainer, and shows their ring on courses once they show their rank', async () => {
     const { user, runtime } = await startApp();
     await createProfile(user, 'Olga');
     await user.type(screen.getByLabelText('Organisation name'), 'ACME');
@@ -21,9 +21,7 @@ describe('trainers on their content', () => {
     await openPage(user, 'Organisation');
     const form = await screen.findByRole('form', { name: 'New invite' });
     await user.selectOptions(within(form).getByLabelText('Role'), 'Trainer');
-    expect(
-      within(form).getByText(/enrolled in the trainer programme as soon as they join/),
-    ).toBeInTheDocument();
+    expect(within(form).getByText(/join the trainer programme with the role/)).toBeInTheDocument();
     await user.click(within(form).getByRole('button', { name: 'Create invite' }));
     const token = (await screen.findByTestId('invite-token')).textContent!;
     await switchTo(user, 'New profile…');

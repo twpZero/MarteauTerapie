@@ -50,7 +50,7 @@ export function TrainerPage() {
         <Link to="/trainers">← {t('trainers.title')}</Link>
       </p>
       <Header programme={programme} trainer={trainer} reads={rights.reads} self={rights.self} />
-      {trainer.withdrawn && <p role="note">{t('trainers.withdrawn')}</p>}
+      {!rights.active && <p role="note">{t('trainers.withdrawn')}</p>}
       {rights.reads && locked > 0 && (
         <p role="status" className="muted">
           {t('trainers.locked', { count: locked })}
