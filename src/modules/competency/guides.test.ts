@@ -14,6 +14,7 @@ import {
   type LevelGuide,
 } from '.';
 import { ECSF_GUIDES, FIELD, parseGuide, POINT, STARTER_GUIDES } from './seed/guides';
+import { APTITUDES } from './seed/ecsfSkills';
 import { starterSkills } from './seed/starter';
 
 async function setup() {
@@ -36,15 +37,15 @@ const sheet = (can: string): LevelGuide => ({
 });
 
 describe('competency: level guides', () => {
-  it('gives every ECSF know-how and knowledge item and starter skill five complete levels in English and French', () => {
+  it('gives every ECSF item and starter skill five complete levels in English and French', () => {
     const all: (readonly [boolean, string, (typeof STARTER_GUIDES)[string]])[] = [];
-    for (const aptitude of ['know-how', 'knowledge'] as const) {
+    for (const aptitude of APTITUDES) {
       const items = ecsfSkills.competencies?.filter((c) =>
         c.tags?.includes(`aptitude.${aptitude}`),
       );
       const names = new Set(items?.map((c) => c.name));
       expect(names.size, aptitude).toBeGreaterThan(0);
-      const ecsf = ECSF_GUIDES[aptitude] ?? {};
+      const ecsf = ECSF_GUIDES[aptitude];
       for (const name of names) expect(ecsf[name], `${aptitude}: ${name}`).toBeDefined();
       for (const [name, rows] of Object.entries(ecsf)) all.push([names.has(name), name, rows]);
     }
@@ -108,6 +109,9 @@ describe('competency: level guides', () => {
       ]!;
     expect(levelGuide(ttp, 1, 'en')?.can).toMatch(/^Can explain what TTPs are/);
     expect(levelGuide(ttp, 4, 'fr')?.step).toBe('Rédiger des plans d’émulation d’adversaire');
+    // So do soft skills
+    const pressure = h.t().competencies[ecsfItemId('soft', 'Work under pressure')]!;
+    expect(levelGuide(pressure, 3, 'en')?.can).toMatch(/^Can work through real incidents/);
   });
 
   it('uses an organisation’s own guide first, and built-in guides only for their framework', async () => {
