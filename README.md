@@ -1,7 +1,7 @@
 # MarteauTerapie
 
 Cybersecurity learning platform: learning paths, courses, lessons, exercises and a built-in
-cyber range, with competencies, badges and levels granted to students **and** teachers.
+cyber range, with competencies, badges and levels granted to students **and** trainers.
 
 Every action on the platform is an event. Events are logged, can be replayed, and trigger
 rules that grant competencies, badges, levels, points and currency.
@@ -11,9 +11,9 @@ rules that grant competencies, badges, levels, points and currency.
 Milestones **M0** (core engine, CI), **M1** (profiles, organisations, invites, groups,
 access grants, local persistence), **M2** (courses, lessons, quizzes and flag challenges,
 learning paths, prerequisites), **M3** (competency framework with ECSF and NICE seeds,
-skill tree, levels from content and teachers, skill prerequisites), **M4** (badges,
+skill tree, levels from content and trainers, skill prerequisites), **M4** (badges,
 level tracks, milestones, organisation rules, award explanations, unlock map), **M5**
-(feedback requests, peer, learner and teacher reviews, course ratings, aptitude points
+(feedback requests, peer, learner and trainer reviews, course ratings, aptitude points
 from feedback), **M6** (XP, coins, streaks and freezes, avatar and shop, opt-in
 leaderboard), **M7** (cyber range labs with a practice range, a simulated terminal and
 an HTTP connector for your own range), **M8** (live, encrypted sync between devices
@@ -26,17 +26,17 @@ programme to grow trainers: teaching skills, micro-badges, stars, grades and coa
 and **M14** (learning time for HR, with certificates of completion) and **M15** (ECSF
 knowledge, know-how and soft skills rated in live sessions) are done, and **M16** (a
 session focus and a keyboard grid to rate the whole group) **M17** (a live mode for
-teachers during a session), **M18** (a "Needs you" inbox on the home page) , **M19** (a
+trainers during a session), **M18** (a "Needs you" inbox on the home page) , **M19** (a
 setup checklist for new organisations) , **M20** (a coverage heatmap per group) , **M21** (a
 target job for learners), **M22** (a next step and actionable locks), **M23** (what's new
 since the last visit) **M24** (a shareable portfolio) **M25** (five skill levels aligned with the
 industry), **M26** (trainer invites and trainers on their content), **M27** (a simpler
 trainer page), **M28** (XP and coins for teaching), **M29** (teaching statistics), **M30** (a
-shareable teacher brief), **M31** (named credentials, also for trainers), **M32** (a grid of
+shareable trainer brief), **M31** (named credentials, also for trainers), **M32** (a grid of
 who can access what), **M33** (training paths), **M34** (PDFs in lessons), **M35**
 (account recovery), **M36** (attendees without an account), **M37** (an ECSF skill
 tree), **M38** (revised skill dependencies), **M39** (a skill forge), **M40** (the
-logbook first for trainers), **M41** (NICE work roles in the forge), **M42** (a pre-filled logbook), **M43** (a one-screen session wrap-up), **M44** (the action point carried over), **M45** (a class forge), **M46** (coach items in the inbox), **M47** (no locks in the starter skills), **M48** (older browsers such as Opera), **M49** (forge tiers that wrap to fit any screen), **M50** (flight records that add up, with platform sessions counted as face-to-face hours), **M51** (certificates for a whole training, a path or a group's sessions over a few days), **M52** (forge links that read on a phone), **M53** (a person page with badges and forge), **M54** (a skill picker that shows what teaches each skill), **M55** (a page of what the catalog misses), **M56** (gaps by level, with what each skill builds on), **M57** (no more internal or external labels: groups decide), **M58** (an encrypted legal name for certificates and badges only), **M59** (role spaces: every page in three clicks), **M60** (exercises from real work: ECSF deliverables and tasks as practical lessons), **M61** (level guides: what each skill level looks like on the job, with a TWI sheet), **M62** (one look taken from the forge, with a single sidebar and proper phone screens), **M63** (courses in two languages with one progress, translated side by side), **M64** (translations suggested on the device by the browser) and **M65** (XLIFF files for translators) are done too. See [docs/roadmap.md](docs/roadmap.md).
+logbook first for trainers), **M41** (NICE work roles in the forge), **M42** (a pre-filled logbook), **M43** (a one-screen session wrap-up), **M44** (the action point carried over), **M45** (a class forge), **M46** (coach items in the inbox), **M47** (no locks in the starter skills), **M48** (older browsers such as Opera), **M49** (forge tiers that wrap to fit any screen), **M50** (flight records that add up, with platform sessions counted as face-to-face hours), **M51** (certificates for a whole training, a path or a group's sessions over a few days), **M52** (forge links that read on a phone), **M53** (a person page with badges and forge), **M54** (a skill picker that shows what teaches each skill), **M55** (a page of what the catalog misses), **M56** (gaps by level, with what each skill builds on), **M57** (no more internal or external labels: groups decide), **M58** (an encrypted legal name for certificates and badges only), **M59** (role spaces: every page in three clicks), **M60** (exercises from real work: ECSF deliverables and tasks as practical lessons), **M61** (level guides: what each skill level looks like on the job, with a TWI sheet), **M62** (one look taken from the forge, with a single sidebar and proper phone screens), **M63** (courses in two languages with one progress, translated side by side), **M64** (translations suggested on the device by the browser), **M65** (XLIFF files for translators) and **M66** (one trainer role) are done too. See [docs/roadmap.md](docs/roadmap.md).
 
 ## Getting started
 
@@ -74,7 +74,7 @@ use flags or labs when passing must be proven.
 
 ### Live sessions
 
-**Sessions** lists what you teach or attend. Teachers schedule a session for groups and
+**Sessions** lists what you teach or attend. Trainers schedule a session for groups and
 choose how to meet: in person, the built-in video room (up to six people, directly
 between devices), Jitsi, or a link to Teams, Zoom or BigBlueButton. Jitsi is embedded
 when an admin sets the organisation's own Jitsi server on the **Integrations** page;
@@ -89,7 +89,7 @@ concerned can read them.
 to complete, scores and pass rates, where learners stop in a course, and the learners who
 need attention, with the reasons. A group page shows who completed which course and the
 attendance of each session. Owners, admins and **Stats viewers** see the whole
-organisation; teachers see their own groups and courses; an admin can make someone (a
+organisation; trainers see their own groups and courses; an admin can make someone (a
 programme lead, or an apprentice's tutor) the **stats viewer** of a group, which shares
 that group's records with them and nothing else. Every table exports to CSV.
 
@@ -97,15 +97,15 @@ that group's records with them and nothing else. Every table exports to CSV.
 
 **Trainers** runs a programme to grow the people who teach. An owner or admin picks the
 framework (the cyber trainer framework ships with the app: sixteen teaching and people
-skills rated from one to five stars, one micro-badge per star, five grades), enrols trainers and
-names their coaches. A trainer keeps a weekly logbook, claims micro-badges, sets a plan
+skills rated from one to five stars, one micro-badge per star, five grades) and names the trainers' coaches: the Trainer role is enough to be in the
+programme. A trainer keeps a weekly logbook, claims micro-badges, sets a plan
 and races against it; coaches record observed sessions, which earn the stars, and confirm
 badges; grades are awarded at an observed exam. A trainer's page has one card per skill: each
 star with its sentence and the micro-badges that prepare it. Teaching earns XP and coins
 too: publishing a course or a path, rating a session's learners, and each micro-badge,
 achievement and grade in the programme. Each trainer page shows what they taught and
 wrote (sessions and hours, courses, labs, updates, reviews given), and the statistics page
-lists every teacher for owners, admins and stats viewers. A teacher can share a signed
+lists every trainer for owners, admins and stats viewers. A trainer can share a signed
 brief: the order of hours they taught live (20, 100, 1,000 or 10,000) and the
 micro-badges they earned. Trainers get their micro-badges, achievements and grades as Open
 Badges credentials, and every credential names its recipient (the name in clear, an email
@@ -117,7 +117,7 @@ each other.
 ### Learning time
 
 **Learning time** gives HR the hours each learner followed over a period: the standard
-duration of the lessons they completed (set by the teacher on each lesson) and the time
+duration of the lessons they completed (set by the trainer on each lesson) and the time
 they attended live sessions, with the active time measured behind it. The app counts time
 on a lesson or lab page only while it is visible and the learner did something in the last
 five minutes, and tells learners so on their own page. Owners and admins fill in the
@@ -130,7 +130,7 @@ the staff and stats viewers.
 
 The **ECSF key skills and knowledge** framework turns every key knowledge and key skill
 of the 12 ENISA job profiles into a competency, typed as knowledge, know-how or soft
-skill, in English and French. During a live session, teachers pick a learner and a
+skill, in English and French. During a live session, trainers pick a learner and a
 profile and rate each item from Discovering to Expert; ratings become aptitude points,
 and a new rating in the same session replaces the earlier one. Learners see what they
 were rated on, and the **Profile coverage** page shows how much of each profile they have
@@ -140,7 +140,7 @@ in the session's evaluation.
 ### Rating grid
 
 A session can name its **focus**, the skills it works on; skills aligned with its course
-count too, and learners see them on the session page. Teachers rate the whole group in one
+count too, and learners see them on the session page. Trainers rate the whole group in one
 grid, items as rows and learners as columns: keys 1 to 4 rate, 0 clears, arrows move, and
 one menu per row rates everyone on an item. The **One learner** view keeps the per-learner
 form with the levels reached.

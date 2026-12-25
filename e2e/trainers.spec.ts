@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { menuHas, openPage } from './nav';
+import { openPage } from './nav';
 
 test.use({ locale: 'en-GB', viewport: { width: 1280, height: 900 } });
 
@@ -24,7 +24,7 @@ test('a trainer logs his week and claims a badge; the manager reads it and award
   await olga.getByRole('button', { name: 'Create', exact: true }).click();
   await expect(olga.getByRole('link', { name: /^Sync: Connected/ })).toBeVisible();
   await openPage(olga, 'Organisation');
-  await olga.getByLabel('Role').selectOption({ label: 'Teacher' });
+  await olga.getByLabel('Role').selectOption({ label: 'Trainer' });
   await olga.getByRole('button', { name: 'Create invite' }).click();
   const link = await olga.getByTestId('invite-link').innerText();
 
@@ -34,15 +34,11 @@ test('a trainer logs his week and claims a badge; the manager reads it and award
   await expect(tom.getByRole('heading', { name: 'Join ACME' })).toBeVisible({ timeout: 30_000 });
   await tom.getByRole('button', { name: 'Join' }).click();
   await expect(tom.getByTestId('my-roles')).toBeVisible();
-  expect(await menuHas(tom, 'Trainers')).toBe(false);
 
-  // Olga starts the programme and enrols Tom
+  // Olga starts the programme: Tom is in it with his role
   await openPage(olga, 'Trainers');
   await olga.getByRole('button', { name: 'Use this framework' }).click();
-  await expect(olga.getByLabel('Member')).toContainText('Tom', { timeout: 30_000 });
-  await olga.getByLabel('Member').selectOption({ label: 'Tom' });
-  await olga.getByRole('button', { name: 'Enrol' }).click();
-  await expect(olga.getByRole('link', { name: 'Tom' })).toBeVisible();
+  await expect(olga.getByRole('link', { name: 'Tom' })).toBeVisible({ timeout: 30_000 });
 
   // Tom's device receives it: he adds a flight record and claims a badge checked on his work
   await openPage(tom, 'Trainers', { timeout: 30_000 });

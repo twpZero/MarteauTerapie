@@ -217,14 +217,13 @@ describe('inbox', () => {
         session: expect.objectContaining({ id: 'next' }) as unknown,
       },
     ]);
-    // Managers hear about trainers without a coach only
-    const manager = inboxOf(h.runtime.state, 'acme', 'olga', now).filter(
-      (i) => i.kind === 'quietLog' || i.kind === 'observe',
-    );
-    expect(manager.map((i) => [i.kind, i.trainer])).toEqual([
-      ['quietLog', 'sam'],
-      ['observe', 'sam'],
+    // Managers get one line for all the trainers nobody coaches: Tina has the role too
+    const manager = inboxOf(h.runtime.state, 'acme', 'olga', now);
+    expect(manager.filter((i) => ['quietLog', 'observe', 'uncoached'].includes(i.kind))).toEqual([
+      { kind: 'uncoached', trainers: ['tina', 'sam'] },
     ]);
+    expect(h.kinds('adam', now)).toContain('uncoached');
+    expect(h.kinds('tina', now)).not.toContain('uncoached');
     // Nothing for a trainer whose records this device can't open
     expect(coach('adam', new Set(['tom']))).toEqual([]);
 

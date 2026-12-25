@@ -161,8 +161,7 @@ function Members({ tenant, userId, manage }: { tenant: Tenant; userId: string; m
 function Invites({ tenant, userId, manage }: { tenant: Tenant; userId: string; manage: boolean }) {
   const { t } = useI18n();
   const runtime = useRuntime();
-  // "trainer" is a teacher who joins the trainer programme on arrival
-  const [role, setRole] = useState<Role | 'trainer'>('student');
+  const [role, setRole] = useState<Role>('student');
   const [maxUses, setMaxUses] = useState(1);
   const [created, setCreated] = useState<string | null>(null);
   const now = new Date().toISOString();
@@ -177,9 +176,8 @@ function Invites({ tenant, userId, manage }: { tenant: Tenant; userId: string; m
     await runtime.dispatch(
       d.invite(userId, tenant.id, {
         code,
-        roles: [role === 'trainer' ? 'teacher' : role],
+        roles: [role],
         maxUses,
-        ...(role === 'trainer' ? { trainer: true } : {}),
       }),
     );
     setCreated(code);
@@ -192,9 +190,7 @@ function Invites({ tenant, userId, manage }: { tenant: Tenant; userId: string; m
     e.preventDefault();
     void create.run();
   };
-  const roles: (Role | 'trainer')[] = manage
-    ? ['admin', 'teacher', 'trainer', 'student', 'analyst']
-    : ['student'];
+  const roles: Role[] = manage ? ['admin', 'teacher', 'student', 'analyst'] : ['student'];
   const invites = Object.values(tenant.invites);
 
   return (
@@ -203,10 +199,10 @@ function Invites({ tenant, userId, manage }: { tenant: Tenant; userId: string; m
       <form className="card inline" onSubmit={submit} aria-label={t('org.newInvite')}>
         <label>
           {t('org.inviteRole')}
-          <select value={role} onChange={(e) => setRole(e.target.value as Role | 'trainer')}>
+          <select value={role} onChange={(e) => setRole(e.target.value as Role)}>
             {roles.map((r) => (
               <option key={r} value={r}>
-                {r === 'trainer' ? t('org.inviteTrainer') : t(`role.${r}`)}
+                {t(`role.${r}`)}
               </option>
             ))}
           </select>
@@ -225,7 +221,7 @@ function Invites({ tenant, userId, manage }: { tenant: Tenant; userId: string; m
           {t('org.createInvite')}
         </button>
         <ErrorText error={create.error} />
-        {role === 'trainer' && <p className="hint">{t('org.inviteTrainerHint')}</p>}
+        {role === 'teacher' && <p className="hint">{t('org.inviteTrainerHint')}</p>}
       </form>
       {created && (
         <div className="token stack">
@@ -255,9 +251,7 @@ function Invites({ tenant, userId, manage }: { tenant: Tenant; userId: string; m
           {invites.map((i) => (
             <li key={i.code} className="row">
               <code>{inviteToken(tenant.id, i.code)}</code>
-              <span>
-                {i.trainer ? t('org.inviteTrainer') : i.roles.map((r) => t(`role.${r}`)).join(', ')}
-              </span>
+              <span>{i.roles.map((r) => t(`role.${r}`)).join(', ')}</span>
               <span>{t('org.uses', { uses: i.uses, max: i.maxUses })}</span>
               {inviteUsable(i, now) && linkFor(i.code) && (
                 <CopyButton

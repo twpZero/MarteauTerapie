@@ -10,6 +10,7 @@ import { sha256 } from '@noble/hashes/sha2.js';
 import { bytesToHex, utf8ToBytes } from '@noble/hashes/utils.js';
 import { GLOBAL_TENANT, identityOf } from '../identity';
 
+/** `teacher` is the trainer role: signed logs keep the word they were written with. */
 export const ROLES = ['owner', 'admin', 'teacher', 'student', 'analyst'] as const;
 export type Role = (typeof ROLES)[number];
 
@@ -22,8 +23,6 @@ export interface Member {
    * the member's key: present only on devices of the person and of the staff.
    */
   legalName?: string;
-  /** Invite code they joined with (absent for the creator) */
-  invite?: string;
   /**
    * Someone who attends without an account yet: staff record their attendance and
    * evaluations under this id, and the person takes it over later with a claim code.
@@ -62,8 +61,6 @@ export interface Invite {
   maxUses: number;
   uses: number;
   revoked: boolean;
-  /** Joining also enrols them in the trainer programme */
-  trainer?: boolean;
 }
 
 export interface Tenant {
@@ -139,13 +136,6 @@ export function tenantsOf(state: StateView, userId: string): Tenant[] {
   return Object.values(tenancyOf(state).tenants).filter((t) => t.members[userId]);
 }
 
-/** Joined with an invite that makes them a trainer. */
-export function invitedAsTrainer(state: StateView, tenant: string, userId: string): boolean {
-  const t = tenancyOf(state).tenants[tenant];
-  const code = t?.members[userId]?.invite;
-  return !!code && !!t?.invites[code]?.trainer;
-}
-
 export function inviteUsable(invite: Invite | undefined, at: string): boolean {
   return (
     !!invite &&
@@ -165,7 +155,6 @@ interface InvitePayload {
   roles: Role[];
   expiresAt?: string;
   maxUses: number;
-  trainer?: boolean;
 }
 interface JoinPayload {
   code: string;
@@ -235,7 +224,6 @@ export const tenancyProjection = defineProjection<TenancyState>({
               maxUses: p.maxUses,
               uses: 0,
               revoked: false,
-              ...(p.trainer ? { trainer: true } : {}),
             },
           },
         }));
@@ -293,7 +281,6 @@ export const tenancyProjection = defineProjection<TenancyState>({
                 userId: e.actor,
                 roles: invite.roles,
                 joinedAt: e.time,
-                invite: code,
               },
             },
           };
@@ -339,6 +326,9 @@ const rolesErrors = (roles: unknown): string[] =>
  */
 const legacyAffiliationErrors = (a: unknown): string[] =>
   a === undefined || a === 'internal' || a === 'external' ? [] : ['affiliation is no longer used'];
+/** Invites once told trainers apart from teachers: the role alone says it now. */
+const legacyTrainerErrors = (t: unknown): string[] =>
+  t === undefined || typeof t === 'boolean' ? [] : ['trainer is no longer used'];
 const CODE = /^[A-Za-z0-9_-]{8,64}$/;
 
 const guestNameErrors = (p: unknown): string[] => {
@@ -399,12 +389,7 @@ export const tenancyModule = defineModule({
           ...(Number.isInteger(v.maxUses) && v.maxUses! > 0
             ? []
             : ['maxUses must be a positive integer']),
-          ...(v.trainer === undefined || typeof v.trainer === 'boolean'
-            ? []
-            : ['trainer must be true or false']),
-          ...(v.trainer && !v.roles?.includes('teacher')
-            ? ['a trainer invite makes a teacher']
-            : []),
+          ...legacyTrainerErrors((p as { trainer?: unknown }).trainer),
         ];
       },
       authorize: (e, state) => {
@@ -412,7 +397,7 @@ export const tenancyModule = defineModule({
         const p = e.payload as InvitePayload;
         if (!t || t.invites[p.code]) return false;
         if (can(state, t.id, e.actor, 'tenant.manage')) return true;
-        // Teachers may invite students only.
+        // Trainers may invite students only.
         return can(state, t.id, e.actor, 'members.invite') && p.roles.every((r) => r === 'student');
       },
     },
@@ -618,7 +603,6 @@ export const tenancyDrafts = {
       roles: Role[];
       maxUses?: number;
       expiresAt?: string;
-      trainer?: boolean;
     },
   ): EventDraft => ({
     type: 'tenancy.invite.created',

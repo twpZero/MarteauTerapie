@@ -542,9 +542,8 @@ See [ADR 14](adr/0014-skill-level-scale.md).
   carried by framework bundles; competencies name theirs (`scale`). `stepOf` and
   `localizedStep` give a level's name, stage, e-CF level, training and sentence for the
   item's type. The `industry-5` scale is in `seed/levels.ts`.
-- M26 ([ADR 15](adr/0015-trainers-across-the-platform.md)): trainer invites
-  (`trainer` on invites, `invite` on members, `invitedAsTrainer`) and the
-  `trainers.enrol-invited` rule; `ui/trainers/TrainerName` on courses and sessions.
+- M26 ([ADR 15](adr/0015-trainers-across-the-platform.md)): the
+  `trainers.enrol-invited` rule (since M66 the role alone enrols); `ui/trainers/TrainerName` on courses and sessions.
 - M27: `ui/trainers/SkillsSection` replaces the micro-badge cards and the star table: one
   card per skill, its stars with their sentence (`TrainerSkill.levels`) and progress
   (`starProfile`), each star listing the badges whose `target` it is.
@@ -628,6 +627,9 @@ See [ADR 14](adr/0014-skill-level-scale.md).
 - M63: course translations (ADR 32). `catalog/translation.ts` lists the passages of a course, lesson, exercise or path, applies translated texts and says where each stands. `catalogIn(state, locale)` is the catalog as a reader sees it; pages use it through `useReaderState` and `useReading` (`ui/translate`), forms that save content never do. An exercise kind lists its translatable texts in `texts(spec)`.
 - M64: suggested translations. `TextTranslator` (`catalog/suggest.ts`) is the port, `adapters/browser/translator.ts` uses the browser's `Translator`. `translateMarkdown` works line by line and keeps code and links intact.
 - M65: files for translators. `ui/translate/xliff.ts` writes and reads XLIFF 1.2 (`toXliff`, `fromXliff`); reading saves nothing and returns drafts with a summary.
+- M66 ([ADR 33](adr/0033-one-trainer-role-one-profile.md)): the rules
+  `trainers.enrol-invited` and `trainers.enrol-promoted` open a trainer's file with the
+  role, stored as `teacher`; `activeTrainers` lists who is in the programme.
 
 ## Path to a backend (no domain refactor)
 

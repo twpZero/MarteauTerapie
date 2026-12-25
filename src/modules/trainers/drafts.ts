@@ -33,6 +33,7 @@ export const trainersDrafts = {
     context: context(tenant),
     payload: settings,
   }),
+  /** By hand, as older organisations did: the trainer role is enough today. */
   enrol: (actor: string, tenant: string, id: string, coaches: string[]) =>
     about('trainers.trainer.enrolled', actor, tenant, id, { coaches }),
   setCoaches: (actor: string, tenant: string, id: string, coaches: string[]) =>

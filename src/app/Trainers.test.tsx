@@ -41,7 +41,7 @@ describe('trainer programme journey', () => {
     await user.type(screen.getByLabelText('Organisation name'), 'ACME');
     await user.click(screen.getByRole('button', { name: 'Create' }));
     await openPage(user, 'Organisation');
-    await user.selectOptions(await screen.findByLabelText('Role'), 'Teacher');
+    await user.selectOptions(await screen.findByLabelText('Role'), 'Trainer');
     const uses = screen.getByLabelText('Number of uses');
     await user.clear(uses);
     await user.type(uses, '3');
@@ -50,29 +50,25 @@ describe('trainer programme journey', () => {
     await join(user, 'Tom', teachers);
     await join(user, 'Tina', teachers);
     await join(user, 'Theo', teachers);
-    // Teachers outside the programme do not see it
-    await user.click(
-      within(screen.getByRole('navigation', { name: 'Main' })).getByRole('link', { name: /Teach/ }),
-    );
-    expect(
-      within(screen.getByRole('navigation', { name: 'Sections of Teach' })).queryByRole('link', {
-        name: 'Trainers',
-      }),
-    ).not.toBeInTheDocument();
+    // Trainers are in the programme from the start, though nobody has set it up yet
+    await openPage(user, 'Trainers');
+    expect(await screen.findByText(/is not set up in this organisation yet/)).toBeInTheDocument();
 
-    // The owner starts the programme and enrols Tom, coached by Tina
+    // The owner starts it, and picks Tina to coach Tom
     await user.selectOptions(screen.getByLabelText('Profile'), 'Olga');
     await openPage(user, 'Trainers');
     await user.click(await screen.findByRole('button', { name: 'Use this framework' }));
-    await user.selectOptions(await screen.findByLabelText('Member'), 'Tom');
-    const coaches = screen.getAllByRole('group', { name: 'Coaches' })[0]!;
-    await user.click(within(coaches).getByRole('checkbox', { name: 'Tina' }));
-    await user.click(screen.getByRole('button', { name: 'Enrol' }));
-    await user.selectOptions(screen.getByLabelText('Member'), 'Tina');
-    await user.click(screen.getByRole('button', { name: 'Enrol' }));
+    const row = (
+      await screen.findByRole('button', { name: 'Save Tom’s coaches', hidden: true })
+    ).closest('tr')!;
+    await user.click(within(row).getByText('No coach'));
+    await user.click(within(row).getByRole('checkbox', { name: 'Tina' }));
+    await user.click(within(row).getByRole('button', { name: 'Save Tom’s coaches' }));
+    // The role decides who is a trainer: nobody is enrolled or withdrawn by hand
+    expect(screen.queryByRole('button', { name: /^Withdraw/ })).not.toBeInTheDocument();
     await user.selectOptions(screen.getByLabelText('Rank theme'), 'belts');
     expect(await screen.findByRole('link', { name: 'Tom' })).toBeInTheDocument();
-    expect(screen.getAllByText('0 of 80 micro-badges')).toHaveLength(2);
+    expect(screen.getAllByText('0 of 80 micro-badges')).toHaveLength(3);
 
     // Tom claims a badge checked on his work, logs a week, and shows his rank
     await user.selectOptions(screen.getByLabelText('Profile'), 'Tom');
@@ -177,7 +173,7 @@ describe('trainer programme journey', () => {
       screen.getByRole('img', { name: /Tom, Yellow belt \(grade 1\), 2 of 80/ }),
     ).toBeInTheDocument();
 
-    // Theo, another teacher, sees the team and the rank Tom shows, not his records
+    // Theo, another trainer, sees the team and the rank Tom shows, not his records
     await user.selectOptions(screen.getByLabelText('Profile'), 'Theo');
     window.location.hash = '#/trainers';
     await screen.findByRole('heading', { name: 'Trainers', level: 1 });

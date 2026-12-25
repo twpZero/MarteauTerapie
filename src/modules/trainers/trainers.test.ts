@@ -149,12 +149,10 @@ describe('trainers: enrolment', () => {
     expect(coachingReaders(h.s(), 'acme', 'tom')).toEqual(['adam', 'olga', 'tina', 'tom']);
     expect(coachedBy(h.s(), 'acme', 'tina')).toEqual(['tina', 'tom']);
 
-    // Withdrawn trainers keep their history and can come back
+    // Older logs hold withdrawals and new starts: history stays
     await h.run(d.awardBadge('tom', 'acme', 'tom', 'H1.1'));
     await h.run(d.withdraw('olga', 'acme', 'tom'));
     expect(h.tom().withdrawn).toBe(true);
-    await expect(h.run(d.withdraw('olga', 'acme', 'tom'))).rejects.toThrow('Not allowed');
-    await expect(h.run(d.setCoaches('olga', 'acme', 'tom', []))).rejects.toThrow('Not allowed');
     await h.run(d.enrol('olga', 'acme', 'tom', ['adam']));
     expect(h.tom()).toMatchObject({ withdrawn: false, coaches: ['adam'] });
     expect(h.tom().badges['H1.1']).toBeDefined();

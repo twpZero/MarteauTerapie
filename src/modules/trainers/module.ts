@@ -1,10 +1,13 @@
-import { defineModule, Verbs, type DomainEvent, type StateView } from '@/core';
-import { invitedAsTrainer, memberOf } from '../tenancy';
+import { defineModule, Verbs, type DomainEvent, type Rule, type StateView } from '@/core';
+import { memberOf } from '../tenancy';
 import {
   activeTrainer,
+  activeTrainers,
   coachesOf,
   evaluates,
   managesTrainers,
+  mayBeEnrolled,
+  needsFile,
   TRAINERS,
   trainerOf,
   trainersOf,
@@ -58,13 +61,27 @@ const reviewed = (e: DomainEvent, state: StateView) =>
 const sealForTrainer = (_: unknown, e: DomainEvent) => `coaching:${e.object.id}`;
 
 /**
- * Joining with a trainer invite enrols the new member, by rule only: the invite, made by
- * someone who runs the programme, is the decision.
+ * The trainer role puts its holder in the programme: joining with it, or receiving it
+ * later, opens their file. By rule only, so nobody enrols themselves.
  */
-const selfEnrolledByInvite = (e: DomainEvent, state: StateView) =>
-  e.context.source === 'rule' &&
-  e.actor === e.object.id &&
-  invitedAsTrainer(state, e.context.tenant, e.actor);
+const enrolByRole = (id: string, description: string, type: string, user: string): Rule => ({
+  id,
+  description,
+  when: { type },
+  if: {
+    query: 'trainers.needsFile',
+    args: { tenant: '{{event.context.tenant}}', user },
+    eq: true,
+  },
+  then: [
+    {
+      type: 'trainers.trainer.enrolled',
+      actor: user,
+      object: { kind: 'trainer', id: user },
+      payload: { coaches: [] },
+    },
+  ],
+});
 
 export const trainersModule = defineModule({
   id: TRAINERS,
@@ -90,9 +107,9 @@ export const trainersModule = defineModule({
       verb: Verbs.joined,
       validate: coachesErrors,
       authorize: (e, state) =>
-        (manages(e, state) || selfEnrolledByInvite(e, state)) &&
+        manages(e, state) &&
         !!memberOf(state, e.context.tenant, e.object.id) &&
-        !activeTrainer(state, e.context.tenant, e.object.id) &&
+        mayBeEnrolled(state, e.context.tenant, e.object.id) &&
         coachesFit(e, state),
     },
     'trainers.trainer.updated': {
@@ -249,34 +266,27 @@ export const trainersModule = defineModule({
       authorize: (e, state) =>
         !!trainersOf(state, e.context.tenant).seasons[e.object.id] &&
         (manages(e, state) ||
-          Object.values(trainersOf(state, e.context.tenant).trainers).some(
-            (t) => !t.withdrawn && coachesOf(state, e.context.tenant, t.id).includes(e.actor),
+          activeTrainers(state, e.context.tenant).some((t) =>
+            coachesOf(state, e.context.tenant, t.id).includes(e.actor),
           )),
     },
   },
   projections: [trainersProjection],
   queries: {
-    'trainers.invitedTrainer': (state, args) =>
-      invitedAsTrainer(state, String(args.tenant), String(args.user)) &&
-      !activeTrainer(state, String(args.tenant), String(args.user)),
+    'trainers.needsFile': (state, args) => needsFile(state, String(args.tenant), String(args.user)),
   },
   rules: [
-    {
-      id: 'trainers.enrol-invited',
-      description: 'Joining with a trainer invite enrols the new member in the programme.',
-      when: { type: 'tenancy.member.joined' },
-      if: {
-        query: 'trainers.invitedTrainer',
-        args: { tenant: '{{event.context.tenant}}', user: '{{event.actor}}' },
-        eq: true,
-      },
-      then: [
-        {
-          type: 'trainers.trainer.enrolled',
-          object: { kind: 'trainer', id: '{{event.actor}}' },
-          payload: { coaches: [] },
-        },
-      ],
-    },
+    enrolByRole(
+      'trainers.enrol-invited',
+      'Joining as a trainer enrols the new member in the programme.',
+      'tenancy.member.joined',
+      '{{event.actor}}',
+    ),
+    enrolByRole(
+      'trainers.enrol-promoted',
+      'Receiving the trainer role enrols the member in the programme.',
+      'tenancy.member.rolesChanged',
+      '{{event.object.id}}',
+    ),
   ],
 });

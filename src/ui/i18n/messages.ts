@@ -233,8 +233,8 @@ export const en = {
   'sessions.locationHint': 'Room, building or address (optional)',
   'sessions.groups': 'Groups',
   'sessions.noGroups': 'Create a group of learners first, on the Groups page.',
-  'sessions.coTeachers': 'Other teachers',
-  'sessions.teachers': 'Teachers',
+  'sessions.coTeachers': 'Other trainers',
+  'sessions.teachers': 'Trainers',
   'sessions.video': 'Video',
   'sessions.video.none': 'None (in person)',
   'sessions.video.room': 'Built-in room (small groups)',
@@ -348,7 +348,7 @@ export const en = {
   'videoSettings.server': 'Jitsi server address (https)',
   'keys.notStaff': 'Only the teaching staff can write these records.',
   'keys.notYet':
-    'This device has not received the staff key yet. Open the app on a device of a teacher or admin who already has it, then try again.',
+    'This device has not received the staff key yet. Open the app on a device of a trainer or admin who already has it, then try again.',
   'keys.notReader':
     'Only the trainer, their coaches and the programme’s managers can write these records.',
   'editor.addVideo': 'Add video',
@@ -379,7 +379,7 @@ export const en = {
   'gameBlock.brief':
     'Rework this game into one self-contained HTML file under {max} KB: inline the CSS and JavaScript and any small images as data URLs. Libraries from a CDN are fine. It runs in a sandboxed frame, so do not rely on cookies, localStorage, pop-ups or other files. When a round ends, report the result with:',
   'gameBlock.briefScored':
-    'SCORE is a number from 0 to 100 and PASSED is true or false. Send it once per finished round. The learner passes the exercise with the score their teacher chose.',
+    'SCORE is a number from 0 to 100 and PASSED is true or false. Send it once per finished round. The learner passes the exercise with the score their trainer chose.',
   'gameBlock.briefOptional':
     'SCORE is a number from 0 to 100 and PASSED is true or false. This is optional in a lesson, but lets the game become a scored exercise later.',
   'gameBlock.passHint':
@@ -532,7 +532,7 @@ export const en = {
 
   'role.owner': 'Owner',
   'role.admin': 'Admin',
-  'role.teacher': 'Teacher',
+  'role.teacher': 'Trainer',
   'role.student': 'Student',
   'role.analyst': 'Stats viewer',
 
@@ -592,6 +592,9 @@ export const en = {
     "The week of {week} isn't in your logbook yet: {count} session taught, {hours} h",
   'inbox.logbookTaught_other':
     "The week of {week} isn't in your logbook yet: {count} sessions taught, {hours} h",
+  'inbox.uncoached_one': 'One trainer has no coach and is due a check-in: {names}',
+  'inbox.uncoached_other': '{count} trainers have no coach and are due a check-in: {names}',
+  'inbox.chooseCoach': 'Choose a coach',
   'inbox.logWeek': 'Log it',
   'setup.title': 'Set up {org}',
   'setup.progress': '{done} of {total} steps done',
@@ -609,7 +612,7 @@ export const en = {
   'setup.hint.provider':
     'Name, declaration number and signatory, printed on certificates of completion.',
   'setup.hint.groups': 'Sessions, statistics and records are organised by group.',
-  'setup.hint.invites': 'Create invite links for teachers and learners.',
+  'setup.hint.invites': 'Create invite links for trainers and learners.',
   'setup.enable': 'Enable',
   'setup.hide': 'Hide this checklist',
   'setup.updates': 'Framework updates',
@@ -722,8 +725,8 @@ export const en = {
   'portfolio.toHolder': 'issued to the holder of this portfolio.',
   'portfolio.toOther': 'issued to',
   'portfolio.nothing': 'Nothing to show yet.',
-  'brief.link': 'Share my teacher brief',
-  'brief.title': 'My teacher brief',
+  'brief.link': 'Share my trainer brief',
+  'brief.title': 'My trainer brief',
   'brief.intro':
     'Roughly how much you taught, and the micro-badges you earned, to share with a client or an employer. Like the portfolio, it’s your own statement, signed on this device so it can’t be changed once shared.',
   'brief.hoursSoFar': '{hours} hours of live teaching so far',
@@ -998,9 +1001,8 @@ export const en = {
   'org.inviteRole': 'Role',
   'org.inviteUses': 'Number of uses',
   'org.createInvite': 'Create invite',
-  'org.inviteTrainer': 'Trainer',
   'org.inviteTrainerHint':
-    'A trainer is a teacher enrolled in the trainer programme as soon as they join. Internal or external, they create courses, labs and sessions for any audience; external trainers only see the internal content shared with them.',
+    'Trainers create courses, labs and sessions, and join the trainer programme with the role: a logbook, stars and a grade of their own.',
   'org.inviteReady': 'Share this code:',
   'org.uses': '{uses}/{max} used',
   'org.revoke': 'Revoke',
@@ -1010,7 +1012,7 @@ export const en = {
     'Who follows what is decided by groups: put outside learners or partners in their own groups and share content with those groups.',
 
   'groups.title': 'Groups',
-  'groups.intro': 'Group students and teachers, then share content with a whole group at once.',
+  'groups.intro': 'Group students and trainers, then share content with a whole group at once.',
   'groups.none': 'No groups yet.',
   'groups.create': 'Create group',
   'groups.members_one': '{count} member',
@@ -1044,7 +1046,7 @@ export const en = {
   'nav.skills': 'Skills',
   'skills.title': 'Skills',
   'skills.intro':
-    'Competencies of your organisation as a skill tree. Levels come from finished content and from teachers.',
+    'Competencies of your organisation as a skill tree. Levels come from finished content and from trainers.',
   'skills.manage': 'Manage the framework',
   'skills.empty': 'No competencies yet.',
   'skills.emptyManager':
@@ -1445,7 +1447,7 @@ export const en = {
   'rec.audience': 'For',
   'rec.audience.everyone': 'Everyone',
   'rec.audience.learners': 'Learners',
-  'rec.audience.teachers': 'Teachers',
+  'rec.audience.teachers': 'Trainers',
   'rec.criteria': 'Criteria',
   'rec.why': 'Why you have it',
   'rec.byRule': 'rule: {rule}',
@@ -1532,7 +1534,7 @@ export const en = {
   'fb.title': 'Feedback',
   'fb.ask': 'Ask for feedback',
   'fb.intro':
-    'Ask peers, learners and teachers what they think of your skills, your teaching or your work. A closed request on a skill turns into aptitude points.',
+    'Ask peers, learners and trainers what they think of your skills, your teaching or your work. A closed request on a skill turns into aptitude points.',
   'fb.toAnswer': 'Asked of you',
   'fb.nothingToAnswer': 'Nothing to review.',
   'fb.kind': 'About',
@@ -1550,10 +1552,10 @@ export const en = {
   'fb.received': 'What you received',
   'fb.from.peer': 'Reviews from peers',
   'fb.from.learner': 'Reviews from learners',
-  'fb.from.teacher': 'Reviews from teachers',
+  'fb.from.teacher': 'Reviews from trainers',
   'fb.who.peer': 'peers',
   'fb.who.learner': 'learners',
-  'fb.who.teacher': 'teachers',
+  'fb.who.teacher': 'trainers',
   'fb.average': 'Average rating',
   'fb.noRating': 'No rating yet',
   'fb.receivedHint':
@@ -1598,7 +1600,7 @@ export const en = {
   'fb.comments': 'Comments',
   'fb.a.peer': 'a peer',
   'fb.a.learner': 'a learner',
-  'fb.a.teacher': 'a teacher',
+  'fb.a.teacher': 'a trainer',
   'fb.closeHint':
     'Close the request when you have enough answers: no more reviews are accepted, and the result becomes aptitude points.',
   'fb.closeHintNoSkill':
@@ -1720,11 +1722,11 @@ export const en = {
   'ev.gamification.reward.granted': '{user} earned {xp} XP and {coins} coins',
   'req.count.reviewsFromPeers': 'Number of reviews from peers',
   'req.count.reviewsFromLearners': 'Number of reviews from learners',
-  'req.count.reviewsFromTeachers': 'Number of reviews from teachers',
+  'req.count.reviewsFromTeachers': 'Number of reviews from trainers',
   'req.count.rating': 'Average rating received',
   'req.d.reviewsFromPeers': '{min} reviews from peers',
   'req.d.reviewsFromLearners': '{min} reviews from learners',
-  'req.d.reviewsFromTeachers': '{min} reviews from teachers',
+  'req.d.reviewsFromTeachers': '{min} reviews from trainers',
   'req.d.rating': 'an average rating of {min} or more',
   'ev.feedback.review.submitted': '{actor} reviewed {user} on “{name}”',
   'ev.feedback.course.rated': '{actor} rated the course “{name}”',
@@ -1788,7 +1790,7 @@ export const en = {
   'labs.inProgress': 'In progress',
   'labs.notStarted': 'Not started',
   'labs.scenarios': 'Scenarios',
-  'labs.scenariosHint': 'Teachers add a scenario to a lesson from the lesson editor.',
+  'labs.scenariosHint': 'Trainers add a scenario to a lesson from the lesson editor.',
   'labs.minutes': '{minutes} minutes',
   'labs.ranges': 'Connected ranges',
   'labs.rangesHint':
@@ -1857,8 +1859,8 @@ export const en = {
   'stats.evaluation': 'Evaluations',
   'stats.lastActive': 'Last active',
   'teaching.title': 'Teaching',
-  'teaching.teachers': 'Teachers',
-  'teaching.teacher': 'Teacher',
+  'teaching.teachers': 'Trainers',
+  'teaching.teacher': 'Trainer',
   'teaching.sessions': 'Sessions taught',
   'teaching.hours': '{hours} h in session',
   'teaching.hoursColumn': 'Hours',
@@ -1956,10 +1958,9 @@ export const en = {
   'trainers.coaches': 'Coaches',
   'trainers.manage': 'Run the programme',
   'trainers.theme': 'Rank theme',
-  'trainers.enrol': 'Enrol a trainer',
-  'trainers.member': 'Member',
-  'trainers.pickMember': 'Choose a member',
-  'trainers.enrolButton': 'Enrol',
+  'trainers.byRole':
+    'Everyone with the Trainer role is in the programme. Give or take back the role here:',
+  'trainers.noRole': 'Enrolled without the Trainer role',
   'trainers.coachesTable': 'Trainers and their coaches',
   'trainers.trainer': 'Trainer',
   'trainers.actions': 'Actions',
@@ -2162,7 +2163,7 @@ export const en = {
   'time.of': 'Learning time of {name}',
   'time.whatRecorded': 'What is recorded',
   'time.whatRecordedText':
-    'While a lesson or a lab is open, visible, and you have done something in the last {minutes} minutes (a click, a key, scrolling, a video playing), that time counts. Nothing else is recorded: no screen, no keystrokes, no other tabs. Live sessions count from the register kept by your teacher.',
+    'While a lesson or a lab is open, visible, and you have done something in the last {minutes} minutes (a click, a key, scrolling, a video playing), that time counts. Nothing else is recorded: no screen, no keystrokes, no other tabs. Live sessions count from the register kept by your trainer.',
   'time.whoSees':
     'Your time is encrypted for you, the teaching staff and the statistics viewers of {org}. It is used for your training records and certificates of completion, never to rank people.',
   'time.period': 'Period',
@@ -2843,7 +2844,7 @@ export const fr: Record<MessageKey, string> = {
 
   'role.owner': 'Propriétaire',
   'role.admin': 'Administrateur',
-  'role.teacher': 'Enseignant',
+  'role.teacher': 'Formateur',
   'role.student': 'Étudiant',
   'role.analyst': 'Lecteur des statistiques',
 
@@ -2904,6 +2905,9 @@ export const fr: Record<MessageKey, string> = {
     'La semaine du {week} n’est pas encore dans votre carnet de vol : {count} session animée, {hours} h',
   'inbox.logbookTaught_other':
     'La semaine du {week} n’est pas encore dans votre carnet de vol : {count} sessions animées, {hours} h',
+  'inbox.uncoached_one': 'Un formateur sans coach attend un point : {names}',
+  'inbox.uncoached_other': '{count} formateurs sans coach attendent un point : {names}',
+  'inbox.chooseCoach': 'Choisir un coach',
   'inbox.logWeek': 'La consigner',
   'setup.title': 'Configurer {org}',
   'setup.progress': '{done} étapes sur {total} terminées',
@@ -3323,9 +3327,8 @@ export const fr: Record<MessageKey, string> = {
   'org.inviteRole': 'Rôle',
   'org.inviteUses': 'Nombre d’utilisations',
   'org.createInvite': 'Créer l’invitation',
-  'org.inviteTrainer': 'Formateur',
   'org.inviteTrainerHint':
-    'Un formateur est un enseignant inscrit au programme formateurs dès son arrivée. Interne ou externe, il crée cours, labs et sessions pour tous les publics ; un formateur externe ne voit que le contenu interne partagé avec lui.',
+    'Les formateurs créent cours, labs et séances, et entrent avec ce rôle dans le programme formateurs : carnet de vol, étoiles et grade.',
   'org.inviteReady': 'Partagez ce code :',
   'org.uses': '{uses}/{max} utilisées',
   'org.revoke': 'Révoquer',
@@ -3336,7 +3339,7 @@ export const fr: Record<MessageKey, string> = {
 
   'groups.title': 'Groupes',
   'groups.intro':
-    'Regroupez étudiants et enseignants, puis partagez du contenu avec tout un groupe en une fois.',
+    'Regroupez étudiants et formateurs, puis partagez du contenu avec tout un groupe en une fois.',
   'groups.none': 'Aucun groupe pour le moment.',
   'groups.create': 'Créer le groupe',
   'groups.members_one': '{count} membre',
@@ -3370,7 +3373,7 @@ export const fr: Record<MessageKey, string> = {
   'nav.skills': 'Compétences',
   'skills.title': 'Compétences',
   'skills.intro':
-    'Les compétences de votre organisation sous forme d’arbre. Les niveaux viennent des contenus terminés et des enseignants.',
+    'Les compétences de votre organisation sous forme d’arbre. Les niveaux viennent des contenus terminés et des formateurs.',
   'skills.manage': 'Gérer le référentiel',
   'skills.empty': 'Aucune compétence pour l’instant.',
   'skills.emptyManager':
@@ -3773,7 +3776,7 @@ export const fr: Record<MessageKey, string> = {
   'rec.audience': 'Pour',
   'rec.audience.everyone': 'Tout le monde',
   'rec.audience.learners': 'Apprenants',
-  'rec.audience.teachers': 'Enseignants',
+  'rec.audience.teachers': 'Formateurs',
   'rec.criteria': 'Critères',
   'rec.why': 'Pourquoi vous l’avez',
   'rec.byRule': 'règle : {rule}',
@@ -3860,7 +3863,7 @@ export const fr: Record<MessageKey, string> = {
   'fb.title': 'Avis',
   'fb.ask': 'Demander un avis',
   'fb.intro':
-    'Demandez à vos pairs, apprenants et enseignants ce qu’ils pensent de vos compétences, de votre enseignement ou de votre travail. Une demande close sur une compétence devient des points d’aptitude.',
+    'Demandez à vos pairs, apprenants et formateurs ce qu’ils pensent de vos compétences, de votre enseignement ou de votre travail. Une demande close sur une compétence devient des points d’aptitude.',
   'fb.toAnswer': 'On vous demande votre avis',
   'fb.nothingToAnswer': 'Rien à évaluer.',
   'fb.kind': 'Sujet',
@@ -3878,10 +3881,10 @@ export const fr: Record<MessageKey, string> = {
   'fb.received': 'Ce que vous avez reçu',
   'fb.from.peer': 'Avis de pairs',
   'fb.from.learner': 'Avis d’apprenants',
-  'fb.from.teacher': 'Avis d’enseignants',
+  'fb.from.teacher': 'Avis de formateurs',
   'fb.who.peer': 'pairs',
   'fb.who.learner': 'apprenants',
-  'fb.who.teacher': 'enseignants',
+  'fb.who.teacher': 'formateurs',
   'fb.average': 'Note moyenne',
   'fb.noRating': 'Pas encore de note',
   'fb.receivedHint':
@@ -3926,7 +3929,7 @@ export const fr: Record<MessageKey, string> = {
   'fb.comments': 'Commentaires',
   'fb.a.peer': 'un pair',
   'fb.a.learner': 'un apprenant',
-  'fb.a.teacher': 'un enseignant',
+  'fb.a.teacher': 'un formateur',
   'fb.closeHint':
     'Closez la demande quand vous avez assez de réponses : plus aucun avis n’est accepté et le résultat devient des points d’aptitude.',
   'fb.closeHintNoSkill':
@@ -4048,11 +4051,11 @@ export const fr: Record<MessageKey, string> = {
   'ev.gamification.reward.granted': '{user} a gagné {xp} XP et {coins} pièces',
   'req.count.reviewsFromPeers': 'Nombre d’avis de pairs',
   'req.count.reviewsFromLearners': 'Nombre d’avis d’apprenants',
-  'req.count.reviewsFromTeachers': 'Nombre d’avis d’enseignants',
+  'req.count.reviewsFromTeachers': 'Nombre d’avis de formateurs',
   'req.count.rating': 'Note moyenne reçue',
   'req.d.reviewsFromPeers': '{min} avis de pairs',
   'req.d.reviewsFromLearners': '{min} avis d’apprenants',
-  'req.d.reviewsFromTeachers': '{min} avis d’enseignants',
+  'req.d.reviewsFromTeachers': '{min} avis de formateurs',
   'req.d.rating': 'une note moyenne d’au moins {min}',
   'ev.feedback.review.submitted': '{actor} a évalué {user} sur « {name} »',
   'ev.feedback.course.rated': '{actor} a noté le cours « {name} »',
@@ -4117,7 +4120,7 @@ export const fr: Record<MessageKey, string> = {
   'labs.notStarted': 'Pas commencé',
   'labs.scenarios': 'Scénarios',
   'labs.scenariosHint':
-    'Les enseignants ajoutent un scénario à une leçon depuis l’éditeur de leçon.',
+    'Les formateurs ajoutent un scénario à une leçon depuis l’éditeur de leçon.',
   'labs.minutes': '{minutes} minutes',
   'labs.ranges': 'Ranges connectées',
   'labs.rangesHint':
@@ -4287,10 +4290,9 @@ export const fr: Record<MessageKey, string> = {
   'trainers.coaches': 'Coachs',
   'trainers.manage': 'Piloter le programme',
   'trainers.theme': 'Thème des rangs',
-  'trainers.enrol': 'Inscrire un formateur',
-  'trainers.member': 'Membre',
-  'trainers.pickMember': 'Choisir un membre',
-  'trainers.enrolButton': 'Inscrire',
+  'trainers.byRole':
+    'Toute personne qui a le rôle Formateur est dans le programme. Donnez ou retirez ce rôle ici :',
+  'trainers.noRole': 'Inscription sans le rôle Formateur',
   'trainers.coachesTable': 'Formateurs et leurs coachs',
   'trainers.trainer': 'Formateur',
   'trainers.actions': 'Actions',

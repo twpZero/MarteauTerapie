@@ -78,7 +78,7 @@ describe('feedback journey', () => {
     await user.click(await screen.findByRole('button', { name: 'New badge' }));
     const badge = screen.getByRole('form', { name: 'New badge' });
     await user.type(within(badge).getByLabelText('Name'), 'Liked teacher');
-    await user.selectOptions(within(badge).getByLabelText('For'), 'Teachers');
+    await user.selectOptions(within(badge).getByLabelText('For'), 'Trainers');
     await user.selectOptions(
       within(badge).getByLabelText('Add requirement'),
       'Number of reviews from learners',
@@ -168,7 +168,7 @@ describe('feedback journey', () => {
     const results = await screen.findByRole('region', { name: 'Results' });
     // Tom counts double: (2 × 4.5 + 3) / 3 = 4
     expect(within(results).getAllByLabelText('4 out of 5')).toHaveLength(2); // overall and Accuracy
-    expect(within(results).getByText('— a teacher')).toBeInTheDocument();
+    expect(within(results).getByText('— a trainer')).toBeInTheDocument();
     expect(within(results).queryByText(/Tom/)).not.toBeInTheDocument();
     expect(
       within(results).getByText(

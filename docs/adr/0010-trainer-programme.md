@@ -1,6 +1,7 @@
 # 10. Trainer programme
 
-Status: accepted. Extends [ADR 8](0008-private-records-and-live-sessions.md) with a third
+Status: accepted. Enrolment changed in
+[ADR 33](0033-one-trainer-role-one-profile.md). Extends [ADR 8](0008-private-records-and-live-sessions.md) with a third
 kind of key.
 
 ## Context

@@ -122,6 +122,14 @@ export function Inbox({ tenantId, userId }: { tenantId: string; userId: string }
           to: `/trainers/${item.trainer}`,
           action: t('inbox.checkIn'),
         };
+      case 'uncoached':
+        return {
+          text: tn('inbox.uncoached', item.trainers.length, {
+            names: item.trainers.map(name).join(', '),
+          }),
+          to: '/trainers',
+          action: t('inbox.chooseCoach'),
+        };
       case 'observe': {
         const seen = item.last
           ? t('inbox.observe', { name: name(item.trainer), date: item.last })
