@@ -1,5 +1,5 @@
 import { useLayoutEffect, useMemo, useRef, useState } from 'react';
-import { Link, useSearchParams } from 'react-router-dom';
+import { Link, Navigate, useLocation, useSearchParams } from 'react-router-dom';
 import {
   APTITUDE_DIMENSION,
   foundationsOf,
@@ -14,6 +14,7 @@ import { useI18n } from '../../i18n/I18nProvider';
 import { useRuntimeState } from '../../runtime/RuntimeProvider';
 import { useOrg } from '../../session/RequireOrg';
 import { useFramework, useLocalized } from '../common';
+import { NoSkills, SkillsHeader, useManagesSkills } from '../SkillsHeader';
 import { useTarget } from '../TargetJob';
 import { groupTile, itemsOf, valuesUnder, type TileInfo } from './branches';
 import { layoutBranch, routeLink } from './layout';
@@ -60,8 +61,14 @@ function useColumns() {
   return [ref, columns] as const;
 }
 
+/** Where the forge was before it became the first view of the skills. */
+export function ForgeRedirect() {
+  const { search } = useLocation();
+  return <Navigate to={`/competencies${search}`} replace />;
+}
+
 /**
- * The skill forge: competencies as octagonal tiles, in branches around a hub. A tile is
+ * The skill forge, the first view of the skills: competencies as octagonal tiles, in branches around a hub. A tile is
  * forged once earned and glows when everything it builds on is started.
  */
 export function ForgePage() {
@@ -77,14 +84,19 @@ export function ForgePage() {
   );
   const [params, setParams] = useSearchParams();
   const group = groups.find((g) => g.id === params.get('group'));
+  const framework = useFramework();
+  if (Object.keys(framework.competencies).length === 0) {
+    return (
+      <section className="stack">
+        <SkillsHeader view="forge" />
+        <NoSkills />
+      </section>
+    );
+  }
 
   return (
     <section className="stack">
-      <p>
-        <Link to="/competencies">← {t('skills.title')}</Link>
-      </p>
-      <h1>{t('forge.title')}</h1>
-      <p className="lead">{t('forge.intro')}</p>
+      <SkillsHeader view="forge" />
       {groups.length > 0 && (
         <label className="forge-role">
           {t('forge.whose')}
@@ -126,8 +138,17 @@ export function ForgeView({
   const framework = useFramework();
   const target = useTarget(person);
   const { label } = useLocalized();
-  const [mode, setMode] = useState<Mode>('roles');
-  const { dimension, crosswalk } = MODES.find((m) => m.id === mode)!;
+  const manager = useManagesSkills();
+  const [wanted, setMode] = useState<Mode>();
+  // Only the ways this framework can be split: one without ECSF may still have aptitudes
+  const modes = MODES.filter((m) =>
+    Object.values(framework.values).some((v) => v.dimension === m.dimension && !v.parent),
+  );
+  const {
+    id: mode,
+    dimension,
+    crosswalk,
+  } = modes.find((m) => m.id === wanted) ?? modes[0] ?? MODES[0];
   const branches = Object.values(framework.values)
     .filter((v) => v.dimension === dimension && !v.parent)
     .sort((a, b) => label(a).localeCompare(label(b)));
@@ -142,26 +163,34 @@ export function ForgeView({
 
   return (
     <>
-      <div className="inline" role="group" aria-label={t('forge.arrange')}>
-        <span>{t('forge.arrange')}</span>
-        {MODES.filter((m) => m.id !== 'nice' || framework.dimensions.nice).map((m) => (
-          <button
-            key={m.id}
-            type="button"
-            className={mode === m.id ? undefined : 'secondary'}
-            aria-pressed={mode === m.id}
-            onClick={() => {
-              setMode(m.id);
-              setChosen(undefined);
-            }}
-          >
-            {t(`forge.mode.${m.id}`)}
-          </button>
-        ))}
-      </div>
+      {modes.length > 0 && (
+        <div className="inline" role="group" aria-label={t('forge.arrange')}>
+          <span>{t('forge.arrange')}</span>
+          {modes.map((m) => (
+            <button
+              key={m.id}
+              type="button"
+              className={mode === m.id ? undefined : 'secondary'}
+              aria-pressed={mode === m.id}
+              onClick={() => {
+                setMode(m.id);
+                setChosen(undefined);
+              }}
+            >
+              {t(`forge.mode.${m.id}`)}
+            </button>
+          ))}
+        </div>
+      )}
       {!branch ? (
         <p className="card">
-          {t('forge.empty')} <Link to="/competencies/manage">{t('skills.manage')}</Link>
+          {t('forge.empty')}
+          {manager && (
+            <>
+              {' '}
+              <Link to="/competencies/manage">{t('skills.manage')}</Link>
+            </>
+          )}
         </p>
       ) : (
         <Forge
@@ -253,8 +282,8 @@ function Forge({
               key={b.id}
               className="forge-wheel__spoke"
               style={{
-                left: `calc(50% + ${(Math.cos(angle) * 39).toFixed(2)}% - 3.25rem)`,
-                top: `calc(50% + ${(Math.sin(angle) * 39).toFixed(2)}% - 2.75rem)`,
+                left: `calc(50% + ${(Math.cos(angle) * 38).toFixed(2)}% - 3.25rem)`,
+                top: `calc(50% + ${(Math.sin(angle) * 37).toFixed(2)}% - 3.25rem)`,
               }}
             >
               <button

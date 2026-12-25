@@ -10,7 +10,15 @@ describe('skill forge', () => {
     await acmeWith(user, ['Sara']);
 
     window.location.hash = '#/competencies/forge';
-    expect(await screen.findByText(/No branches yet/)).toBeInTheDocument();
+    // The old address leads to the skills, where a new organisation is told how to start
+    expect(await screen.findByText('No competencies yet.')).toBeInTheDocument();
+    expect(window.location.hash).toBe('#/competencies');
+    expect(screen.getAllByRole('link', { name: 'Manage the framework' })).toHaveLength(2);
+    await switchTo(user, 'Sara');
+    await openPage(user, 'Skills');
+    expect(await screen.findByText('No competencies yet.')).toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: 'Manage the framework' })).not.toBeInTheDocument();
+    await switchTo(user, 'Tom');
 
     await importFrameworks(user);
     const members = Object.values(Object.values(tenancyOf(runtime.state).tenants)[0]!.members);
@@ -23,7 +31,15 @@ describe('skill forge', () => {
     await switchTo(user, 'Sara');
 
     await openPage(user, 'Skills');
-    await user.click(await screen.findByRole('link', { name: 'Skill forge' }));
+    // The forge comes first, the list is one click away
+    const views = await screen.findByRole('navigation', { name: 'Views of the skills' });
+    expect(within(views).getByRole('link', { name: 'Forge' })).toHaveAttribute(
+      'aria-current',
+      'page',
+    );
+    await user.click(within(views).getByRole('link', { name: 'List' }));
+    expect(await screen.findByLabelText('Search')).toBeInTheDocument();
+    await user.click(screen.getByRole('link', { name: 'Forge' }));
     const wheel = await screen.findByRole('list', { name: 'Branches' });
     // The first branch is open; pick the threat intelligence one
     await user.click(
@@ -54,7 +70,7 @@ describe('skill forge', () => {
     expect(
       await screen.findByRole('heading', { level: 3, name: 'Cyber threats' }),
     ).toBeInTheDocument();
-    expect(window.location.hash).toBe('#/competencies/forge');
+    expect(window.location.hash).toBe('#/competencies');
     expect(screen.getByText(/^Opens the way to/)).toHaveTextContent(/Cyber threat actors/);
     await user.pointer({ keys: '[TouchA]', target: threats });
     expect(window.location.hash).toBe(`#/competencies/${ecsfItemId('knowledge', 'Cyber threats')}`);
@@ -123,9 +139,13 @@ describe('skill forge', () => {
       await runtime.dispatch(draft);
     }
 
-    window.location.hash = '#/competencies/forge';
-    await user.selectOptions(await screen.findByLabelText('Whose forge'), 'Blue team');
-    expect(window.location.hash).toContain('group=blue');
+    // A link kept from before opens the same group
+    window.location.hash = '#/competencies/forge?group=blue';
+    expect(await screen.findByLabelText('Whose forge')).toHaveDisplayValue('Blue team');
+    await user.selectOptions(screen.getByLabelText('Whose forge'), 'Mine');
+    expect(window.location.hash).toBe('#/competencies');
+    await user.selectOptions(screen.getByLabelText('Whose forge'), 'Blue team');
+    expect(window.location.hash).toBe('#/competencies?group=blue');
     expect(screen.getByText(/^Blue team, 2 learners: a tile is lit/)).toBeInTheDocument();
     await user.click(
       within(screen.getByRole('list', { name: 'Branches' })).getByRole('button', {

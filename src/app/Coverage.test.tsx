@@ -31,7 +31,7 @@ describe('group coverage', () => {
     await user.selectOptions(await screen.findByLabelText('Show'), 'Cyber Incident Responder');
     expect(screen.getByRole('link', { name: "See the group's forge" })).toHaveAttribute(
       'href',
-      expect.stringMatching(/^#\/competencies\/forge\?group=/),
+      expect.stringMatching(/^#\/competencies\?group=/),
     );
     expect(screen.getByLabelText('Group')).toHaveDisplayValue('Blue team');
     const table = screen.getByRole('table');

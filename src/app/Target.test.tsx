@@ -63,6 +63,7 @@ describe('target job', () => {
 
     // The skill tree shows the target's items only, unless asked otherwise
     await openPage(user, 'Skills');
+    await user.click(await screen.findByRole('link', { name: 'List' }));
     const only = await screen.findByLabelText('Only Cyber Incident Responder');
     expect(only).toBeChecked();
     const count = () => Number(/(\d+)/.exec(screen.getByText(/^\d+ competenc/).textContent!)![1]);

@@ -634,6 +634,8 @@ See [ADR 14](adr/0014-skill-level-scale.md).
   the header and the parts (`PERSON_TABS`, `personPath(id, part)`); `usePersonAccess` says
   which ones a viewer may open. `ui/trainers/Coaching` is the private part;
   `/trainers/:id` redirects.
+- M68 ([ADR 22](adr/0022-skill-forge.md)): `/competencies` is `ForgePage`, `/competencies/list`
+  is `SkillTreePage`; `SkillsHeader` holds what both share. `/competencies/forge` redirects.
 
 ## Path to a backend (no domain refactor)
 

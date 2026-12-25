@@ -14,7 +14,7 @@ that feel, on the platform's theme: a hammer that mends, _marteau thérapie_.
 
 ### Branches and tiers (M39)
 
-- The forge (`/competencies/forge`) shows a wheel of branches around a hammer-and-anvil
+- The forge (first at `/competencies/forge`, see M68) shows a wheel of branches around a hammer-and-anvil
   hub. Branches are the values of a dimension: the 12 ECSF role profiles, or the three
   aptitude types, switched by one toggle. The learner's target job opens first.
 - Each keystone shows how much of its branch is started, as a ring.
@@ -39,6 +39,16 @@ that feel, on the platform's theme: a hammer that mends, _marteau thérapie_.
 - Keystones are buttons with their progress in their name; tiles are links to the skill,
   named with their level and state, reachable with Tab. Pointing at or focusing a tile
   shows it in a side panel: name, level, state, what it builds on.
+
+### The first view of the skills (M68)
+
+- The forge opens at `/competencies`. The text list is the second view, at
+  `/competencies/list`, one click away: a **Forge | List** switch heads both, with the same
+  title and links. The forge answers "how far am I, what's next", which is what people come
+  for; the list is for searching, filtering and grouping.
+- `/competencies/forge` redirects with its `group` parameter.
+- The forge offers only the ways to split it that the framework has. Before any framework,
+  both views say how to start, and link to it for those who may.
 
 ## Consequences
 

@@ -7,21 +7,20 @@ import {
   type LevelInfo,
   type TenantCompetencies,
 } from '@/modules/competency';
-import { can } from '@/modules/tenancy';
 import { useI18n } from '../i18n/I18nProvider';
 import { useRuntimeState } from '../runtime/RuntimeProvider';
 import { useOrg } from '../session/RequireOrg';
 import { LevelPips, useFramework, useLocalized, useSortedCompetencies } from './common';
+import { NoSkills, SkillsHeader } from './SkillsHeader';
 import { useTarget } from './TargetJob';
 
 const HIERARCHY = '__tree__';
 
+/** Every skill in a list to search, filter and group: the other view is the forge. */
 export function SkillTreePage() {
   const { t, tn } = useI18n();
   const { tenantId, userId } = useOrg();
   const framework = useFramework();
-  const manager = useRuntimeState((r) => can(r.state, tenantId, userId, 'competencies.manage'));
-  const staff = useRuntimeState((r) => can(r.state, tenantId, userId, 'sessions.manage'));
   const levels = useRuntimeState((r) => {
     const map = new Map<string, LevelInfo>();
     for (const id of Object.keys(framework.competencies)) {
@@ -58,28 +57,9 @@ export function SkillTreePage() {
 
   return (
     <section className="stack">
-      <header className="page-head">
-        <h1>{t('skills.title')}</h1>
-        <p className="lead">{t('skills.intro')}</p>
-        <p className="inline page-links">
-          <Link className="button" to="/competencies/forge">
-            {t('forge.title')}
-          </Link>
-          <Link to="/competencies/profiles">{t('profiles.title')}</Link>
-          {staff && <Link to="/competencies/coverage">{t('coverage.title')}</Link>}
-          {staff && <Link to="/catalog/gaps">{t('gaps.link')}</Link>}
-          {manager && <Link to="/competencies/manage">{t('skills.manage')}</Link>}
-        </p>
-      </header>
+      <SkillsHeader view="list" />
       {Object.keys(framework.competencies).length === 0 ? (
-        <div className="card stack">
-          <p>{t('skills.empty')}</p>
-          {manager && (
-            <p>
-              {t('skills.emptyManager')} <Link to="/competencies/manage">{t('skills.manage')}</Link>
-            </p>
-          )}
-        </div>
+        <NoSkills />
       ) : (
         <>
           <div className="card inline" role="search">

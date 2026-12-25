@@ -50,6 +50,7 @@ describe('competency journey', () => {
 
     // The tree nests it and can be regrouped by a dimension
     await user.click(screen.getByRole('link', { name: '← Skills' }));
+    await user.click(await screen.findByRole('link', { name: 'List' }));
     const tree = await screen.findByRole('link', { name: 'Networking fundamentals' });
     const item = tree.closest('li')!;
     expect(within(item).getByRole('link', { name: 'Packet crafting' })).toBeInTheDocument();
@@ -94,6 +95,7 @@ describe('competency journey', () => {
     await user.click(await screen.findByRole('link', { name: 'Start' }));
     await user.click(await screen.findByRole('button', { name: 'Mark lesson as complete' }));
     await openPage(user, 'Skills');
+    await user.click(await screen.findByRole('link', { name: 'List' }));
     expect(screen.queryByRole('link', { name: 'Manage the framework' })).not.toBeInTheDocument();
     await user.click(screen.getByLabelText('Only skills I have'));
     expect(screen.getByText('1 competency')).toBeInTheDocument();
@@ -119,6 +121,7 @@ describe('competency journey', () => {
 
     // A know-how item says what each level looks like on the job, with a TWI sheet
     await openPage(user, 'Skills');
+    await user.click(await screen.findByRole('link', { name: 'List' }));
     await user.type(screen.getByLabelText('Search'), 'exploit vulnerabilities');
     await user.click(screen.getByRole('link', { name: 'Identify and exploit vulnerabilities' }));
     const guided = await screen.findByRole('region', { name: 'Levels' });
@@ -133,6 +136,7 @@ describe('competency journey', () => {
     // Tom recognises Sara on Linux; Sara sees it
     await switchTo(user, 'Tom');
     await openPage(user, 'Skills');
+    await user.click(await screen.findByRole('link', { name: 'List' }));
     await user.click(await screen.findByRole('link', { name: 'Linux administration' }));
     const review = screen.getByRole('form', { name: 'Recognise a learner' });
     await user.selectOptions(within(review).getByLabelText('Learner'), 'Sara');
@@ -141,6 +145,7 @@ describe('competency journey', () => {
     expect(await within(review).findByRole('status')).toHaveTextContent('Done.');
     await switchTo(user, 'Sara');
     await openPage(user, 'Skills');
+    await user.click(await screen.findByRole('link', { name: 'List' }));
     await user.click(await screen.findByRole('link', { name: 'Linux administration' }));
     expect(await screen.findByText(/Granted by Tom/)).toBeInTheDocument();
     expect(screen.getByText(/Great lab work/)).toBeInTheDocument();

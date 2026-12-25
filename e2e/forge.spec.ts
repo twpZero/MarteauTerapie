@@ -10,7 +10,7 @@ async function createProfile(page: Page, name: string) {
 }
 
 async function grant(page: Page, skill: string) {
-  await page.goto('/#/competencies');
+  await page.goto('/#/competencies/list');
   await page.getByLabel('Search').fill(skill);
   await page.getByRole('link', { name: skill, exact: true }).click();
   const review = page.getByRole('form', { name: 'Recognise a learner' });
@@ -49,7 +49,6 @@ test('the skill forge lights the tiles a learner earned, by role or by aptitude'
 
   await page.getByLabel('Profile').selectOption({ label: 'Sara' });
   await openPage(page, 'Skills');
-  await page.getByRole('link', { name: 'Skill forge' }).click();
   await expect(page.getByRole('heading', { level: 2, name: /^Penetration Tester/ })).toContainText(
     'your target job',
   );
@@ -127,7 +126,10 @@ test.describe('on a phone', () => {
       timeout: 30_000,
     });
     await openPage(page, 'Skills');
-    await page.getByRole('link', { name: 'Skill forge' }).click();
+    // The first branches show without scrolling
+    await expect(
+      page.getByRole('list', { name: 'Branches' }).getByRole('button').first(),
+    ).toBeInViewport({ ratio: 1 });
     await page.getByRole('button', { name: 'Aptitudes' }).click();
     await page.getByRole('button', { name: /^Knowledge:/ }).click();
     const scroll = page.locator('.forge-board__scroll');
@@ -141,7 +143,7 @@ test.describe('on a phone', () => {
     await expect(
       inspector.getByRole('heading', { name: 'Computer networks security' }),
     ).toBeVisible();
-    expect(page.url()).toContain('/competencies/forge');
+    expect(page.url()).toMatch(/#\/competencies$/);
     // Its links are drawn over the others and listed, in sight while the board scrolls
     await expect(page.locator('.forge-link--focus').first()).toBeAttached();
     const next = inspector.getByRole('link', { name: 'Computer systems vulnerabilities' });

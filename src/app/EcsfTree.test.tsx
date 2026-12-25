@@ -13,6 +13,7 @@ describe('ECSF skill tree', () => {
 
     // The tree nests the pentester's path under its foundations
     await openPage(user, 'Skills');
+    await user.click(await screen.findByRole('link', { name: 'List' }));
     const tools = await screen.findByRole('link', {
       name: 'Use penetration testing tools effectively',
     });
