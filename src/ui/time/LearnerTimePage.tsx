@@ -1,15 +1,12 @@
 import { Link, useParams } from 'react-router-dom';
 import { catalogOf } from '@/modules/catalog';
-import { groupsState, learnersOfGroup } from '@/modules/groups';
 import {
   certificatesOf,
   certificateTitle,
   inForce,
   dayIn,
-  groupTrainingTime,
   IDLE_MINUTES,
   learnerTime,
-  pathTime,
   timeRecordsOf,
   type TimeRecord,
 } from '@/modules/timekeeping';
@@ -51,26 +48,6 @@ export function LearnerTimePage() {
       .map((c) => ({ ...c, title: certificateTitle(r.state, c) })),
   );
   const catalog = useReaderState((r) => catalogOf(r.state));
-  // Trainings over the period: paths with time in them, groups with sessions attended
-  const trainings = useRuntimeState((r) => {
-    const c = catalogOf(r.state);
-    const paths = Object.values(c.paths)
-      .filter((p) => p.tenant === tenantId && !p.archived)
-      .map((p) => ({ path: true, key: `path=${p.id}`, name: p.title, id: p.id }));
-    const groups = Object.values(groupsState(r.state).groups)
-      .filter((g) => g.tenant === tenantId && !g.archived && learnersOfGroup(g).includes(learner))
-      .map((g) => ({ path: false, key: `group=${g.id}`, name: g.name, id: g.id }));
-    return [...paths, ...groups]
-      .map((x) => ({
-        ...x,
-        minutes:
-          (x.path
-            ? pathTime(r.state, tenantId, learner, x.id, period)
-            : groupTrainingTime(r.state, tenantId, learner, x.id, period)
-          )?.realised ?? 0,
-      }))
-      .filter((x) => x.minutes > 0);
-  });
   const locked = useLockedRecords([learner]);
   if (!rights.sees) return <NotFound />;
 
@@ -217,7 +194,7 @@ export function LearnerTimePage() {
                   <td>
                     {c.realised > 0 && (rights.certifies || rights.team) ? (
                       <Link
-                        to={`/time/${learner}/certificate/${c.course}${query}`}
+                        to={`/certificates/new?course=${c.course}&learner=${learner}`}
                         aria-label={t('time.certificateFor', { course: c.title })}
                       >
                         {t('time.certificate')}
@@ -294,22 +271,10 @@ export function LearnerTimePage() {
       )}
 
       <h2>{t('time.certificates')}</h2>
-      {(rights.certifies || rights.team) && trainings.length > 0 && (
-        <>
-          <p className="hint">{t('time.trainingsFollowed')}</p>
-          <ul className="plain">
-            {trainings.map((x) => (
-              <li key={x.key}>
-                <Link to={`/time/${learner}/training?${x.key}&from=${period.from}&to=${period.to}`}>
-                  {x.path
-                    ? t('time.pathCertificate', { name: x.name })
-                    : t('time.groupCertificate', { name: x.name })}
-                </Link>{' '}
-                <span className="muted">{duration(x.minutes)}</span>
-              </li>
-            ))}
-          </ul>
-        </>
+      {(rights.certifies || rights.team) && (
+        <p>
+          <Link to={`/certificates/new?learner=${learner}`}>{t('certs.chooseTitle')}</Link>
+        </p>
       )}
       {certificates.length === 0 ? (
         <p className="muted">{t('time.noCertificates')}</p>

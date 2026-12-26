@@ -48,6 +48,7 @@ function Session({ session, runs }: { session: LiveSession; runs: boolean }) {
   const { tenantId, userId, dispatch } = useOrg();
   const [editing, setEditing] = useState(false);
   const [reason, setReason] = useState('');
+  const nameOf = useDisplayNames();
   const groups = useRuntimeState((r) => groupsState(r.state).groups);
   const rubric = useRuntimeState((r) =>
     session.rubric ? classroomOf(r.state, tenantId).rubrics[session.rubric] : undefined,
@@ -78,7 +79,12 @@ function Session({ session, runs }: { session: LiveSession; runs: boolean }) {
           </>
         )}
         <dt>{t('sessions.groups')}</dt>
-        <dd>{session.groups.map((g) => groups[g]?.name ?? g).join(', ')}</dd>
+        <dd>
+          {[
+            ...session.groups.map((g) => groups[g]?.name ?? g),
+            ...(session.learners ?? []).map(nameOf),
+          ].join(', ')}
+        </dd>
         <dt>{t('sessions.teachers')}</dt>
         <dd>
           <TrainerNames people={session.teachers} />

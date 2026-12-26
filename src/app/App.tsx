@@ -150,8 +150,8 @@ const TimePage = lazy(() => import('@/ui/time/TimePage').then((m) => ({ default:
 const LearnerTimePage = lazy(() =>
   import('@/ui/time/LearnerTimePage').then((m) => ({ default: m.LearnerTimePage })),
 );
-const CertificatePage = lazy(() =>
-  import('@/ui/time/CertificatePage').then((m) => ({ default: m.CertificatePage })),
+const PreparePage = lazy(() =>
+  import('@/ui/certificates/PreparePage').then((m) => ({ default: m.PreparePage })),
 );
 const CertificatesPage = lazy(() =>
   import('@/ui/certificates/CertificatesPage').then((m) => ({ default: m.CertificatesPage })),
@@ -169,15 +169,8 @@ const PrintCertificatesPage = lazy(() =>
     default: m.PrintCertificatesPage,
   })),
 );
-const TrainingCertificatePage = lazy(() =>
-  import('@/ui/time/TrainingCertificates').then((m) => ({
-    default: m.TrainingCertificatePage,
-  })),
-);
-const TrainingCertificatesPage = lazy(() =>
-  import('@/ui/time/TrainingCertificates').then((m) => ({
-    default: m.TrainingCertificatesPage,
-  })),
+const OldCertificateRedirect = lazy(() =>
+  import('@/ui/certificates/PreparePage').then((m) => ({ default: m.OldCertificateRedirect })),
 );
 const ManagePage = lazy(() =>
   import('@/ui/competency/ManagePage').then((m) => ({ default: m.ManagePage })),
@@ -269,13 +262,14 @@ const routes = [
       { path: 'stats/learners/:learnerId', element: org(<LearnerStatsPage />) },
       { path: 'certificates', element: org(<CertificatesPage />) },
       { path: 'certificates/me', element: org(<MyCertificatesPage />) },
+      { path: 'certificates/new', element: org(<PreparePage />) },
       { path: 'certificates/print', element: org(<PrintCertificatesPage />) },
       { path: 'certificates/:certificateId', element: org(<SignedCertificatePage />) },
       { path: 'time', element: org(<TimePage />) },
-      { path: 'time/training', element: org(<TrainingCertificatesPage />) },
+      { path: 'time/training', element: org(<OldCertificateRedirect />) },
       { path: 'time/:learnerId', element: org(<LearnerTimePage />) },
-      { path: 'time/:learnerId/training', element: org(<TrainingCertificatePage />) },
-      { path: 'time/:learnerId/certificate/:courseId', element: org(<CertificatePage />) },
+      { path: 'time/:learnerId/training', element: org(<OldCertificateRedirect />) },
+      { path: 'time/:learnerId/certificate/:courseId', element: org(<OldCertificateRedirect />) },
       { path: 'trainers', element: org(<TrainersPage />) },
       { path: 'trainers/framework', element: org(<TrainerFrameworkPage />) },
       { path: 'trainers/brief', element: org(<TrainerBriefPage />) },

@@ -153,6 +153,9 @@ function MoreLinks({ person, mine }: { person: string; mine: boolean }) {
       </Link>
       {rights.sees && <Link to={`/time/${person}`}>{t('person.time')}</Link>}
       {rights.sees && !mine && <Link to={`/stats/learners/${person}`}>{t('person.stats')}</Link>}
+      {rights.sees && rights.team && !mine && (
+        <Link to={`/certificates/new?learner=${person}`}>{t('certs.prepare')}</Link>
+      )}
       {mine && <Link to="/portfolio">{t('portfolio.nav')}</Link>}
       {mine && <Link to="/badges">{t('person.allBadges')}</Link>}
     </nav>

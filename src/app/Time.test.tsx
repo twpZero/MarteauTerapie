@@ -148,19 +148,20 @@ describe('learning time journey', () => {
     expect(certificate).toHaveTextContent('Olga Owner');
     expect(certificate).toHaveTextContent('0.5 hours followed');
     expect(certificate).toHaveTextContent('At a distance');
-    expect(screen.getByLabelText('Employer named on the certificate')).toHaveValue('ACME Training');
+    expect(screen.getByLabelText('Employer of Sara')).toHaveValue('ACME Training');
     // No legal name yet: HR adds it here, and the certificate prints it
-    expect(screen.getByText(/No legal name yet/)).toBeInTheDocument();
+    await user.click(screen.getByText('No legal name'));
     await user.type(screen.getByRole('textbox', { name: 'Legal name of Sara' }), 'Sara Martin');
     await user.click(screen.getByRole('button', { name: 'Save the legal name' }));
     await waitFor(() => expect(certificate).toHaveTextContent('Sara Martin'));
-    expect(screen.queryByText(/No legal name yet/)).toBeNull();
+    expect(screen.queryByText('No legal name')).toBeNull();
     await user.click(screen.getByRole('button', { name: 'Sign the certificate' }));
     expect(await screen.findByText(/Signed electronically by Olga/)).toBeInTheDocument();
     expect(screen.getByText(/Made at Lyon/)).toBeInTheDocument();
     expect(certificatesOf(runtime.state, tenant, sara)).toMatchObject([
       {
-        course: 'web',
+        title: 'Web basics',
+        courses: ['web'],
         minutes: 30,
         modality: 'distance',
         employer: 'ACME Training',

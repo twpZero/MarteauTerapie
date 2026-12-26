@@ -1,7 +1,12 @@
 import { generateSymmetricKey, open, seal, type EventDraft, type PayloadVault } from '@/core';
 import { accessDrafts, accessModule } from '../access';
 import { catalogDrafts as c, catalogModule } from '../catalog';
-import { classroomDrafts as cl, classroomModule, type SessionInput } from '../classroom';
+import {
+  classroomDrafts as cl,
+  classroomModule,
+  classroomOf,
+  type SessionInput,
+} from '../classroom';
 import { DEFAULT_SETTINGS, gameDrafts, gamificationModule } from '../gamification';
 import { groupDrafts, groupsModule } from '../groups';
 import { acme } from '../testing/org';
@@ -14,10 +19,9 @@ import {
   certificatesOf,
   inForce,
   revocationErrors,
-  groupTrainingTime,
   learnerTime,
   modalityOf,
-  pathTime,
+  pathTraining,
   providerErrors,
   providerReady,
   timeErrors,
@@ -25,6 +29,18 @@ import {
   timekeepingModule,
   timekeepingOf,
   timeRecordsOf,
+  certificateContent,
+  certificateDraft,
+  certificateParts,
+  coursesContent,
+  lastEmployer,
+  sessionsAround,
+  sessionsContent,
+  trainingName,
+  trainingPeople,
+  trainingPeriod,
+  trainingsToCertify,
+  trainingTime,
   type TimePayload,
 } from '.';
 
@@ -252,43 +268,39 @@ describe('timekeeping: hours', () => {
     );
     await h.run(cl.mark('tom', 'acme', 'red-web', { learner: 'sara', status: 'present' }));
 
-    const path = pathTime(h.s(), 'acme', 'sara', 'soc');
+    const now = Date.parse(at('08', '12:00'));
+    const soc = pathTraining(h.s(), 'acme', 'soc', now);
+    expect(soc).toEqual({
+      sessions: ['room', 'red-web'],
+      courses: ['web-101', 'net-201'],
+      open: true,
+    });
+    const path = trainingTime(h.s(), 'acme', 'sara', soc);
+    // A session of a course counts once, as a session
     expect(path).toMatchObject({
-      title: 'SOC analyst',
       realised: 30 + 120 + 60 + 60,
       first: '2026-01-06',
       last: '2026-01-08',
       modality: 'mixed',
     });
-    expect(path!.courses.map((x) => [x.course, x.realised])).toEqual([
-      ['web-101', 210],
+    expect(path.courses.map((x) => [x.course, x.minutes])).toEqual([
+      ['web-101', 30],
       ['net-201', 60],
     ]);
 
     // Blue's training: its own session, and the self-paced work in its course
-    const blue = groupTrainingTime(h.s(), 'acme', 'sara', 'blue');
-    expect(blue).toMatchObject({
-      title: 'Blue team',
+    const blue = sessionsContent(h.s(), 'acme', ['room']);
+    expect(blue).toEqual({ sessions: ['room'], courses: ['web-101'] });
+    expect(trainingTime(h.s(), 'acme', 'sara', blue)).toMatchObject({
       realised: 30 + 120,
-      first: '2026-01-06',
-      last: '2026-01-08',
       modality: 'mixed',
     });
-    expect(blue!.sessions.map((a) => a.session.id)).toEqual(['room']);
     // Only the days of the sessions: the room alone
     expect(
-      groupTrainingTime(h.s(), 'acme', 'sara', 'blue', { from: '2026-01-06', to: '2026-01-06' }),
+      trainingTime(h.s(), 'acme', 'sara', blue, { from: '2026-01-06', to: '2026-01-06' }),
     ).toMatchObject({ realised: 120, modality: 'inPerson' });
-    expect(groupTrainingTime(h.s(), 'acme', 'sara', 'red')).toMatchObject({
-      realised: 30 + 60,
-      modality: 'distance',
-    });
-    expect(groupTrainingTime(h.s(), 'acme', 'sam', 'blue')).toMatchObject({
-      realised: 0,
-      sessions: [],
-    });
-    expect(pathTime(h.s(), 'acme', 'sara', 'ghost')).toBeUndefined();
-    expect(groupTrainingTime(h.s(), 'acme', 'sara', 'ghost')).toBeUndefined();
+    expect(trainingTime(h.s(), 'acme', 'sam', blue)).toMatchObject({ realised: 0, sessions: [] });
+    expect(pathTraining(h.s(), 'acme', 'ghost', now)).toEqual({ sessions: [], courses: [] });
   });
 
   it('uses the organisation time zone for days', async () => {
@@ -451,19 +463,23 @@ describe('timekeeping: certificates', () => {
       'modality',
     ]);
     expect(certificateErrors({ ...ok, course: '', employer: 1 })).toEqual(['course', 'employer']);
-    expect(certificateErrors(undefined)).toContain('one of course, path or group');
+    expect(certificateErrors(undefined)).toContain('sessions or courses');
     // A training path, or a group's sessions with the title it is printed with
     expect(certificateErrors({ ...ok, course: undefined, path: 'soc' })).toEqual([]);
     const group = { ...ok, course: undefined, group: 'blue', sessions: ['s1', 's2'] };
     expect(certificateErrors({ ...group, title: 'SOC week' })).toEqual([]);
     expect(certificateErrors({ ...group, title: ' ' })).toEqual(['title']);
-    expect(certificateErrors({ ...ok, path: 'soc', sessions: ['s1'] })).toEqual([
-      'one of course, path or group',
-      'sessions',
+    expect(certificateErrors({ ...ok, path: 'soc' })).toEqual(['sessions or courses']);
+    // Any sessions and courses, with a title
+    const made = { ...ok, course: undefined, sessions: ['s1'], courses: ['web', 'net'] };
+    expect(certificateErrors({ ...made, title: 'SOC week' })).toEqual([]);
+    expect(certificateErrors(made)).toEqual(['title']);
+    expect(certificateErrors({ ...made, title: 'A', sessions: [], courses: [] })).toEqual([
+      'sessions or courses',
     ]);
     expect(certificateErrors({ ...group, title: 'x'.repeat(201), sessions: 's1' })).toEqual([
-      'title',
       'sessions',
+      'title',
     ]);
     expect(providerErrors({ name: 'x'.repeat(201), colour: 'red' })).toEqual([
       'unknown field colour',
@@ -483,5 +499,194 @@ describe('timekeeping: certificates', () => {
     expect(revocationErrors({ certificate: 'e1', reason: 'Mistake' })).toEqual([]);
     expect(revocationErrors({ reason: '  ' })).toEqual(['certificate', 'reason']);
     expect(revocationErrors(undefined)).toEqual(['certificate', 'reason']);
+  });
+});
+
+describe('timekeeping: trainings', () => {
+  const day = (id: string, date: string, more: Partial<SessionInput> = {}): SessionInput => ({
+    title: `Day ${id}`,
+    groups: ['blue'],
+    start: `${date}T09:00:00.000Z`,
+    end: `${date}T12:00:00.000Z`,
+    meeting: { kind: 'none' },
+    ...more,
+  });
+  const NOW = Date.parse('2026-03-20T00:00:00.000Z');
+  const everyone = { sees: () => true, runs: () => true };
+
+  /** Three days in January, a fourth in March, all attended by Sara; Sam came once. */
+  async function bootcamp() {
+    const h = await setup();
+    for (const [id, date] of [
+      ['d1', '2026-01-12'],
+      ['d2', '2026-01-13'],
+      ['d3', '2026-02-02'],
+      ['d4', '2026-03-16'],
+    ] as const)
+      await h.run(cl.schedule('tom', 'acme', id, day(id, date)));
+    h.advance(NOW - Date.parse('2026-01-08T00:00:00.000Z'));
+    for (const id of ['d1', 'd2', 'd3', 'd4'])
+      await h.run(cl.mark('tom', 'acme', id, { learner: 'sara', status: 'present' }));
+    await h.run(cl.mark('tom', 'acme', 'd2', { learner: 'sam', status: 'present' }));
+    await h.run(cl.mark('tom', 'acme', 'd3', { learner: 'sam', status: 'absent' }));
+    const session = (id: string) => classroomOf(h.s(), 'acme').sessions[id]!;
+    return { ...h, session };
+  }
+
+  it('puts together the sessions of the same people less than 30 days apart', async () => {
+    const h = await bootcamp();
+    const around = (id: string) =>
+      sessionsAround(h.s(), 'acme', h.session(id), NOW).map((s) => s.id);
+    expect(around('d3')).toEqual(['d1', 'd2', 'd3']);
+    expect(around('d4')).toEqual(['d4']);
+    expect(trainingName(h.s(), 'acme', [h.session('d4')])).toBe('Day d4');
+    expect(trainingName(h.s(), 'acme', [h.session('d1'), h.session('d2')])).toBe('Blue team');
+    const content = sessionsContent(h.s(), 'acme', around('d1'));
+    expect(trainingPeriod(h.s(), 'acme', content)).toEqual({
+      from: '2025-12-13',
+      to: '2026-03-04',
+    });
+    expect(trainingPeople(h.s(), 'acme', content)).toEqual(['sam', 'sara']);
+  });
+
+  it('offers what is finished and not certified yet, then no more', async () => {
+    const h = await bootcamp();
+    const ready = () =>
+      trainingsToCertify(h.s(), 'acme', NOW, everyone).map((x) => [x.kind, x.id, x.learners]);
+    expect(ready()).toEqual([
+      ['sessions', 'd4', ['sara']],
+      ['sessions', 'd1', ['sam', 'sara']],
+    ]);
+    const content = sessionsContent(h.s(), 'acme', ['d4']);
+    const [part] = certificateParts(h.s(), 'acme', 'sara', content);
+    await h.run(
+      d.certify('olga', 'acme', 'sara', {
+        ...certificateDraft('March day', part!)!,
+        employer: 'Globex',
+      }),
+    );
+    expect(ready()).toEqual([['sessions', 'd1', ['sam', 'sara']]]);
+    expect(certificateParts(h.s(), 'acme', 'sara', content)[0]!.signed).toMatchObject({
+      title: 'March day',
+      sessions: ['d4'],
+      courses: [],
+    });
+    expect(lastEmployer(h.s(), 'acme', 'sara')).toBe('Globex');
+    expect(lastEmployer(h.s(), 'acme', 'sam')).toBeUndefined();
+    // Correcting it, or nobody running the session, changes what is offered
+    const [again] = certificateParts(h.s(), 'acme', 'sara', content, {
+      correcting: certificatesOf(h.s(), 'acme', 'sara')[0]!.id,
+    });
+    expect(again!.signed).toBeUndefined();
+    expect(trainingsToCertify(h.s(), 'acme', NOW, { sees: () => true, runs: () => false })).toEqual(
+      [],
+    );
+  });
+
+  it('waits for the sessions still to come', async () => {
+    const h = await bootcamp();
+    await h.run(cl.schedule('tom', 'acme', 'd5', day('d5', '2026-03-30')));
+    expect(trainingsToCertify(h.s(), 'acme', NOW, everyone).map((x) => x.id)).toEqual(['d1']);
+  });
+
+  it('draws up one certificate per month when asked', async () => {
+    const h = await bootcamp();
+    const content = sessionsContent(h.s(), 'acme', ['d1', 'd2', 'd3', 'd4']);
+    const parts = certificateParts(h.s(), 'acme', 'sara', content, { monthly: true });
+    expect(parts.map((p) => [p.time.first, p.time.last, p.time.realised])).toEqual([
+      ['2026-01-12', '2026-01-13', 360],
+      ['2026-02-02', '2026-02-02', 180],
+      ['2026-03-16', '2026-03-16', 180],
+    ]);
+    expect(certificateParts(h.s(), 'acme', 'olga', content, { monthly: true })).toHaveLength(1);
+    expect(
+      certificateDraft('None', certificateParts(h.s(), 'acme', 'olga', content)[0]!),
+    ).toBeUndefined();
+  });
+
+  it('certifies a course on its own, and never the same lessons twice', async () => {
+    const h = await setup();
+    await h.run(c.completeLesson('sara', 'acme', 'web-101', 'l1'));
+    await h.run(c.completeLesson('sara', 'acme', 'web-101', 'l2'));
+    const now = Date.parse('2026-01-09T00:00:00.000Z');
+    const ready = () => trainingsToCertify(h.s(), 'acme', now, everyone).map((x) => [x.kind, x.id]);
+    expect(ready()).toEqual([['course', 'web-101']]);
+    const web = coursesContent(h.s(), 'acme', ['web-101'], now);
+    expect(trainingPeople(h.s(), 'acme', web)).toEqual(['sara']);
+    expect(trainingPeriod(h.s(), 'acme', web)).toEqual({});
+    // Signed the old way, naming the course: still known
+    await h.run(
+      d.certify('olga', 'acme', 'sara', {
+        course: 'web-101',
+        from: '2026-01-05',
+        to: '2026-01-08',
+        minutes: 30,
+        modality: 'distance',
+      }),
+    );
+    expect(ready()).toEqual([]);
+    expect(certificateParts(h.s(), 'acme', 'sara', web)[0]!.signed).toBeDefined();
+    const [old] = certificatesOf(h.s(), 'acme', 'sara');
+    expect(certificateContent(h.s(), 'acme', old!)).toMatchObject({ courses: ['web-101'] });
+
+    // A later session of the same course only adds its own hours
+    h.advance(3 * 86_400_000);
+    await h.run(
+      cl.schedule('tom', 'acme', 'later', day('later', '2026-01-10', { course: 'web-101' })),
+    );
+    await h.run(cl.mark('tom', 'acme', 'later', { learner: 'sara', status: 'present' }));
+    const [part] = certificateParts(
+      h.s(),
+      'acme',
+      'sara',
+      sessionsContent(h.s(), 'acme', ['later']),
+    );
+    expect(part!.signed).toBeUndefined();
+    expect(part!.time.realised).toBe(180);
+  });
+
+  it('certifies a finished path rather than each of its courses', async () => {
+    const h = await setup();
+    await h.run(c.createPath('tom', 'acme', 'soc', { title: 'SOC', courses: ['web-101'] }));
+    await h.run(cl.schedule('tom', 'acme', 's1', day('s1', '2026-01-06', { course: 'web-101' })));
+    const session = classroomOf(h.s(), 'acme').sessions.s1!;
+    expect(trainingName(h.s(), 'acme', [session, { ...session, id: 's2' }])).toBe('Web basics');
+    for (const l of ['l1', 'l2']) await h.run(c.completeLesson('sara', 'acme', 'web-101', l));
+    const now = Date.parse('2026-01-09T00:00:00.000Z');
+    const ready = (sees = true) =>
+      trainingsToCertify(h.s(), 'acme', now, { sees: () => sees, runs: () => false });
+    expect(ready().map((x) => [x.kind, x.title])).toEqual([['path', 'SOC']]);
+    expect(ready(false)).toEqual([]);
+    // A certificate for a group's sessions, signed before certificates listed their content
+    await h.run(cl.mark('tom', 'acme', 's1', { learner: 'sara', status: 'present' }));
+    const old = {
+      title: 'Blue week',
+      group: 'blue',
+      from: '2026-01-05',
+      to: '2026-01-08',
+      minutes: 210,
+      modality: 'mixed' as const,
+    };
+    await h.run(d.certify('olga', 'acme', 'sara', old));
+    const [first] = certificatesOf(h.s(), 'acme', 'sara');
+    expect(certificateContent(h.s(), 'acme', first!)).toMatchObject({ sessions: ['s1'] });
+    expect(certificateContent(h.s(), 'acme', { ...first!, sessions: ['s1'] })).toEqual({
+      sessions: ['s1'],
+      courses: ['web-101'],
+    });
+    expect(ready()).toEqual([]);
+  });
+
+  it('follows people invited by name, without any group', async () => {
+    const h = await setup();
+    const alone = day('one', '2026-01-07', { groups: [], learners: ['sara', 'sara'] });
+    await h.run(cl.schedule('tom', 'acme', 'one', alone));
+    await h.run(cl.mark('tom', 'acme', 'one', { learner: 'sara', status: 'present' }));
+    const content = sessionsContent(h.s(), 'acme', ['one']);
+    expect(trainingPeople(h.s(), 'acme', content)).toEqual(['sara']);
+    expect(trainingTime(h.s(), 'acme', 'sara', content).realised).toBe(180);
+    await expect(
+      h.run(cl.schedule('tom', 'acme', 'two', { ...alone, learners: ['stranger'] })),
+    ).rejects.toThrow();
   });
 });

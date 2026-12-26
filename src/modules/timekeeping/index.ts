@@ -2,6 +2,7 @@ export * from './types';
 export * from './state';
 export * from './queries';
 export * from './registry';
+export * from './trainings';
 export {
   timekeepingModule,
   timeErrors,

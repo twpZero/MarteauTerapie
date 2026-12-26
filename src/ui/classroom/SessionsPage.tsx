@@ -10,6 +10,7 @@ import {
 import { groupsState } from '@/modules/groups';
 import { can } from '@/modules/tenancy';
 import { newId } from '../common/ids';
+import { useDisplayNames } from '../common/names';
 import { useI18n } from '../i18n/I18nProvider';
 import { useRuntimeState } from '../runtime/RuntimeProvider';
 import { useOrg } from '../session/RequireOrg';
@@ -92,6 +93,7 @@ function SessionList({
 }) {
   const { t } = useI18n();
   const { tenantId, userId } = useOrg();
+  const name = useDisplayNames();
   const groups = useRuntimeState((r) => groupsState(r.state).groups);
   const attendance = useRuntimeState((r) => classroomOf(r.state, tenantId).attendance);
   if (sessions.length === 0) return <p className="hint">{empty}</p>;
@@ -115,7 +117,10 @@ function SessionList({
                 {formatSlot(s.start, s.end, locale)}
                 {s.location && ` · ${s.location}`}
                 {' · '}
-                {s.groups.map((g) => groups[g]?.name ?? g).join(', ')}
+                {[
+                  ...s.groups.map((g) => groups[g]?.name ?? g),
+                  ...(s.learners ?? []).map(name),
+                ].join(', ')}
               </div>
             </div>
           </li>

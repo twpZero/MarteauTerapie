@@ -3,7 +3,7 @@ import { resourceOf } from '../access';
 import { canEditCourse, canSeeCourse, catalogOf, progressOf } from '../catalog';
 import { classroomOf } from '../classroom';
 import { groupsState, groupsWithRole, learnersOfGroup } from '../groups';
-import { can, tenancyOf } from '../tenancy';
+import { can, memberOf, tenancyOf } from '../tenancy';
 import { activityOf } from './activity';
 
 /**
@@ -16,6 +16,8 @@ export interface StatsScope {
   groups: string[];
   /** Courses whose every learner counts, not only those of the scope's groups. */
   courses: string[];
+  /** People a teacher invited by name to a session, outside any group. */
+  learners?: string[];
 }
 
 export function statsScope(state: StateView, tenant: string, user: string): StatsScope {
@@ -32,9 +34,12 @@ export function statsScope(state: StateView, tenant: string, user: string): Stat
     groupsWithRole(state, tenant, user, ['manager', 'viewer']).map((g) => g.id),
   );
   const teaches = can(state, tenant, user, 'sessions.manage');
+  const invited = new Set<string>();
   if (teaches) {
     for (const s of Object.values(classroomOf(state, tenant).sessions)) {
-      if (s.teachers.includes(user)) s.groups.forEach((g) => groups.add(g));
+      if (!s.teachers.includes(user)) continue;
+      s.groups.forEach((g) => groups.add(g));
+      s.learners?.forEach((u) => invited.add(u));
     }
   }
   return {
@@ -43,11 +48,12 @@ export function statsScope(state: StateView, tenant: string, user: string): Stat
     courses: teaches
       ? courses.filter((c) => canEditCourse(state, tenant, user, c.id)).map((c) => c.id)
       : [],
+    ...(invited.size ? { learners: [...invited].sort() } : {}),
   };
 }
 
 export const hasStats = (scope: StatsScope) =>
-  scope.all || scope.groups.length > 0 || scope.courses.length > 0;
+  scope.all || scope.groups.length > 0 || scope.courses.length > 0 || !!scope.learners?.length;
 
 /**
  * Learners of the organisation: members with the student role, except those who only
@@ -69,7 +75,7 @@ export function learnersOfTenant(state: StateView, tenant: string): string[] {
 export function learnersInScope(state: StateView, tenant: string, scope: StatsScope): string[] {
   if (scope.all) return learnersOfTenant(state, tenant);
   const { groups } = groupsState(state);
-  const learners = new Set<string>();
+  const learners = new Set(scope.learners?.filter((u) => memberOf(state, tenant, u)) ?? []);
   for (const id of scope.groups) {
     const g = groups[id];
     if (g) learnersOfGroup(g).forEach((u) => learners.add(u));

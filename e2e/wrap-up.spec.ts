@@ -61,4 +61,11 @@ test('a teacher wraps up a past session on one screen', async ({ page }) => {
   await expect(page.getByRole('list', { name: 'To finish' })).toHaveText(
     '✓ Register: 2 of 2 marked · done',
   );
+
+  // The certificates follow from the session: nobody to pick, no hours to type
+  await page.getByRole('link', { name: 'Prepare certificates' }).click();
+  const people = page.getByRole('list', { name: 'People' });
+  await expect(people.getByRole('checkbox', { name: 'Sara' })).toBeChecked();
+  await expect(people.getByRole('checkbox', { name: 'Sam' })).toBeChecked();
+  await expect(people).toContainText('2 h 00');
 });

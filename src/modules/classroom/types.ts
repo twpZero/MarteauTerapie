@@ -14,11 +14,16 @@ export const ROOM_LIMIT = 6;
 /** Competencies a session can focus on at most. */
 export const MAX_FOCUS = 60;
 
+/** People a session can invite by name, besides its groups. */
+export const MAX_INVITED = 200;
+
 export interface SessionInput {
   title: string;
   description?: string;
   course?: string;
   groups: string[];
+  /** People invited by name, besides its groups: a one-to-one, a catch-up, a guest. */
+  learners?: string[];
   /** Who runs it, besides its author. */
   teachers?: string[];
   start: string;

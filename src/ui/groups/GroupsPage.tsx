@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from 'react';
-import { Navigate } from 'react-router-dom';
+import { Link, Navigate } from 'react-router-dom';
 import {
   canManageGroup,
   groupDrafts as g,
@@ -111,6 +111,11 @@ function GroupCard({ group, tenant, userId }: { group: Group; tenant: Tenant; us
       <h2 id={`${group.id}-title`}>{group.name}</h2>
       {group.description && <p className="muted">{group.description}</p>}
       <p>{tn('groups.members', Object.keys(group.members).length)}</p>
+      {manage && (
+        <p>
+          <Link to={`/certificates/new?group=${group.id}`}>{t('certs.prepare')}</Link>
+        </p>
+      )}
       <ul className="plain">
         {Object.entries(group.members).map(([id, role]) => (
           <li key={id} className="row">

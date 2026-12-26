@@ -122,6 +122,13 @@ function WrapUp({ session }: { session: LiveSession }) {
           <p role="status" className={left ? 'hint' : 'callout'}>
             {left ? tn('wrapUp.left', left) : t('wrapUp.allDone')}
           </p>
+          {registered && w.learners.length > 0 && (
+            <p>
+              <Link className="button" to={`/certificates/new?session=${session.id}`}>
+                {t('certs.prepare')}
+              </Link>
+            </p>
+          )}
           <Attendance session={session} unmarked={w.unmarked} />
           {w.focus.length > 0 && w.attended.length > 0 && (
             <section className="card stack" aria-labelledby="wrap-ratings">

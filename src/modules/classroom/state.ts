@@ -1,6 +1,6 @@
 import { defineProjection, type StateView } from '@/core';
 import { groupsState } from '../groups';
-import { can } from '../tenancy';
+import { can, memberOf } from '../tenancy';
 import type {
   AttendancePayload,
   AttendanceRecord,
@@ -42,10 +42,12 @@ export function canRunSession(
   return session.teachers.includes(userId) || can(state, tenant, userId, 'tenant.manage');
 }
 
-/** Learners expected in a session: members of its groups, managers and teachers aside. */
+/** Learners expected in a session: its groups' members and people invited by name. */
 export function learnersOf(state: StateView, session: LiveSession): string[] {
   const { groups } = groupsState(state);
-  const learners = new Set<string>();
+  const learners = new Set(
+    session.learners?.filter((u) => memberOf(state, session.tenant, u)) ?? [],
+  );
   for (const id of session.groups) {
     const g = groups[id];
     if (!g || g.archived || g.tenant !== session.tenant) continue;
@@ -123,6 +125,7 @@ const clean = (p: SessionInput) => ({
   ...(p.description?.trim() ? { description: p.description.trim() } : {}),
   ...(p.course ? { course: p.course } : {}),
   groups: [...new Set(p.groups)],
+  ...(p.learners?.length ? { learners: [...new Set(p.learners)] } : {}),
   start: p.start,
   end: p.end,
   ...(p.location?.trim() ? { location: p.location.trim() } : {}),

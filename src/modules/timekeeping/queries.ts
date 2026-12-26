@@ -2,7 +2,6 @@ import type { StateView } from '@/core';
 import { catalogOf, progressOf } from '../catalog';
 import { classroomOf, type AttendanceRecord, type LiveSession } from '../classroom';
 import { dayOf, tenantGame } from '../gamification';
-import { groupsState } from '../groups';
 import { timekeepingOf } from './state';
 import type { ActivityKind, Certificate, Modality, TimeRecord } from './types';
 
@@ -111,7 +110,7 @@ export interface CourseTime {
 
 const minutes = (seconds: number) => Math.round(seconds / 60);
 
-function courseTime(
+export function courseTime(
   state: StateView,
   tenant: string,
   learner: string,
@@ -219,7 +218,7 @@ export function learnerTime(
   };
 }
 
-const modalityFrom = (attended: Attended[], selfPaced: boolean): Modality => {
+export const modalityFrom = (attended: Attended[], selfPaced: boolean): Modality => {
   const present = attended.filter((a) => a.minutes > 0);
   const inPerson = present.some((a) => a.session.meeting.kind === 'none');
   const distance = selfPaced || present.some((a) => a.session.meeting.kind !== 'none');
@@ -232,92 +231,6 @@ const modalityFrom = (attended: Attended[], selfPaced: boolean): Modality => {
  */
 export function modalityOf(time: CourseTime): Modality {
   return modalityFrom(time.sessions, time.active > 0 || time.standard + time.measured > 0);
-}
-
-/** What a training of several courses or sessions is worth, for one certificate. */
-export interface TrainingTime {
-  title: string;
-  /** The courses it counts, with their time */
-  courses: CourseTime[];
-  /** Live sessions it counts */
-  sessions: Attended[];
-  /** Minutes actually followed */
-  realised: number;
-  first?: string;
-  last?: string;
-  modality: Modality;
-}
-
-const span = (days: (string | undefined)[]) => {
-  const sorted = days.filter((d): d is string => !!d).sort();
-  return sorted.length ? { first: sorted[0], last: sorted.at(-1) } : {};
-};
-
-/** A training path followed over a period: every course it points at. */
-export function pathTime(
-  state: StateView,
-  tenant: string,
-  learner: string,
-  pathId: string,
-  period: Period = {},
-): TrainingTime | undefined {
-  const catalog = catalogOf(state);
-  const path = catalog.paths[pathId];
-  if (!path || path.tenant !== tenant) return undefined;
-  const records = timeRecordsOf(state, tenant, learner, period);
-  const courses = path.courses
-    .filter((id) => catalog.courses[id]?.tenant === tenant)
-    .map((id) => courseTime(state, tenant, learner, id, period, records));
-  return {
-    title: path.title,
-    courses,
-    sessions: courses.flatMap((c) => c.sessions),
-    realised: courses.reduce((n, c) => n + c.realised, 0),
-    ...span(courses.flatMap((c) => [c.first, c.last])),
-    modality: modalityFrom(
-      courses.flatMap((c) => c.sessions),
-      courses.some((c) => c.active > 0 || c.standard + c.measured > 0),
-    ),
-  };
-}
-
-/**
- * A group's training over a period, often a few days: the group's live sessions the
- * learner attended, and the self-paced work done meanwhile in the courses those sessions
- * belong to. Other groups' sessions of the same courses don't count.
- */
-export function groupTrainingTime(
-  state: StateView,
-  tenant: string,
-  learner: string,
-  groupId: string,
-  period: Period = {},
-): TrainingTime | undefined {
-  const group = groupsState(state).groups[groupId];
-  if (!group || group.tenant !== tenant) return undefined;
-  const sessions = sessionsAttended(state, tenant, learner, period).filter((a) =>
-    a.session.groups.includes(groupId),
-  );
-  const records = timeRecordsOf(state, tenant, learner, period);
-  const ids = [...new Set(sessions.flatMap((a) => a.session.course ?? []))];
-  const courses = ids
-    .filter((id) => catalogOf(state).courses[id]?.tenant === tenant)
-    .map((id) => courseTime(state, tenant, learner, id, period, records));
-  const selfPaced = courses.reduce((n, c) => n + c.standard + c.measured, 0);
-  const attended = sessions.filter((a) => a.minutes > 0);
-  return {
-    title: group.name,
-    courses,
-    sessions,
-    realised: selfPaced + sessions.reduce((n, a) => n + a.minutes, 0),
-    ...span([
-      ...attended.map((a) => dayIn(state, tenant, a.session.start)),
-      ...courses.flatMap((c) =>
-        c.lessons.flatMap((l) => (l.completed ? [dayIn(state, tenant, l.completed)] : [])),
-      ),
-    ]),
-    modality: modalityFrom(sessions, selfPaced > 0),
-  };
 }
 
 /** Certificates issued to a learner, newest first. */

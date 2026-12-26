@@ -640,6 +640,10 @@ See [ADR 14](adr/0014-skill-level-scale.md).
   certificates (`certificateBatches`, `certificateReference`, `inForce`);
   `timekeeping.certificate.revoked` withdraws one and `replaces` corrects one.
   `ui/certificates` holds the tab, the printed document and the signed page.
+- M70 (ADR 34): a training is any sessions and any courses (`timekeeping/trainings`).
+  `trainingTime` adds up its hours, `certificateParts` leaves out what an earlier certificate
+  covers, `trainingsToCertify` lists what is finished. `ui/certificates/PreparePage` is the
+  one screen that draws certificates up. A session may invite `learners` by name.
 
 ## Path to a backend (no domain refactor)
 

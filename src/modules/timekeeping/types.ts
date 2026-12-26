@@ -51,17 +51,19 @@ export type Nature = (typeof NATURES)[number];
 /**
  * A certificate of completion as it was signed: the hours actually followed over the
  * period, kept so that the evidence it rests on can be shown later. Private, like time.
- * It covers one course, a training path (its courses), or a group's sessions over the
- * period (a training of a few days), exactly one of the three.
+ * It covers a training: the live sessions and the self-paced courses it is made of.
+ * Older certificates name one course, one path or one group instead.
  */
 export interface CertificatePayload {
   course?: string;
   path?: string;
   group?: string;
-  /** Title of the training as printed, for a group's sessions. */
+  /** Title of the training as printed. */
   title?: string;
-  /** Sessions counted, for a group's sessions. */
+  /** Sessions counted. */
   sessions?: string[];
+  /** Courses whose self-paced work is counted. */
+  courses?: string[];
   /** Period, YYYY-MM-DD, inclusive. */
   from: string;
   to: string;
