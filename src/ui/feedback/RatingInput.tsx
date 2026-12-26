@@ -8,11 +8,13 @@ export function RatingInput({
   legend,
   name,
   value,
+  optional = false,
   onChange,
 }: {
   legend: string;
   name: string;
   value: number | undefined;
+  optional?: boolean;
   onChange: (value: number) => void;
 }) {
   const { t } = useI18n();
@@ -27,7 +29,7 @@ export function RatingInput({
             value={v}
             checked={value === v}
             onChange={() => onChange(v)}
-            required
+            required={!optional}
           />
           {v}
         </label>

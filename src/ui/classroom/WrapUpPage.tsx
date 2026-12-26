@@ -30,6 +30,7 @@ import { useRuntimeState } from '../runtime/RuntimeProvider';
 import { useOrg } from '../session/RequireOrg';
 import { personPath } from '../people/access';
 import { useProgramme, useText } from '../trainers/useTrainers';
+import { CheckinResults } from './checkin/CheckinResults';
 import { keyProblem } from './keys';
 import { Evaluations } from './SessionPage';
 import { formatSlot } from './time';
@@ -166,6 +167,7 @@ function WrapUp({ session }: { session: LiveSession }) {
             </section>
           )}
           {session.rubric && <RubricPart session={session} />}
+          <CheckinResults session={session} />
           {me && programme && <LogbookPart framework={programme} trainer={me} session={session} />}
         </>
       )}

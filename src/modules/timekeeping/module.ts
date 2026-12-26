@@ -83,7 +83,12 @@ export function resultsErrors(p: unknown): string[] {
     skills.length > 500 ||
     !skills.every(
       (s) =>
-        named(s) && isRef(s.id) && (s.rating === undefined || RATINGS.includes(s.rating as never)),
+        named(s) &&
+        isRef(s.id) &&
+        (s.rating === undefined || RATINGS.includes(s.rating as never)) &&
+        [s.self?.before, s.self?.after].every(
+          (v) => v === undefined || RATINGS.includes(v as never),
+        ),
     )
   )
     errors.push('skills');

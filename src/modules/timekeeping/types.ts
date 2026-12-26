@@ -53,7 +53,13 @@ export type Nature = (typeof NATURES)[number];
 /** What a learner showed during a training, kept with the certificate signed for it. */
 export interface TrainingResults {
   /** Skills the training aimed at or trainers rated, as named when it was signed. */
-  skills: { id: string; title: string; rating?: RatingValue }[];
+  skills: {
+    id: string;
+    title: string;
+    rating?: RatingValue;
+    /** How the person placed themselves, if they and the signatory kept it */
+    self?: { before?: number; after?: number };
+  }[];
   /** Rubrics filled in (score from 0 to 1), and exercises passed in its courses. */
   checks: ({ title: string; score: number } | { title: string; passed: number; of: number })[];
 }

@@ -80,6 +80,7 @@ function Prepare({ start, now }: { start: Start; now: number }) {
   const [period, setPeriod] = useState(start.period);
   const [nature, setNature] = useState<Nature>((correcting ?? request)?.nature ?? 'training');
   const [monthly, setMonthly] = useState(!!request?.monthly);
+  const [progress, setProgress] = useState(true);
   const [picked, setPicked] = useState<Record<string, boolean>>({});
   const [employers, setEmployers] = useState<Record<string, string>>({});
   // Kept when signing stops half way, so that the rest joins the same training
@@ -139,8 +140,13 @@ function Prepare({ start, now }: { start: Start; now: number }) {
   // The attestation's results are taken when signing, for the sessions and courses counted
   const resultsOf = useRuntimeState(
     (r) => (learner: string, counted: TrainingContent) =>
-      trainingResults(r.state, tenantId, learner, counted, (id) =>
-        loc.name(framework.competencies[id], id),
+      trainingResults(
+        r.state,
+        tenantId,
+        learner,
+        counted,
+        (id) => loc.name(framework.competencies[id], id),
+        { self: progress },
       ),
   );
   const finish = ({ row, draft }: (typeof documents)[number]) => ({
@@ -267,6 +273,16 @@ function Prepare({ start, now }: { start: Start; now: number }) {
             ))}
             <p className="hint">{t('certs.datesHint')}</p>
           </fieldset>
+          {rights.certifies && (
+            <label className="check">
+              <input
+                type="checkbox"
+                checked={progress}
+                onChange={(e) => setProgress(e.target.checked)}
+              />
+              {t('attest.keepProgress')}
+            </label>
+          )}
           {!correcting && (
             <label className="check">
               <input
