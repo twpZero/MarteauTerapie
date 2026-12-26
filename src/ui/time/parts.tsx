@@ -81,7 +81,7 @@ const FIELDS = [
 ] as const satisfies readonly (keyof ProviderSettings)[];
 
 /** The training provider's details, printed on certificates. */
-export function ProviderForm() {
+export function ProviderForm({ open }: { open?: boolean }) {
   const { t } = useI18n();
   const { tenantId, userId, dispatch } = useOrg();
   const saved = useRuntimeState((r) => timekeepingOf(r.state, tenantId).provider);
@@ -94,7 +94,7 @@ export function ProviderForm() {
     void save.run().then(setDone);
   };
   return (
-    <details className="card">
+    <details className="card" open={open}>
       <summary>{t('time.provider')}</summary>
       <form className="stack" onSubmit={submit} aria-label={t('time.provider')}>
         <p className="hint">{t('time.providerHint')}</p>

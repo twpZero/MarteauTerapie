@@ -78,7 +78,7 @@ test('a learner’s active time reaches HR, who signs a certificate of completio
   await expect(team.getByRole('row', { name: /Sara/ })).toContainText('30 min', {
     timeout: 30_000,
   });
-  await olga.getByText('Training provider details').click();
+  await openPage(olga, 'Certificates');
   const provider = olga.getByRole('form', { name: 'Training provider details' });
   await provider.getByLabel('Organisation name').fill('ACME Training');
   await provider.getByLabel('Activity declaration number').fill('11 75 12345 75');
@@ -86,7 +86,7 @@ test('a learner’s active time reaches HR, who signs a certificate of completio
   await provider.getByLabel('Signatory’s role').fill('Director');
   await provider.getByLabel('City (for “made at”)').fill('Lyon');
   await provider.getByRole('button', { name: 'Save' }).click();
-  await expect(provider.getByText('Saved.')).toBeVisible();
+  await openPage(olga, 'Learning time');
   await olga.screenshot({ path: testInfo.outputPath('learning-time-team.png'), fullPage: true });
 
   await team.getByRole('link', { name: 'Sara' }).click();
@@ -103,4 +103,18 @@ test('a learner’s active time reaches HR, who signs a certificate of completio
   // The certificate reaches Sara's device
   await sara.reload();
   await expect(sara.getByRole('link', { name: 'Web basics' })).toBeVisible({ timeout: 30_000 });
+  await openPage(sara, 'Certificates');
+  await sara.getByRole('link', { name: 'Web basics' }).click();
+  await expect(sara.getByRole('article', { name: 'Certificate of completion' })).toContainText(
+    'Signed electronically by Olga',
+  );
+
+  // HR finds it by its employer, then withdraws it with a reason
+  await openPage(olga, 'Certificates');
+  await olga.getByRole('searchbox', { name: 'Search' }).fill('acme web');
+  await olga.getByRole('link', { name: 'Sara' }).click();
+  await olga.getByText('Cancel…').click();
+  await olga.getByLabel('Reason').fill('Wrong employer');
+  await olga.getByRole('button', { name: 'Cancel this certificate' }).click();
+  await expect(certificate).toContainText('Wrong employer');
 });

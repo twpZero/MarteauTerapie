@@ -3,13 +3,14 @@ import { catalogOf } from '@/modules/catalog';
 import { groupsState, learnersOfGroup } from '@/modules/groups';
 import {
   certificatesOf,
+  certificateTitle,
+  inForce,
   dayIn,
   groupTrainingTime,
   IDLE_MINUTES,
   learnerTime,
   pathTime,
   timeRecordsOf,
-  type Certificate,
   type TimeRecord,
 } from '@/modules/timekeeping';
 import { formatDay } from '../classroom/time';
@@ -44,7 +45,11 @@ export function LearnerTimePage() {
   const time = useReaderState((r) => learnerTime(r.state, tenantId, learner, period));
   const log = useRuntimeState((r) => timeRecordsOf(r.state, tenantId, learner, period));
   const dayOf = useRuntimeState((r) => (iso: string) => dayIn(r.state, tenantId, iso));
-  const certificates = useRuntimeState((r) => certificatesOf(r.state, tenantId, learner));
+  const certificates = useReaderState((r) =>
+    certificatesOf(r.state, tenantId, learner)
+      .filter(inForce)
+      .map((c) => ({ ...c, title: certificateTitle(r.state, c) })),
+  );
   const catalog = useReaderState((r) => catalogOf(r.state));
   // Trainings over the period: paths with time in them, groups with sessions attended
   const trainings = useRuntimeState((r) => {
@@ -76,17 +81,6 @@ export function LearnerTimePage() {
     return parts.filter(Boolean).join(' › ');
   };
   const sessions = time.courses.flatMap((c) => c.sessions);
-  const certificateName = (c: Certificate) =>
-    c.course
-      ? (catalog.courses[c.course]?.title ?? c.course)
-      : c.path
-        ? (catalog.paths[c.path]?.title ?? c.path)
-        : (c.title ?? '');
-  const certificateLink = (c: Certificate) =>
-    c.course
-      ? `/time/${learner}/certificate/${c.course}?id=${c.id}`
-      : `/time/${learner}/training?${c.path ? `path=${c.path}` : `group=${c.group}`}&from=${c.from}&to=${c.to}&id=${c.id}`;
-
   const exportEvidence = () => {
     const rows: (string | number)[][] = [
       [t('time.evidenceFor', { name: name(learner) }), `${period.from} → ${period.to}`],
@@ -323,7 +317,7 @@ export function LearnerTimePage() {
         <ul className="plain stack">
           {certificates.map((c) => (
             <li key={c.id}>
-              <Link to={certificateLink(c)}>{certificateName(c)}</Link>{' '}
+              <Link to={`/certificates/${c.id}`}>{c.title}</Link>{' '}
               <span className="muted">
                 {t('time.certificateLine', {
                   from: longDay(locale, c.from),

@@ -1,5 +1,5 @@
 import type { EventDraft } from '@/core';
-import type { CertificatePayload, ProviderSettings, TimePayload } from './types';
+import type { CertificatePayload, ProviderSettings, RevocationPayload, TimePayload } from './types';
 
 const context = (tenant: string) => ({ tenant, scope: { kind: 'tenant' as const } });
 const learner = (id: string) => ({ kind: 'learner', id });
@@ -31,5 +31,17 @@ export const timekeepingDrafts = {
     object: learner(learnerId),
     context: context(tenant),
     payload: certificate,
+  }),
+  revoke: (
+    actor: string,
+    tenant: string,
+    learnerId: string,
+    revocation: RevocationPayload,
+  ): EventDraft => ({
+    type: 'timekeeping.certificate.revoked',
+    actor,
+    object: learner(learnerId),
+    context: context(tenant),
+    payload: revocation,
   }),
 };

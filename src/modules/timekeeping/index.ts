@@ -1,5 +1,12 @@
 export * from './types';
 export * from './state';
 export * from './queries';
-export { timekeepingModule, timeErrors, providerErrors, certificateErrors } from './module';
+export * from './registry';
+export {
+  timekeepingModule,
+  timeErrors,
+  providerErrors,
+  certificateErrors,
+  revocationErrors,
+} from './module';
 export { timekeepingDrafts } from './drafts';

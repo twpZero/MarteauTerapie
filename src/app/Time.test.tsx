@@ -6,7 +6,12 @@ import { catalogDrafts as c, catalogOf } from '@/modules/catalog';
 import { identityOf } from '@/modules/identity';
 import { currentMemberKey, keyringOf } from '@/modules/keyring';
 import { tenancyOf } from '@/modules/tenancy';
-import { certificatesOf, timeRecordsOf, type TimePayload } from '@/modules/timekeeping';
+import {
+  certificatesOf,
+  providerReady,
+  timeRecordsOf,
+  type TimePayload,
+} from '@/modules/timekeeping';
 import { queueKey } from '@/ui/time/LearningClock';
 import { App } from './App';
 import { createRuntime } from './createRuntime';
@@ -127,15 +132,17 @@ describe('learning time journey', () => {
     await go(`#/time${ALL}`);
     const team = await screen.findByRole('table', { name: 'Learning time' });
     expect(within(team).getByRole('row', { name: /Sara/ })).toHaveTextContent('30 min');
-    await user.click(screen.getByText('Training provider details'));
-    const provider = screen.getByRole('form', { name: 'Training provider details' });
+    // The provider's details come first on the certificates page until they are filled in
+    await go('#/certificates');
+    const provider = await screen.findByRole('form', { name: 'Training provider details' });
     await user.type(within(provider).getByLabelText('Organisation name'), 'ACME Training');
     await user.type(within(provider).getByLabelText('Signatory'), 'Olga Owner');
     await user.type(within(provider).getByLabelText('City (for “made at”)'), 'Lyon');
     await user.click(within(provider).getByRole('button', { name: 'Save' }));
-    expect(await within(provider).findByText('Saved.')).toBeInTheDocument();
+    await waitFor(() => expect(providerReady(runtime.state, tenant)).toBe(true));
 
-    await user.click(within(team).getByRole('link', { name: 'Sara' }));
+    await go(`#/time${ALL}`);
+    await user.click(await screen.findByRole('link', { name: 'Sara' }));
     await user.click(await screen.findByRole('link', { name: 'Certificate for Web basics' }));
     const certificate = await screen.findByRole('article', { name: 'Certificate of completion' });
     expect(certificate).toHaveTextContent('Olga Owner');

@@ -4,6 +4,7 @@ import {
   type Certificate,
   type CertificatePayload,
   type ProviderSettings,
+  type RevocationPayload,
   type TimekeepingState,
   type TimekeepingTenant,
   type TimePayload,
@@ -58,10 +59,29 @@ export const timekeepingProjection = defineProjection<TimekeepingState>({
           by: e.actor,
           at: e.time,
         };
-        return update(s, tenant, (t) => ({
-          ...t,
-          certificates: { ...t.certificates, [e.id]: certificate },
-        }));
+        return update(s, tenant, (t) => {
+          const old = certificate.replaces ? t.certificates[certificate.replaces] : undefined;
+          return {
+            ...t,
+            certificates: {
+              ...t.certificates,
+              // Only the same person's certificate, and the first correction wins
+              ...(old && old.learner === certificate.learner && !old.replacedBy
+                ? { [old.id]: { ...old, replacedBy: e.id } }
+                : {}),
+              [e.id]: certificate,
+            },
+          };
+        });
+      }
+      case 'timekeeping.certificate.revoked': {
+        const p = e.payload as RevocationPayload;
+        return update(s, tenant, (t) => {
+          const c = t.certificates[p.certificate];
+          if (!c || c.learner !== e.object.id || c.revoked) return t;
+          const revoked = { by: e.actor, at: e.time, reason: p.reason.trim() };
+          return { ...t, certificates: { ...t.certificates, [c.id]: { ...c, revoked } } };
+        });
       }
       default:
         return s;

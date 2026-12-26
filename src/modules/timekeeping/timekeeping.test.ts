@@ -7,8 +7,13 @@ import { groupDrafts, groupsModule } from '../groups';
 import { acme } from '../testing/org';
 import {
   attendedMinutes,
+  batchOf,
+  certificateBatches,
   certificateErrors,
+  certificateReference,
   certificatesOf,
+  inForce,
+  revocationErrors,
   groupTrainingTime,
   learnerTime,
   modalityOf,
@@ -372,6 +377,62 @@ describe('timekeeping: certificates', () => {
     ]);
   });
 
+  it('withdraws, corrects and groups certificates', async () => {
+    const h = await setup();
+    const base = {
+      course: 'web-101',
+      title: 'Web basics',
+      from: '2026-01-05',
+      to: '2026-01-08',
+      minutes: 120,
+      modality: 'distance' as const,
+    };
+    await h.run(d.certify('adam', 'acme', 'sara', { ...base, batch: 'b1' }));
+    await h.run(d.certify('adam', 'acme', 'sam', { ...base, batch: 'b1' }));
+    const of = (u: string) => certificatesOf(h.s(), 'acme', u);
+    const [first] = of('sara');
+
+    // Only owners and admins, and only that person's certificate
+    const revocation = { certificate: first!.id, reason: ' Wrong dates ' };
+    await expect(h.run(d.revoke('tom', 'acme', 'sara', revocation))).rejects.toThrow();
+    await h.run(d.revoke('adam', 'acme', 'sam', revocation));
+    expect(of('sara')[0]!.revoked).toBeUndefined();
+    h.vault.refs.length = 0;
+    await h.run(d.revoke('adam', 'acme', 'sara', revocation));
+    expect(h.vault.refs).toEqual(['member:sara']);
+    expect(of('sara')[0]!.revoked).toMatchObject({ by: 'adam', reason: 'Wrong dates' });
+
+    // A correction takes the old one's place, for the same person only
+    const sams = of('sam')[0]!;
+    await h.run(d.certify('adam', 'acme', 'sara', { ...base, replaces: sams.id }));
+    expect(of('sam')[0]!.replacedBy).toBeUndefined();
+    await h.run(d.certify('adam', 'acme', 'sam', { ...base, minutes: 90, replaces: sams.id }));
+    const after = of('sam');
+    expect(after.filter(inForce)).toMatchObject([{ minutes: 90 }]);
+    expect(after.find((c) => c.id === sams.id)!.replacedBy).toBe(after.find(inForce)!.id);
+
+    // Signed together, they stay together; the rest goes by training and day
+    const batches = certificateBatches(h.s(), 'acme');
+    expect(batches.map((b) => b.certificates.length).sort()).toEqual([2, 2]);
+    expect(batches[0]).toMatchObject({ title: 'Web basics', from: '2026-01-05', to: '2026-01-08' });
+    expect(
+      batchOf(h.s(), 'acme', sams.id)
+        .map((c) => c.learner)
+        .sort(),
+    ).toEqual(['sam', 'sara']);
+    expect(batchOf(h.s(), 'acme', 'nope')).toEqual([]);
+    expect(
+      certificateBatches(h.s(), 'acme', ['sam']).flatMap((b) =>
+        b.certificates.map((c) => c.learner),
+      ),
+    ).toEqual(['sam', 'sam']);
+  });
+
+  it('gives certificates a short reference', () => {
+    expect(certificateReference('01JFABCDEFGHJKMNPQ7K3F9Q2C')).toBe('MT-7K3F-9Q2C');
+    expect(certificateReference('e12')).toBe('MT-0000-0E12');
+  });
+
   it('refuses malformed certificates and provider details', () => {
     const ok = {
       course: 'c',
@@ -409,5 +470,18 @@ describe('timekeeping: certificates', () => {
       'name',
     ]);
     expect(providerErrors('ACME')).toEqual(['provider']);
+    expect(
+      certificateErrors({
+        ...ok,
+        nature: 'party',
+        provider: { colour: 1 },
+        batch: '',
+        replaces: 3,
+      }),
+    ).toEqual(['nature', 'provider', 'batch', 'replaces']);
+    expect(certificateErrors({ ...ok, nature: 'validation', provider: { name: 'A' } })).toEqual([]);
+    expect(revocationErrors({ certificate: 'e1', reason: 'Mistake' })).toEqual([]);
+    expect(revocationErrors({ reason: '  ' })).toEqual(['certificate', 'reason']);
+    expect(revocationErrors(undefined)).toEqual(['certificate', 'reason']);
   });
 });
