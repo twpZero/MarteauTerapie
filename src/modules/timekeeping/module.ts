@@ -5,8 +5,10 @@ import {
   ACTIVITIES,
   MAX_ACTIVE_SECONDS,
   MODALITIES,
+  NATURES,
   type CertificatePayload,
   type ProviderSettings,
+  type RevocationPayload,
   type TimePayload,
 } from './types';
 
@@ -100,6 +102,19 @@ export function certificateErrors(p: unknown): string[] {
   if (!isText(c.employer, 200)) errors.push('employer');
   if (!isText(c.learnerName, 120)) errors.push('learnerName');
   if (!isText(c.signatoryName, 120)) errors.push('signatoryName');
+  if (c.nature !== undefined && !NATURES.includes(c.nature as never)) errors.push('nature');
+  if (c.provider !== undefined && providerErrors(c.provider).length) errors.push('provider');
+  if (c.batch !== undefined && !isRef(c.batch)) errors.push('batch');
+  if (c.replaces !== undefined && !isRef(c.replaces)) errors.push('replaces');
+  return errors;
+}
+
+export function revocationErrors(p: unknown): string[] {
+  const r = (p ?? {}) as Partial<Record<keyof RevocationPayload, unknown>>;
+  const errors: string[] = [];
+  if (!isRef(r.certificate)) errors.push('certificate');
+  if (typeof r.reason !== 'string' || !r.reason.trim() || r.reason.length > 500)
+    errors.push('reason');
   return errors;
 }
 
@@ -133,6 +148,13 @@ export const timekeepingModule = defineModule({
         e.object.kind === 'learner' &&
         certifies(e, state) &&
         !!memberOf(state, e.context.tenant, e.object.id),
+      sealWith: sealForLearner,
+    },
+    // The learner may have left since: only the right to certify counts.
+    'timekeeping.certificate.revoked': {
+      verb: Verbs.updated,
+      validate: revocationErrors,
+      authorize: (e, state) => e.object.kind === 'learner' && certifies(e, state),
       sealWith: sealForLearner,
     },
   },

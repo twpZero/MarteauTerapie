@@ -14,7 +14,7 @@ const hiddenKey = (tenant: string) => `mt.setup.hidden.${tenant}`;
 const LINKS: Record<SetupStep, string> = {
   frameworks: '/competencies/manage',
   trainers: '/trainers/framework',
-  provider: '/time',
+  provider: '/certificates',
   groups: '/groups',
   invites: '/organisation',
 };

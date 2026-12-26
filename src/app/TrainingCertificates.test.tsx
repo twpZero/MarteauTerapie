@@ -1,4 +1,4 @@
-import { screen, within } from '@testing-library/react';
+import { screen, waitFor, within } from '@testing-library/react';
 import { accessDrafts } from '@/modules/access';
 import { catalogDrafts as cat } from '@/modules/catalog';
 import { classroomDrafts as c } from '@/modules/classroom';
@@ -101,8 +101,14 @@ describe('training certificates', () => {
     expect(sheet).toHaveTextContent('SOC bootcamp (3 days)');
     expect(sheet).toHaveTextContent('9 hours followed');
     expect(sheet).toHaveTextContent('Sara Martin');
+    // Both were signed together, and print together
+    window.location.hash = '#/certificates';
+    await user.click(await screen.findByRole('link', { name: 'Print the 2 certificates' }));
+    await waitFor(() =>
+      expect(screen.getAllByRole('article', { name: 'Certificate of completion' })).toHaveLength(2),
+    );
     // Her learning time lists it, and offers the training again
-    await user.click(screen.getByRole('link', { name: /^← Learning time of Sara/ }));
+    window.location.hash = `#/time/${sara}?from=2026-01-05&to=2026-01-09`;
     expect(await screen.findByRole('link', { name: 'SOC bootcamp (3 days)' })).toBeInTheDocument();
     expect(
       screen.getByRole('link', { name: 'Certificate for the sessions of Blue team' }),

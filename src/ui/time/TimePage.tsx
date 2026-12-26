@@ -12,7 +12,7 @@ import { useReaderState } from '../translate/useReading';
 import { useOrg } from '../session/RequireOrg';
 import { LockedNote } from '../stats/charts';
 import { useLockedRecords, useStatsScope } from '../stats/useStats';
-import { PeriodPicker, ProviderForm, useTimeRights } from './parts';
+import { PeriodPicker, useTimeRights } from './parts';
 import { activeTime, decimalHours, duration, usePeriod } from './period';
 
 /**
@@ -178,7 +178,6 @@ export function TimePage() {
           {t('time.exportCsv')}
         </button>
       </div>
-      {rights.certifies && <ProviderForm />}
     </section>
   );
 }

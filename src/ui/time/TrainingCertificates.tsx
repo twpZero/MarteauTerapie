@@ -1,17 +1,19 @@
 import { useState } from 'react';
-import { Link, Navigate, useNavigate, useParams, useSearchParams } from 'react-router-dom';
+import { Link, Navigate, useParams, useSearchParams } from 'react-router-dom';
 import { catalogOf } from '@/modules/catalog';
 import { groupsState, learnersOfGroup } from '@/modules/groups';
 import { learnersInScope } from '@/modules/stats';
 import { legalNameOf } from '@/modules/tenancy';
 import {
   certificatesOf,
+  inForce,
   timekeepingDrafts as d,
   timekeepingOf,
   type TrainingTime,
 } from '@/modules/timekeeping';
 import { formatDay } from '../classroom/time';
 import { ErrorText } from '../common/ErrorText';
+import { newId } from '../common/ids';
 import { useDisplayNames } from '../common/names';
 import { useOfficialName } from '../people/legalName';
 import { NotFound } from '../common/NotFound';
@@ -20,7 +22,7 @@ import { useI18n } from '../i18n/I18nProvider';
 import { useRuntimeState } from '../runtime/RuntimeProvider';
 import { useOrg } from '../session/RequireOrg';
 import { useStatsScope } from '../stats/useStats';
-import { CertificateSheet } from './CertificateSheet';
+import { CertificateSheet } from '../certificates/CertificateSheet';
 import { useTimeRights } from './parts';
 import { duration, longDay, usePeriod } from './period';
 import {
@@ -116,7 +118,6 @@ function TrainingDetails({ training }: { training: TrainingTime }) {
 export function TrainingCertificatePage() {
   const { learnerId = '' } = useParams();
   const [params] = useSearchParams();
-  const navigate = useNavigate();
   const { t } = useI18n();
   const { tenantId } = useOrg();
   const rights = useTimeRights(learnerId);
@@ -128,15 +129,13 @@ export function TrainingCertificatePage() {
   const training = useRuntimeState((r) =>
     scope ? trainingOf(r.state, tenantId, learnerId, scope, period) : undefined,
   );
-  const signed = useRuntimeState((r) => {
-    const id = params.get('id');
-    const c = id ? timekeepingOf(r.state, tenantId).certificates[id] : undefined;
-    return c && scope && c.learner === learnerId && coversTraining(c, scope, {}) ? c : undefined;
-  });
+  const signed = params.get('id');
 
+  // Signed certificates have a page of their own
+  if (signed) return <Navigate to={`/certificates/${signed}`} replace />;
   if (!rights.sees || !scope || known === undefined) return <NotFound />;
   const draft = trainingDraft(scope, training, period, title);
-  const action = signed ? (signed.title ?? known) : scope.group !== undefined ? title : known;
+  const action = scope.group !== undefined ? title : known;
   return (
     <section className="stack">
       <p className="no-print">
@@ -148,19 +147,13 @@ export function TrainingCertificatePage() {
         learner={learnerId}
         action={action}
         draft={draft}
-        signed={signed}
         before={
           scope.group !== undefined && rights.certifies ? (
             <TitleField value={title} onChange={setTitle} />
           ) : undefined
         }
-        onSigned={(id) =>
-          navigate(`/time/${learnerId}/training${trainingQuery(scope, period)}&id=${id}`, {
-            replace: true,
-          })
-        }
       />
-      {!signed && training && training.realised > 0 && <TrainingDetails training={training} />}
+      {training && training.realised > 0 && <TrainingDetails training={training} />}
     </section>
   );
 }
@@ -193,26 +186,28 @@ export function TrainingCertificatesPage() {
       .map((learner) => ({
         learner,
         training: trainingOf(r.state, tenantId, learner, scope, period),
-        signed: certificatesOf(r.state, tenantId, learner).find((c) =>
-          coversTraining(c, scope, period),
+        signed: certificatesOf(r.state, tenantId, learner).find(
+          (c) => inForce(c) && coversTraining(c, scope, period),
         ),
         employer: provider.name ?? tenant.name,
       }))
       .filter((row) => row.signed || (row.training?.realised ?? 0) > 0)
       .sort((a, b) => name(a.learner).localeCompare(name(b.learner), locale));
   });
-  const ready = useRuntimeState((r) => {
-    const p = timekeepingOf(r.state, tenantId).provider;
-    return !!(p.name && p.signatory);
-  });
+  const provider = useRuntimeState((r) => timekeepingOf(r.state, tenantId).provider);
+  const ready = !!(provider.name && provider.signatory);
   const toSign = rows.filter((row) => !row.signed);
   const signAll = useAction(async () => {
+    const batch = newId('batch');
     for (const row of toSign) {
       const draft = trainingDraft(scope!, row.training, period, title);
       if (!draft) continue;
       await dispatch(
         d.certify(userId, tenantId, row.learner, {
           ...draft,
+          title: scope!.path !== undefined ? known! : title.trim(),
+          batch,
+          provider,
           ...(row.employer ? { employer: row.employer } : {}),
           learnerName: official(row.learner),
           signatoryName: official(userId),
@@ -290,7 +285,11 @@ export function TrainingCertificatesPage() {
                     <td>{shown ? t(`time.modality.${shown.modality}`) : ''}</td>
                     <td>
                       <Link
-                        to={`/time/${learner}/training${query}${signed ? `&id=${signed.id}` : ''}`}
+                        to={
+                          signed
+                            ? `/certificates/${signed.id}`
+                            : `/time/${learner}/training${query}`
+                        }
                         aria-label={t(signed ? 'time.signedFor' : 'time.draftFor', {
                           name: name(learner),
                         })}
@@ -309,7 +308,11 @@ export function TrainingCertificatesPage() {
       )}
       {rights.certifies && toSign.length > 0 && (
         <div className="stack">
-          {!ready && <p role="alert">{t('time.providerMissing')}</p>}
+          {!ready && (
+            <p role="alert">
+              {t('time.providerMissing')} <Link to="/certificates">{t('certs.fillProvider')}</Link>
+            </p>
+          )}
           <p className="hint">{t('time.signAllHint')}</p>
           <p>
             <button

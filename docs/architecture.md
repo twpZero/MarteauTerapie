@@ -636,6 +636,10 @@ See [ADR 14](adr/0014-skill-level-scale.md).
   `/trainers/:id` redirects.
 - M68 ([ADR 22](adr/0022-skill-forge.md)): `/competencies` is `ForgePage`, `/competencies/list`
   is `SkillTreePage`; `SkillsHeader` holds what both share. `/competencies/forge` redirects.
+- M69 ([ADR 34](adr/0034-certificates-from-sessions.md)): `timekeeping/registry` groups
+  certificates (`certificateBatches`, `certificateReference`, `inForce`);
+  `timekeeping.certificate.revoked` withdraws one and `replaces` corrects one.
+  `ui/certificates` holds the tab, the printed document and the signed page.
 
 ## Path to a backend (no domain refactor)
 

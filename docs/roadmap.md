@@ -1,7 +1,7 @@
 # Roadmap
 
 Milestones are vertical slices: each ships working, tested features on GitHub Pages.
-M0 to M68 are done.
+M0 to M69 are done.
 
 | #   | Milestone           | Content                                                                                                                                                                    |
 | --- | ------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -74,6 +74,7 @@ M0 to M68 are done.
 | M66 | One trainer role    | Teachers and trainers are one role, and the role puts people in the programme                                                                                              |
 | M67 | One profile page    | Everyone has one page: overview, skills, teaching and coaching, each for those who may read it                                                                             |
 | M68 | Forge first         | The Skills tab opens the forge; the list is its second view, one click away                                                                                                |
+| M69 | Find certificates   | A tab with every certificate by training, one search, a class printed together, withdraw or correct with a trace, the ministry's natures of action                         |
 
 ## Carried over
 

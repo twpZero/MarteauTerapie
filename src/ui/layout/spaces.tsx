@@ -134,6 +134,12 @@ export function useSpaces(): Space[] {
           also: ['/stats/*'],
         },
         rights.stats && {
+          to: '/certificates',
+          label: 'certs.title',
+          about: 'space.about.certs',
+          also: ['/certificates/*'],
+        },
+        rights.stats && {
           to: '/time',
           label: 'nav.time',
           about: 'space.about.teamTime',
@@ -196,6 +202,12 @@ export function useSpaces(): Space[] {
           label: rights.stats ? 'nav.myTime' : 'nav.time',
           about: 'space.about.time',
           also: rights.stats ? [] : ['/time/*'],
+        },
+        rights.org && {
+          to: rights.stats ? '/certificates/me' : '/certificates',
+          label: rights.stats ? 'certs.mine' : 'certs.title',
+          about: 'space.about.myCerts',
+          also: rights.stats ? [] : ['/certificates/*'],
         },
         rights.org && {
           to: '/portfolio',

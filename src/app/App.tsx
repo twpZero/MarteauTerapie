@@ -153,6 +153,22 @@ const LearnerTimePage = lazy(() =>
 const CertificatePage = lazy(() =>
   import('@/ui/time/CertificatePage').then((m) => ({ default: m.CertificatePage })),
 );
+const CertificatesPage = lazy(() =>
+  import('@/ui/certificates/CertificatesPage').then((m) => ({ default: m.CertificatesPage })),
+);
+const MyCertificatesPage = lazy(() =>
+  import('@/ui/certificates/CertificatesPage').then((m) => ({ default: m.MyCertificatesPage })),
+);
+const SignedCertificatePage = lazy(() =>
+  import('@/ui/certificates/SignedCertificatePage').then((m) => ({
+    default: m.SignedCertificatePage,
+  })),
+);
+const PrintCertificatesPage = lazy(() =>
+  import('@/ui/certificates/SignedCertificatePage').then((m) => ({
+    default: m.PrintCertificatesPage,
+  })),
+);
 const TrainingCertificatePage = lazy(() =>
   import('@/ui/time/TrainingCertificates').then((m) => ({
     default: m.TrainingCertificatePage,
@@ -251,6 +267,10 @@ const routes = [
       { path: 'stats/groups/:groupId', element: org(<GroupStatsPage />) },
       { path: 'stats/courses/:courseId', element: org(<CourseStatsPage />) },
       { path: 'stats/learners/:learnerId', element: org(<LearnerStatsPage />) },
+      { path: 'certificates', element: org(<CertificatesPage />) },
+      { path: 'certificates/me', element: org(<MyCertificatesPage />) },
+      { path: 'certificates/print', element: org(<PrintCertificatesPage />) },
+      { path: 'certificates/:certificateId', element: org(<SignedCertificatePage />) },
       { path: 'time', element: org(<TimePage />) },
       { path: 'time/training', element: org(<TrainingCertificatesPage />) },
       { path: 'time/:learnerId', element: org(<LearnerTimePage />) },

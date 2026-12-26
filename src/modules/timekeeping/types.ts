@@ -42,6 +42,13 @@ export const MODALITIES = ['distance', 'inPerson', 'mixed'] as const;
 export type Modality = (typeof MODALITIES)[number];
 
 /**
+ * Nature of the action, as the French model lists them: a training, a skills assessment
+ * (bilan de compétences), the validation of experience (VAE), or an apprenticeship.
+ */
+export const NATURES = ['training', 'assessment', 'validation', 'apprenticeship'] as const;
+export type Nature = (typeof NATURES)[number];
+
+/**
  * A certificate of completion as it was signed: the hours actually followed over the
  * period, kept so that the evidence it rests on can be shown later. Private, like time.
  * It covers one course, a training path (its courses), or a group's sessions over the
@@ -69,6 +76,20 @@ export interface CertificatePayload {
    */
   learnerName?: string;
   signatoryName?: string;
+  /** A training when absent. */
+  nature?: Nature;
+  /** The provider's details when it was signed. Absent before M69: the current ones apply. */
+  provider?: ProviderSettings;
+  /** Certificates signed together share it, to find and print them together. */
+  batch?: string;
+  /** The certificate this one corrects, which it takes the place of. */
+  replaces?: string;
+}
+
+/** Withdraws a certificate signed by mistake. Private, like the certificate. */
+export interface RevocationPayload {
+  certificate: string;
+  reason: string;
 }
 
 export interface Certificate extends CertificatePayload {
@@ -76,6 +97,9 @@ export interface Certificate extends CertificatePayload {
   learner: string;
   by: string;
   at: string;
+  revoked?: { by: string; at: string; reason: string };
+  /** The certificate that corrects this one. */
+  replacedBy?: string;
 }
 
 export interface TimekeepingTenant {
