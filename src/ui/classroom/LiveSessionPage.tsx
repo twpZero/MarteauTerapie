@@ -93,13 +93,16 @@ function Live({ session }: { session: LiveSession }) {
         ).join(' · ')}{' '}
         · {tn('live.unmarked', unmarked)}
       </p>
-      {started && (
-        <p>
+      <p className="inline">
+        <Link className="button secondary" to={`/sessions/${session.id}/sign-in`}>
+          {t('signin.open')}
+        </Link>
+        {started && (
           <Link className="button secondary" to={`/sessions/${session.id}/wrap-up`}>
             {t('wrapUp.open')}
           </Link>
-        </p>
-      )}
+        )}
+      </p>
       {learners.length === 0 ? (
         <p className="hint">{t('register.noLearners')}</p>
       ) : (

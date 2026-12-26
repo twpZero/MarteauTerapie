@@ -11,6 +11,7 @@ import { Onboarding } from '../session/Onboarding';
 import { useSession } from '../session/SessionProvider';
 import { SyncChip } from '../sync/SyncChip';
 import { CredentialSigner } from '../credentials/CredentialSigner';
+import { PresenceConfirmer } from '../classroom/signin/PresenceConfirmer';
 import { SpaceIcon } from './icons';
 import { placeOf, useSpaces } from './spaces';
 import { SpaceTabs } from './SpaceTabs';
@@ -29,6 +30,8 @@ export function Shell() {
   const claiming = useMatch('/claim');
   // Anyone shown a credential can check it, without a profile.
   const verifying = useMatch('/verify');
+  // A phone that scans a sign-in code may not know the person.
+  const signingIn = useMatch('/sign-in/:tenantId/:sessionId');
   const spaces = useSpaces();
   const { pathname } = useLocation();
   const place = placeOf(spaces, pathname);
@@ -118,7 +121,7 @@ export function Shell() {
         </div>
       </header>
       <main id="main" className="shell__main">
-        {user || pairing || recovering || claiming || verifying ? (
+        {user || pairing || recovering || claiming || verifying || signingIn ? (
           <LearningClock>
             <Outlet />
           </LearningClock>
@@ -126,6 +129,7 @@ export function Shell() {
           <Onboarding />
         )}
         {user && tenant && <CredentialSigner tenantId={tenant.id} userId={user.id} />}
+        {user && tenant && <PresenceConfirmer tenantId={tenant.id} userId={user.id} />}
       </main>
     </div>
   );

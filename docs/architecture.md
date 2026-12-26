@@ -650,6 +650,9 @@ See [ADR 14](adr/0014-skill-level-scale.md).
 - M72 (ADR 34): `trainingResults` gathers the skills a training aims at with their latest
   rating, its rubrics and its exercises. They are kept in the certificate (`results`) and
   printed as a second document, `AttestationDocument`.
+- M73 (ADR 35): sessions keep their time zone, `signin.ts` splits them into half-days and
+  checks the codes. `PresenceConfirmer` runs on trainers' devices; `signInSheet` compares the
+  signatures with the register.
 
 ## Path to a backend (no domain refactor)
 

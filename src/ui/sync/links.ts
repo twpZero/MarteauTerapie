@@ -12,6 +12,11 @@ export function inviteLink(tenant: string, code: string, key: string): string {
   return `${base()}#/join?${q.toString()}`;
 }
 
+/** What a sign-in QR code opens: the session, with the code of the moment. */
+export function signInLink(tenant: string, session: string, code: string): string {
+  return `${base()}#/sign-in/${tenant}/${session}?code=${code}`;
+}
+
 /** Link that lets another device of the same person sync and ask for approval. */
 export function pairLink(user: string, nonce: string, orgs: Record<string, string>): string {
   const q = new URLSearchParams({ user, nonce });

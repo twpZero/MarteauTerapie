@@ -1,4 +1,5 @@
 export * from './types';
 export * from './state';
 export * from './drafts';
-export { classroomModule } from './module';
+export * from './signin';
+export { classroomModule, handSignatureErrors, presenceErrors } from './module';

@@ -113,6 +113,15 @@ const WrapUpPage = lazy(() =>
 const LiveSessionPage = lazy(() =>
   import('@/ui/classroom/LiveSessionPage').then((m) => ({ default: m.LiveSessionPage })),
 );
+const SheetPage = lazy(() =>
+  import('@/ui/classroom/signin/SheetPage').then((m) => ({ default: m.SheetPage })),
+);
+const SignInLinkPage = lazy(() =>
+  import('@/ui/classroom/signin/SignInLinkPage').then((m) => ({ default: m.SignInLinkPage })),
+);
+const SignInPage = lazy(() =>
+  import('@/ui/classroom/signin/SignInPage').then((m) => ({ default: m.SignInPage })),
+);
 const SessionPage = lazy(() =>
   import('@/ui/classroom/SessionPage').then((m) => ({ default: m.SessionPage })),
 );
@@ -254,6 +263,9 @@ const routes = [
       { path: 'sessions/:sessionId', element: org(<SessionPage />) },
       { path: 'sessions/:sessionId/live', element: org(<LiveSessionPage />) },
       { path: 'sessions/:sessionId/wrap-up', element: org(<WrapUpPage />) },
+      { path: 'sessions/:sessionId/sign-in', element: org(<SignInPage />) },
+      { path: 'sessions/:sessionId/sheet', element: org(<SheetPage />) },
+      { path: 'sign-in/:tenantId/:sessionId', element: lazyPage(<SignInLinkPage />) },
       { path: 'rubrics', element: org(<RubricsPage />) },
       { path: 'attendance', element: org(<AttendancePage />) },
       { path: 'stats', element: org(<StatsPage />) },

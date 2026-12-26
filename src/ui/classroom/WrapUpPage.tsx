@@ -6,6 +6,7 @@ import {
   classroomDrafts as c,
   classroomOf,
   sessionOf,
+  signInSheet,
   type AttendanceStatus,
   type LiveSession,
 } from '@/modules/classroom';
@@ -55,6 +56,8 @@ function WrapUp({ session }: { session: LiveSession }) {
   const me = useRuntimeState((r) => activeTrainer(r.state, tenantId, userId));
   const [opened] = useState(() => Date.now());
   const started = opened >= Date.parse(session.start);
+  const sheet = useRuntimeState((r) => signInSheet(r.state, session, opened));
+  const problems = sheet.rows.filter((r) => r.problem);
 
   // Ratings and evaluations count once everyone present is known.
   const registered = w.unmarked.length === 0;
@@ -67,6 +70,18 @@ function WrapUp({ session }: { session: LiveSession }) {
       }),
       done: registered,
     },
+    // Only where people signed in: other sessions have nothing to complete
+    ...(sheet.used
+      ? [
+          {
+            id: 'sheet',
+            label: t(problems.length ? 'wrapUp.sheetProblems' : 'wrapUp.sheet', {
+              n: problems.length,
+            }),
+            done: problems.length === 0 && !!sheet.trainers[userId],
+          },
+        ]
+      : []),
     ...(w.focus.length
       ? [
           {
@@ -130,6 +145,13 @@ function WrapUp({ session }: { session: LiveSession }) {
             </p>
           )}
           <Attendance session={session} unmarked={w.unmarked} />
+          {sheet.used && (
+            <p>
+              <Link className="button secondary" to={`/sessions/${session.id}/sheet`}>
+                {t('wrapUp.openSheet')}
+              </Link>
+            </p>
+          )}
           {w.focus.length > 0 && w.attended.length > 0 && (
             <section className="card stack" aria-labelledby="wrap-ratings">
               <h2 id="wrap-ratings">{t('wrapUp.ratingsTitle')}</h2>

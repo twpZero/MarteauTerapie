@@ -34,6 +34,8 @@ export interface SessionInput {
   rubric?: string;
   /** Competencies the session works on: rated first, shown to learners beforehand. */
   focus?: string[];
+  /** Time zone it was planned in: mornings and afternoons are signed for separately. */
+  zone?: string;
 }
 
 export interface LiveSession extends Omit<SessionInput, 'teachers'> {
@@ -61,6 +63,56 @@ export interface AttendancePayload {
 export interface AttendanceRecord extends Omit<AttendancePayload, 'learner'> {
   by: string;
   at: string;
+}
+
+/** Half a day to sign for, as attendance sheets have it. */
+export interface HalfDay {
+  /** "2026-03-02-am" */
+  id: string;
+  day: string;
+  part: 'am' | 'pm';
+  start: string;
+  end: string;
+}
+
+/** Private: a learner signs for themselves, with the code the trainer shows. */
+export interface PresencePayload {
+  half: string;
+  code: string;
+}
+
+/** A learner's signature that no trainer's device has confirmed yet. `id` is its event. */
+export interface SignedPresence extends PresencePayload {
+  id: string;
+  learner: string;
+  at: string;
+}
+
+/** A trainer's device confirms a learner's signature. */
+export interface ConfirmationPayload {
+  learner: string;
+  signature: string;
+  /** The code didn't match, and the trainer vouches for the learner. */
+  vouched?: boolean;
+}
+
+/** Signed on the trainer's device: drawn as an SVG path in a 300 by 120 box, or typed. */
+export interface HandSignaturePayload {
+  learner: string;
+  half: string;
+  drawn?: string;
+  typed?: string;
+}
+
+export const SIGNATURE_BOX = { width: 300, height: 120 } as const;
+
+export interface PresenceSignature {
+  how: 'code' | 'vouched' | 'hand';
+  at: string;
+  /** The trainer whose device confirmed or took it */
+  by: string;
+  drawn?: string;
+  typed?: string;
 }
 
 export interface RubricLevel {
@@ -122,6 +174,14 @@ export interface ClassroomTenant {
   rubrics: Record<string, Rubric>;
   evaluations: Record<string, Evaluation>;
   settings: ClassroomSettings;
+  /** session -> secrets its codes come from. Only staff devices can read them. */
+  signIn: Record<string, string[]>;
+  /** session -> learner -> half-day -> signature */
+  signatures: Record<string, Record<string, Record<string, PresenceSignature>>>;
+  /** session -> signatures waiting for a trainer's device */
+  waiting: Record<string, SignedPresence[]>;
+  /** session -> trainer -> when they signed the sheet */
+  sheets: Record<string, Record<string, string>>;
 }
 
 export interface ClassroomState {

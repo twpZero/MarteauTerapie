@@ -76,8 +76,8 @@ export function Register({ session }: { session: LiveSession }) {
   });
 
   const save = useAction(async () => {
-    for (const u of changed) {
-      const r = row(u);
+    const sent = Object.fromEntries(changed.map((u) => [u, row(u)]));
+    for (const [u, r] of Object.entries(sent)) {
       const minutes = Number.parseInt(r.minutesLate, 10);
       const early = Number.parseInt(r.minutesLeftEarly, 10);
       const attended = r.status === 'present' || r.status === 'late';
@@ -91,7 +91,8 @@ export function Register({ session }: { session: LiveSession }) {
         }),
       );
     }
-    setRows({});
+    // What was typed while saving stays
+    setRows((all) => Object.fromEntries(Object.entries(all).filter(([u, r]) => r !== sent[u])));
     setSaved(true);
   });
   const problem = keyProblem(save.error);

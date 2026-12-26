@@ -1916,6 +1916,102 @@ input.narrow {
   color: #b91c1c;
   font-weight: 700;
 }
+/* Sign-in: large enough to read from the back of a room */
+.signin__code {
+  display: grid;
+  grid-template-columns: minmax(0, 18rem) minmax(0, 1fr);
+  align-items: center;
+  gap: 1.5rem;
+}
+.qr {
+  display: block;
+  width: 100%;
+  max-width: 18rem;
+  border-radius: var(--radius-sm);
+}
+.signin__digits {
+  font-size: clamp(2.5rem, 9vw, 5.5rem);
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.1;
+  white-space: nowrap;
+}
+.signin__people > li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.35rem 1rem;
+  min-height: 3rem;
+  padding: 0.35rem 0;
+  border-bottom: 1px solid var(--border);
+}
+.signin__people > li:last-child {
+  border-bottom: 0;
+}
+.signin__people > li > :is(.hint, .hand) {
+  flex: 1 1 100%;
+  margin: 0;
+}
+.signin__name.done > span {
+  color: var(--ok);
+}
+.signin__field input {
+  max-width: 12rem;
+  font-size: 1.5rem;
+  font-variant-numeric: tabular-nums;
+}
+.hand__pad {
+  display: block;
+  width: 100%;
+  max-width: 34rem;
+  background: #fff;
+  border: 2px dashed #767676;
+  border-radius: var(--radius-sm);
+  cursor: crosshair;
+  touch-action: none;
+}
+.hand__pad path,
+.sheet svg path {
+  fill: none;
+  stroke: #12233f;
+  stroke-width: 2.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.sheet table {
+  width: 100%;
+  border-collapse: collapse;
+}
+.sheet :is(th, td) {
+  padding: 0.35rem 0.5rem;
+  border: 1px solid #999;
+  text-align: left;
+  vertical-align: middle;
+}
+.sheet td {
+  min-width: 9rem;
+  height: 3.5rem;
+}
+.sheet td svg {
+  display: block;
+  width: 7.5rem;
+}
+.sheet :is(th, td) .certificate__small {
+  display: block;
+  font-weight: 400;
+}
+.sheet tr {
+  break-inside: avoid;
+}
+@media (max-width: 40rem) {
+  .signin__code {
+    grid-template-columns: minmax(0, 1fr);
+    justify-items: center;
+    text-align: center;
+  }
+}
+
 /* Certificates found by training, then by person */
 .cert-search {
   align-items: flex-end;
