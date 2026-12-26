@@ -99,6 +99,16 @@ export function Inbox({ tenantId, userId }: { tenantId: string; userId: string }
           to: `/sessions/${item.session.id}`,
           action: t('inbox.answer'),
         };
+      case 'quiet':
+        return {
+          text: t('inbox.quiet', {
+            name: name(item.learner),
+            days: Math.floor((now - Date.parse(item.since)) / 86_400_000),
+            session: item.session.title,
+          }),
+          to: `/sessions?as=oneToOne&after=${item.session.id}&with=${item.learner}`,
+          action: t('inbox.planOneToOne'),
+        };
       case 'credentials':
         return {
           text: tn('inbox.credentials', item.count),

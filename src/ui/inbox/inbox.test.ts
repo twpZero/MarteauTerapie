@@ -138,6 +138,24 @@ describe('inbox', () => {
     expect(h.kinds('adam', now)).not.toContain('translation');
   });
 
+  it('suggests a one-to-one with learners who stopped working on a course', async () => {
+    const h = await setup();
+    const end = Date.parse('2026-01-01T01:00:00.000Z');
+    await h.run(catalogDrafts.createCourse('tom', 'acme', 'web', { title: 'Web basics' }));
+    await h.run(catalogDrafts.createLesson('tom', 'acme', 'web', 'l1', 'HTTP'));
+    const day = { ...at('2026-01-01T00:00:00.000Z', 1), course: 'web' };
+    await h.run(c.schedule('tom', 'acme', 'd0', day));
+    const quiet = (user: string) =>
+      inboxOf(h.runtime.state, 'acme', user, end + 15 * 24 * hour).flatMap((i) =>
+        i.kind === 'quiet' ? [[i.learner, i.session.id]] : [],
+      );
+    expect(quiet('tom')).toEqual([
+      ['sam', 'd0'],
+      ['sara', 'd0'],
+    ]);
+    expect(quiet('tina')).toEqual([]);
+  });
+
   it('lists feedback to give until it is given', async () => {
     const h = await setup();
     await h.run(

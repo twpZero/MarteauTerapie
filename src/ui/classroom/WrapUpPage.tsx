@@ -31,6 +31,7 @@ import { useOrg } from '../session/RequireOrg';
 import { personPath } from '../people/access';
 import { useProgramme, useText } from '../trainers/useTrainers';
 import { CheckinResults } from './checkin/CheckinResults';
+import { FollowUp } from './FollowUp';
 import { keyProblem } from './keys';
 import { Evaluations } from './SessionPage';
 import { formatSlot } from './time';
@@ -146,6 +147,7 @@ function WrapUp({ session }: { session: LiveSession }) {
             </p>
           )}
           <Attendance session={session} unmarked={w.unmarked} />
+          <FollowUp session={session} />
           {sheet.used && (
             <p>
               <Link className="button secondary" to={`/sessions/${session.id}/sheet`}>

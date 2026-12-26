@@ -1,5 +1,6 @@
 import { fromBase64Url, toBase64Url, utf8, type StateView } from '@/core';
-import { classroomOf, learnersOf } from './state';
+import { classroomOf } from './state';
+import { expectedAt } from './training';
 import type { HalfDay, LiveSession, PresenceSignature, SignedPresence } from './types';
 
 /** Mornings end at 1 pm, so that a lunch break falls between two half-days. */
@@ -165,7 +166,7 @@ export function signInSheet(state: StateView, session: LiveSession, now: number)
   const signers = room.sheets[session.id] ?? {};
   const used = !!room.signIn[session.id] || Object.keys(signatures).length > 0;
   const over = halves.filter((h) => Date.parse(h.end) <= now);
-  const people = [...new Set([...learnersOf(state, session), ...Object.keys(signatures)])];
+  const people = [...new Set([...expectedAt(state, session), ...Object.keys(signatures)])];
   return {
     used,
     halves,

@@ -1,4 +1,4 @@
-# 36. Asking learners during sessions
+# 36. Asking and following learners in sessions
 
 Status: accepted
 
@@ -26,7 +26,28 @@ ask this in another place, days later, and few people answer.
   be false. Averages show from three answers.
 - The attestation shows each person's own before and after. Whoever signs can leave it out.
 
+### Nobody gets lost (M75)
+
+- **Follow-up is sessions too.** A session may have a `purpose` (`catchUp`, `oneToOne`, `practice`,
+  `reflection`) and name the one it `follows`. It is signed for, rated and certified like any
+  other, so it is evidence of support without anything more to fill in.
+- `trainingOf` in the classroom module is now the only answer to "which sessions make one
+  training": the same people, at most 30 days apart, with whatever follows them. Certificates,
+  questions and departures all use it.
+- A catch-up is planned from the session missed, with the absent people and the skills filled in.
+- After 14 days without work on a course of the training, the trainer's home page suggests a
+  one-to-one. A lesson, recorded time, or a session attended starts the count again. Nothing is
+  suggested when a session with the person is already planned, or 45 days after the training.
+- Practice at work and the session that looks back on it are created together.
+- `classroom.learner.left` notes when and why someone stopped, sealed for them and staff. They
+  aren't expected at later sessions. The certificate gives the date and only the hours followed;
+  the reason stays off it. Reasons are broad on purpose: "personal" rather than health.
+
 ## Consequences
+
+- Leaving is noted from a session: someone who only follows a course online can't leave this way.
+- `learnersOf` still lists people who left, as rights depend on it and departures are private.
+  Screens use `expectedAt`.
 
 - People marked absent or excused are asked nothing.
 - Someone without the app isn't asked. Their opinion has to be collected another way.

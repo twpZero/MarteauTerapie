@@ -3,7 +3,7 @@ import {
   ATTENDANCE,
   classroomDrafts as c,
   classroomOf,
-  learnersOf,
+  expectedAt,
   type AttendanceStatus,
   type LiveSession,
 } from '@/modules/classroom';
@@ -42,7 +42,7 @@ export function Register({ session }: { session: LiveSession }) {
   const { t, locale } = useI18n();
   const { tenantId, userId, dispatch } = useOrg();
   const name = useDisplayNames();
-  const learners = useRuntimeState((r) => learnersOf(r.state, session));
+  const learners = useRuntimeState((r) => expectedAt(r.state, session));
   const records = useRuntimeState(
     (r) => classroomOf(r.state, tenantId).attendance[session.id] ?? {},
   );

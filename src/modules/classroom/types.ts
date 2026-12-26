@@ -36,7 +36,15 @@ export interface SessionInput {
   focus?: string[];
   /** Time zone it was planned in: mornings and afternoons are signed for separately. */
   zone?: string;
+  /** Why it is held, when it isn't a class like any other */
+  purpose?: SessionPurpose;
+  /** The session it completes: the one missed, or the practice someone looks back on. */
+  follows?: string;
 }
+
+/** A catch-up, a one-to-one with someone, practice at work, and looking back on it. */
+export const PURPOSES = ['catchUp', 'oneToOne', 'practice', 'reflection'] as const;
+export type SessionPurpose = (typeof PURPOSES)[number];
 
 export interface LiveSession extends Omit<SessionInput, 'teachers'> {
   id: string;
@@ -61,6 +69,23 @@ export interface AttendancePayload {
 }
 
 export interface AttendanceRecord extends Omit<AttendancePayload, 'learner'> {
+  by: string;
+  at: string;
+}
+
+export const DEPARTURES = ['work', 'personal', 'needs', 'other'] as const;
+export type DepartureReason = (typeof DEPARTURES)[number];
+
+/** Private: someone stopped a training before its end. */
+export interface DeparturePayload {
+  learner: string;
+  /** YYYY-MM-DD, the first day they are no longer expected */
+  on: string;
+  reason: DepartureReason;
+  note?: string;
+}
+
+export interface Departure extends Omit<DeparturePayload, 'learner'> {
   by: string;
   at: string;
 }
@@ -182,6 +207,8 @@ export interface ClassroomTenant {
   waiting: Record<string, SignedPresence[]>;
   /** session -> trainer -> when they signed the sheet */
   sheets: Record<string, Record<string, string>>;
+  /** session it was noted from -> learner -> when and why they left the training */
+  left: Record<string, Record<string, Departure>>;
 }
 
 export interface ClassroomState {

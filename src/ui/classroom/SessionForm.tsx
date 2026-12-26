@@ -23,23 +23,15 @@ interface Props {
   /** Editing an existing session, or scheduling a new one. */
   session?: LiveSession;
   label: string;
-  onSave: (input: SessionInput) => Promise<unknown>;
+  /** `reflection` comes with practice at work: the session that looks back on it. */
+  onSave: (input: SessionInput, reflection?: SessionInput) => Promise<unknown>;
   onCancel?: () => void;
-  /** Skills to work on in a new session, e.g. a group's gaps. */
-  initialFocus?: string[];
-  /** Groups of a new session, e.g. the group whose gaps it works on. */
-  initialGroups?: string[];
+  /** What a new session starts from: a group's gaps, or the session it completes. */
+  initial?: Partial<SessionInput>;
 }
 
 /** Title, slot, groups, teachers, place and video of a session. */
-export function SessionForm({
-  session,
-  label,
-  onSave,
-  onCancel,
-  initialFocus,
-  initialGroups,
-}: Props) {
+export function SessionForm({ session, label, onSave, onCancel, initial = {} }: Props) {
   const { t } = useI18n();
   const { tenantId, userId } = useOrg();
   const name = useDisplayNames();
@@ -62,21 +54,24 @@ export function SessionForm({
   const jitsiServer = useRuntimeState((r) => classroomOf(r.state, tenantId).settings.jitsiServer);
 
   const start = session ? localParts(session.start) : undefined;
-  const [title, setTitle] = useState(session?.title ?? '');
+  const [title, setTitle] = useState(session?.title ?? initial.title ?? '');
   const [description, setDescription] = useState(session?.description ?? '');
   const [date, setDate] = useState(start?.date ?? '');
   const [from, setFrom] = useState(start?.time ?? '09:00');
   const [to, setTo] = useState(session ? localParts(session.end).time : '11:00');
   const [location, setLocation] = useState(session?.location ?? '');
-  const [chosenGroups, setGroups] = useState<string[]>(session?.groups ?? initialGroups ?? []);
-  const [invited, setInvited] = useState<string[]>(session?.learners ?? []);
+  const [chosenGroups, setGroups] = useState<string[]>(session?.groups ?? initial.groups ?? []);
+  const [invited, setInvited] = useState<string[]>(session?.learners ?? initial.learners ?? []);
   const [teachers, setTeachers] = useState<string[]>(
     session?.teachers.filter((x) => x !== session.createdBy) ?? [],
   );
   const [video, setVideo] = useState<VideoKind>(session?.meeting.kind ?? 'none');
   const [url, setUrl] = useState(session?.meeting.kind === 'link' ? session.meeting.url : '');
   const [rubric, setRubric] = useState(session?.rubric ?? '');
-  const [focus, setFocus] = useState<string[]>(session?.focus ?? initialFocus ?? []);
+  const [focus, setFocus] = useState<string[]>(session?.focus ?? initial.focus ?? []);
+  const [atWork, setAtWork] = useState(false);
+  const [back, setBack] = useState({ date: '', from: '16:00', to: '17:00' });
+  const { course, purpose, follows } = session ?? initial;
 
   // One-to-ones and catch-ups need no group: anyone can be invited by name
   const invitable = members
@@ -104,10 +99,12 @@ export function SessionForm({
     }
   };
   const save = useAction(async () => {
-    await onSave({
+    const input: SessionInput = {
       title,
       ...(description.trim() ? { description } : {}),
-      ...(session?.course ? { course: session.course } : {}),
+      ...(course ? { course } : {}),
+      ...(atWork ? { purpose: 'practice' } : purpose ? { purpose } : {}),
+      ...(follows ? { follows } : {}),
       groups: chosenGroups,
       ...(invited.length ? { learners: invited } : {}),
       teachers,
@@ -118,7 +115,19 @@ export function SessionForm({
       zone: session?.zone ?? Intl.DateTimeFormat().resolvedOptions().timeZone,
       ...(rubric ? { rubric } : {}),
       ...(focus.length ? { focus } : {}),
-    });
+    };
+    await onSave(
+      input,
+      atWork
+        ? {
+            ...input,
+            title: t('sessions.reflectionOf', { session: title }).slice(0, 120),
+            purpose: 'reflection',
+            start: fromLocal(back.date, back.from),
+            end: fromLocal(back.date, back.to),
+          }
+        : undefined,
+    );
   });
   const submit = (e: FormEvent) => {
     e.preventDefault();
@@ -147,6 +156,41 @@ export function SessionForm({
           <input type="time" value={to} onChange={(e) => setTo(e.target.value)} required />
         </label>
       </div>
+      {!session && !purpose && (
+        <>
+          <label className="check">
+            <input
+              type="checkbox"
+              checked={atWork}
+              onChange={(e) => {
+                setAtWork(e.target.checked);
+                setBack({ ...back, date: back.date || date });
+              }}
+            />
+            {t('sessions.atWork')}
+          </label>
+          {atWork && (
+            <fieldset>
+              <legend>{t('sessions.reflection')}</legend>
+              <p className="hint">{t('sessions.reflectionHint')}</p>
+              <div className="inline">
+                {(['date', 'from', 'to'] as const).map((field) => (
+                  <label key={field}>
+                    {t(`sessions.${field}`)}
+                    <input
+                      type={field === 'date' ? 'date' : 'time'}
+                      required
+                      {...(field === 'date' && date ? { min: date } : {})}
+                      value={back[field]}
+                      onChange={(e) => setBack({ ...back, [field]: e.target.value })}
+                    />
+                  </label>
+                ))}
+              </div>
+            </fieldset>
+          )}
+        </>
+      )}
       <label>
         {t('sessions.location')}
         <input

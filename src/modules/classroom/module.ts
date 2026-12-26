@@ -11,10 +11,13 @@ import {
 } from './state';
 import {
   ATTENDANCE,
+  DEPARTURES,
   MAX_FOCUS,
   MAX_INVITED,
+  PURPOSES,
   type AttendancePayload,
   type ConfirmationPayload,
+  type DeparturePayload,
   type EvaluationPayload,
   type HandSignaturePayload,
   type Meeting,
@@ -91,6 +94,8 @@ function sessionErrors(p: unknown): string[] {
     errors.push('teachers');
   }
   if (s.zone !== undefined && !isZone(s.zone)) errors.push('time zone');
+  if (s.purpose !== undefined && !PURPOSES.includes(s.purpose as never)) errors.push('purpose');
+  if (s.follows !== undefined && !isId(s.follows)) errors.push('session it follows');
   if (!isTime(s.start) || !isTime(s.end)) errors.push('start and end times');
   else if (Date.parse(s.end as string) <= Date.parse(s.start as string)) {
     errors.push('a session ends after it starts');
@@ -143,6 +148,16 @@ export function handSignatureErrors(p: unknown): string[] {
   if (!isText(h.typed, 120)) errors.push('typed name');
   if (!h.drawn && !(typeof h.typed === 'string' && h.typed.trim())) errors.push('signature');
   return errors;
+}
+
+export function departureErrors(p: unknown): string[] {
+  const d = (p ?? {}) as Partial<Record<keyof DeparturePayload, unknown>>;
+  return [
+    ...(isId(d.learner) ? [] : ['learner']),
+    ...(typeof d.on === 'string' && /^\d{4}-\d\d-\d\d$/.test(d.on) && isTime(d.on) ? [] : ['date']),
+    ...(DEPARTURES.includes(d.reason as never) ? [] : ['reason']),
+    ...(isText(d.note, 500) ? [] : ['note is at most 500 characters']),
+  ];
 }
 
 function rubricErrors(p: unknown): string[] {
@@ -280,6 +295,18 @@ export const classroomModule = defineModule({
       validate: handSignatureErrors,
       authorize: runs,
       sealWith: (p) => `member:${(p as HandSignaturePayload).learner}`,
+    },
+    'classroom.learner.left': {
+      verb: Verbs.updated,
+      validate: departureErrors,
+      authorize: runs,
+      sealWith: (p) => `member:${(p as DeparturePayload).learner}`,
+    },
+    'classroom.learner.returned': {
+      verb: Verbs.updated,
+      validate: (p) => (isId((p as { learner?: unknown } | undefined)?.learner) ? [] : ['learner']),
+      authorize: runs,
+      sealWith: (p) => `member:${(p as { learner: string }).learner}`,
     },
     'classroom.sheet.signed': { verb: Verbs.completed, authorize: runs },
     'classroom.rubric.saved': {

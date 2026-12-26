@@ -1,6 +1,6 @@
 import type { StateView } from '@/core';
 import { assessmentOf, focusOf } from '@/modules/assessment';
-import { classroomOf, latestEvaluation, learnersOf, type LiveSession } from '@/modules/classroom';
+import { classroomOf, latestEvaluation, expectedAt, type LiveSession } from '@/modules/classroom';
 
 /** Where a session's paperwork stands once it has run. */
 export interface WrapUp {
@@ -17,7 +17,7 @@ export interface WrapUp {
 export function wrapUpOf(state: StateView, tenant: string, session: LiveSession): WrapUp {
   const room = classroomOf(state, tenant);
   const records = room.attendance[session.id] ?? {};
-  const learners = learnersOf(state, session);
+  const learners = expectedAt(state, session);
   const attended = learners.filter(
     (u) => records[u]?.status === 'present' || records[u]?.status === 'late',
   );

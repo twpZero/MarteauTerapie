@@ -655,6 +655,9 @@ See [ADR 14](adr/0014-skill-level-scale.md).
   signatures with the register.
 - M74 (ADR 36): the `checkin` module holds what learners say about a session, sealed for them
   and staff. `questionsFor` decides what to ask and when; `selfViews` feeds the attestation.
+- M75 (ADR 36): sessions have a `purpose` and may follow another. `trainingOf` groups a
+  training's sessions everywhere; `expectedAt` leaves out people who left; `quietLearners`
+  feeds the trainer's inbox.
 
 ## Path to a backend (no domain refactor)
 

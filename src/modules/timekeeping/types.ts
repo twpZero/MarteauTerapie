@@ -104,6 +104,8 @@ export interface CertificatePayload {
   replaces?: string;
   /** What the end-of-training attestation says. Without it there is no attestation. */
   results?: TrainingResults;
+  /** The day they left the training before its end, if they did. */
+  left?: string;
 }
 
 /** Withdraws a certificate signed by mistake. Private, like the certificate. */
