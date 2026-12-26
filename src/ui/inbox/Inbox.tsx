@@ -93,6 +93,12 @@ export function Inbox({ tenantId, userId }: { tenantId: string; userId: string }
           to: `/certificates/new?request=${item.request.id}`,
           action: t('certs.fix'),
         };
+      case 'opinion':
+        return {
+          text: t(`inbox.opinion.${item.when}`, { session: item.session.title }),
+          to: `/sessions/${item.session.id}`,
+          action: t('inbox.answer'),
+        };
       case 'credentials':
         return {
           text: tn('inbox.credentials', item.count),

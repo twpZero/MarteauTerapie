@@ -22,6 +22,7 @@ export function AttestationDocument({
 }) {
   const { t, locale } = useI18n();
   const ratingLabel = useRatingLabel();
+  const progress = results.skills.some((s) => s.self);
   const percent = new Intl.NumberFormat(locale, { style: 'percent' });
   return (
     <article className="certificate" aria-label={t('attest.title')}>
@@ -37,6 +38,7 @@ export function AttestationDocument({
             <tr>
               <th scope="col">{t('attest.aims')}</th>
               <th scope="col">{t('attest.level')}</th>
+              {progress && <th scope="col">{t('attest.self')}</th>}
             </tr>
           </thead>
           <tbody>
@@ -44,6 +46,13 @@ export function AttestationDocument({
               <tr key={s.id}>
                 <td>{s.title}</td>
                 <td>{s.rating ? ratingLabel(s.rating) : t('attest.notRated')}</td>
+                {progress && (
+                  <td>
+                    {[s.self?.before, s.self?.after]
+                      .map((n) => (n ? ratingLabel(n) : '—'))
+                      .join(' → ')}
+                  </td>
+                )}
               </tr>
             ))}
           </tbody>
@@ -71,7 +80,7 @@ export function AttestationDocument({
           </tbody>
         </table>
       )}
-      {results.skills.some((s) => s.rating) && (
+      {(progress || results.skills.some((s) => s.rating)) && (
         <p className="certificate__small">
           {t('attest.scale', { levels: ([1, 2, 3, 4] as const).map(ratingLabel).join(', ') })}
         </p>

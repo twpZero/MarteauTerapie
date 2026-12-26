@@ -2012,6 +2012,40 @@ input.narrow {
   }
 }
 
+/* A learner places themselves: four words to tap per skill */
+.checkin__skills fieldset {
+  margin: 0;
+  padding: 0.5rem 0;
+  border: 0;
+  border-bottom: 1px solid var(--border);
+}
+.checkin__skills legend {
+  padding: 0;
+  font-weight: 600;
+}
+.checkin__levels {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(7.5rem, 1fr));
+  gap: 0.35rem;
+  max-width: 40rem;
+  margin-top: 0.35rem;
+}
+.checkin__levels label {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  gap: 0.4rem;
+  min-height: 2.75rem;
+  padding: 0.25rem 0.6rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+}
+.checkin__levels label:has(:checked) {
+  border-color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 14%, transparent);
+}
+
 /* Certificates found by training, then by person */
 .cert-search {
   align-items: flex-end;

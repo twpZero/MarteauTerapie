@@ -22,6 +22,8 @@ import { useAction } from '../common/useAction';
 import { useI18n } from '../i18n/I18nProvider';
 import { useRuntimeState } from '../runtime/RuntimeProvider';
 import { useOrg } from '../session/RequireOrg';
+import { CheckinCard } from './checkin/CheckinCard';
+import { CheckinResults } from './checkin/CheckinResults';
 import { MeetingPanel } from './MeetingPanel';
 import { Register, useSealedCount } from './Register';
 import { EvaluationForm, RubricView } from './Rubrics';
@@ -109,6 +111,7 @@ function Session({ session, runs }: { session: LiveSession; runs: boolean }) {
       </dl>
       {session.description && <p>{session.description}</p>}
       {!runs && <SignInCard session={session} />}
+      {!runs && <CheckinCard session={session} />}
       <MeetingPanel session={session} />
 
       {runs && !session.cancelled && (
@@ -157,6 +160,7 @@ function Session({ session, runs }: { session: LiveSession; runs: boolean }) {
           <Register session={session} />
           {rubric && <Evaluations session={session} rubric={rubric} />}
           {!session.cancelled && <AptitudeRatings session={session} />}
+          <CheckinResults session={session} />
         </>
       ) : (
         <>

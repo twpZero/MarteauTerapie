@@ -1,6 +1,7 @@
 import type { StateView } from '@/core';
 import { focusOf, ratingsIn, type RatingValue } from '../assessment';
 import { catalogOf, progressOf } from '../catalog';
+import { selfViews } from '../checkin';
 import { classroomOf, latestEvaluation } from '../classroom';
 import { alignmentsFor, tenantOf } from '../competency';
 import type { TrainingContent } from './trainings';
@@ -9,7 +10,7 @@ import type { TrainingResults } from './types';
 /**
  * What a learner showed during a training, from what sessions and courses already hold:
  * the skills they aim at with the trainers' latest rating, the rubrics filled in, and the
- * exercises of its courses. `nameOf` names a skill in the reader's language: the
+ * exercises of its courses. With `self`, how they placed themselves too. `nameOf` names a skill in the reader's language: the
  * attestation keeps the words it was signed with.
  */
 export function trainingResults(
@@ -18,6 +19,7 @@ export function trainingResults(
   learner: string,
   content: TrainingContent,
   nameOf: (competency: string) => string,
+  { self = false } = {},
 ): TrainingResults {
   const room = classroomOf(state, tenant);
   const sessions = content.sessions
@@ -35,9 +37,23 @@ export function trainingResults(
   for (const s of sessions)
     for (const [id, r] of Object.entries(ratingsIn(state, tenant, s.id, learner)))
       if (r.rating > 0 && r.at >= (seen[id]?.at ?? '')) seen[id] = r;
-  const skills = [...new Set([...aims, ...Object.keys(seen)])].map((id) => {
+  const views = self
+    ? selfViews(
+        state,
+        tenant,
+        learner,
+        sessions.map((s) => s.id),
+      )
+    : {};
+  const skills = [...new Set([...aims, ...Object.keys(seen), ...Object.keys(views)])].map((id) => {
     const rating = seen[id]?.rating;
-    return { id, title: nameOf(id), ...(rating ? { rating } : {}) };
+    const view = views[id];
+    return {
+      id,
+      title: nameOf(id),
+      ...(rating ? { rating } : {}),
+      ...(view ? { self: view } : {}),
+    };
   });
 
   const evaluated = sessions.flatMap((s) => {

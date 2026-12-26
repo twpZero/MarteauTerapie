@@ -1,6 +1,7 @@
 import type { Locale, StateView } from '@/core';
 import { translationsToFinish } from '@/modules/catalog';
 import { assessmentOf, focusOf } from '@/modules/assessment';
+import { questionsFor, type OpinionWhen } from '@/modules/checkin';
 import { canRunSession, classroomOf, learnersOf, type LiveSession } from '@/modules/classroom';
 import { pendingRequests } from '@/modules/credentials';
 import { requestsToAnswer, type FeedbackRequest } from '@/modules/feedback';
@@ -38,6 +39,7 @@ export type InboxItem =
   | { kind: 'translation'; to: string; title: string; locale: Locale; left: number }
   | { kind: 'certificates'; request: CertificateRequest; count: number }
   | { kind: 'returned'; request: CertificateRequest }
+  | { kind: 'opinion'; session: LiveSession; when: OpinionWhen }
   | { kind: 'credentials'; count: number }
   | { kind: 'badges'; trainer: string; badges: string[] }
   | { kind: 'grade'; trainer: string; grade: number }
@@ -81,6 +83,17 @@ function sessionItems(state: StateView, tenant: string, user: string, now: numbe
     }
   }
   return items;
+}
+
+/** What a learner is asked once a session is over: where they stand and what they thought. */
+function opinionItems(state: StateView, tenant: string, user: string, now: number): InboxItem[] {
+  return Object.values(classroomOf(state, tenant).sessions)
+    .filter((s) => Date.parse(s.end) <= now)
+    .sort((a, b) => a.end.localeCompare(b.end))
+    .flatMap((session) => {
+      const { opinion } = questionsFor(state, session, user, now);
+      return opinion ? [{ kind: 'opinion' as const, session, when: opinion }] : [];
+    });
 }
 
 function trainerItems(state: StateView, tenant: string, user: string): InboxItem[] {
@@ -195,6 +208,7 @@ export function inboxOf(
   for (const { request, answered } of requestsToAnswer(state, tenant, user)) {
     if (!answered && request.requester !== user) items.push({ kind: 'feedback', request });
   }
+  items.push(...opinionItems(state, tenant, user, now));
   if (can(state, tenant, user, 'time.certify')) {
     for (const { request, left } of requestsToSign(state, tenant))
       items.push({ kind: 'certificates', request, count: left.length });

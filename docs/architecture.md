@@ -653,6 +653,8 @@ See [ADR 14](adr/0014-skill-level-scale.md).
 - M73 (ADR 35): sessions keep their time zone, `signin.ts` splits them into half-days and
   checks the codes. `PresenceConfirmer` runs on trainers' devices; `signInSheet` compares the
   signatures with the register.
+- M74 (ADR 36): the `checkin` module holds what learners say about a session, sealed for them
+  and staff. `questionsFor` decides what to ask and when; `selfViews` feeds the attestation.
 
 ## Path to a backend (no domain refactor)
 

@@ -2,6 +2,7 @@ import { generateSymmetricKey, open, seal, type EventDraft, type PayloadVault } 
 import { accessModule } from '@/modules/access';
 import { assessmentDrafts as a, assessmentModule } from '@/modules/assessment';
 import { catalogDrafts, catalogModule } from '@/modules/catalog';
+import { checkinDrafts, checkinModule } from '@/modules/checkin';
 import { classroomDrafts as c, classroomModule, type SessionInput } from '@/modules/classroom';
 import {
   competencyDrafts,
@@ -39,6 +40,7 @@ async function setup() {
     competencyModule,
     classroomModule,
     assessmentModule,
+    checkinModule,
     feedbackModule,
     trainersModule,
     credentialsModule,
@@ -101,6 +103,12 @@ describe('inbox', () => {
     // Learners and other teachers see none of it; old sessions drop out after two weeks.
     expect(h.kinds('sara', now)).toEqual([]);
     expect(h.kinds('tina', now)).toEqual([]);
+    // Once the last session is over, a learner is asked for one opinion on the training
+    expect(h.kinds('sara', now + 14 * hour)).toEqual(['opinion']);
+    await h.run(
+      checkinDrafts.opinion('sara', 'acme', 'later', { when: 'end', scores: { useful: 4 } }),
+    );
+    expect(h.kinds('sara', now + 14 * hour)).toEqual([]);
     await h.run(c.schedule('tom', 'acme', 'stale', at('2026-01-01T00:00:00.000Z', 1)));
     expect(
       inboxOf(h.runtime.state, 'acme', 'tom', now + 15 * 24 * hour).some(
