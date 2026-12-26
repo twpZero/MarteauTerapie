@@ -18,7 +18,11 @@ import {
   certificateReference,
   certificatesOf,
   inForce,
+  requestErrors,
+  requestsBy,
+  requestsToSign,
   revocationErrors,
+  signedFor,
   learnerTime,
   modalityOf,
   pathTraining,
@@ -688,5 +692,97 @@ describe('timekeeping: trainings', () => {
     await expect(
       h.run(cl.schedule('tom', 'acme', 'two', { ...alone, learners: ['stranger'] })),
     ).rejects.toThrow();
+  });
+});
+
+describe('timekeeping: requests', () => {
+  /** Two hours attended by Sara, and one by Sam. */
+  async function held() {
+    const h = await setup();
+    await h.run(cl.schedule('tom', 'acme', 'room', lecture('room', { kind: 'none' })));
+    await h.run(cl.mark('tom', 'acme', 'room', { learner: 'sara', status: 'present' }));
+    await h.run(
+      cl.mark('tom', 'acme', 'room', { learner: 'sam', status: 'present', minutesLeftEarly: 60 }),
+    );
+    const now = Date.parse('2026-01-09T00:00:00.000Z');
+    const ready = () =>
+      trainingsToCertify(h.s(), 'acme', now, { sees: () => true, runs: () => true });
+    const waiting = () =>
+      requestsToSign(h.s(), 'acme').map((x) => [x.request.title, x.left] as const);
+    const sign = (learner: string, batch: string) => {
+      const content = sessionsContent(h.s(), 'acme', ['room']);
+      const [part] = certificateParts(h.s(), 'acme', learner, content);
+      return h.run(
+        d.certify('olga', 'acme', learner, { ...certificateDraft('Web week', part!)!, batch }),
+      );
+    };
+    return { ...h, ready, waiting, sign };
+  }
+  const asked = {
+    title: ' Web week ',
+    sessions: ['room'],
+    courses: ['web-101'],
+    people: [{ learner: 'sara', employer: 'Globex' }, { learner: 'sam' }],
+  };
+
+  it('waits for a signature until everyone has their certificate', async () => {
+    const h = await held();
+    expect(h.ready()).toHaveLength(1);
+    await h.run(d.request('tom', 'acme', 'r1', asked));
+    expect(h.vault.refs.at(-1)).toBe('staff');
+    // Asked for once is enough
+    expect(h.ready()).toEqual([]);
+    expect(h.waiting()).toEqual([['Web week', ['sara', 'sam']]]);
+    // Signing stopped after the first one: the rest still waits
+    await h.sign('sara', 'r1');
+    expect(h.waiting()).toEqual([['Web week', ['sam']]]);
+    expect([...signedFor(h.s(), 'acme', 'r1')]).toEqual(['sara']);
+    await h.sign('sam', 'r1');
+    expect(h.waiting()).toEqual([]);
+    expect(requestsBy(h.s(), 'acme', 'tom')).toEqual([]);
+  });
+
+  it('goes back with a note, and comes again or is withdrawn', async () => {
+    const h = await held();
+    await h.run(d.request('tom', 'acme', 'r1', { ...asked, monthly: true, from: '2026-01-01' }));
+    await h.run(d.sendBack('olga', 'acme', 'r1', ' Wrong employer '));
+    expect(h.waiting()).toEqual([]);
+    expect(requestsBy(h.s(), 'acme', 'tom')[0]!.request.returned).toMatchObject({
+      by: 'olga',
+      note: 'Wrong employer',
+    });
+    await h.run(d.request('tom', 'acme', 'r1', asked));
+    expect(h.waiting()).toHaveLength(1);
+    // Nobody else changes or withdraws it
+    await h.run(d.request('tina', 'acme', 'r1', { ...asked, title: 'Mine' }));
+    await h.run(d.withdraw('tina', 'acme', 'r1'));
+    expect(h.waiting()).toEqual([['Web week', ['sara', 'sam']]]);
+    await h.run(d.withdraw('tom', 'acme', 'r1'));
+    expect(h.waiting()).toEqual([]);
+    await h.run(d.sendBack('olga', 'acme', 'r1', 'Too late'));
+    expect(timekeepingOf(h.s(), 'acme').requests).toEqual({});
+  });
+
+  it('leaves preparing to trainers and signing to owners and admins', async () => {
+    const h = await held();
+    await expect(h.run(d.request('sara', 'acme', 'r1', asked))).rejects.toThrow();
+    await h.run(d.request('tom', 'acme', 'r1', asked));
+    await expect(h.run(d.sendBack('tom', 'acme', 'r1', 'No'))).rejects.toThrow();
+    await expect(h.sign('ghost', 'r1')).rejects.toThrow();
+  });
+
+  it('refuses malformed requests', () => {
+    expect(requestErrors(asked)).toEqual([]);
+    expect(requestErrors(undefined)).toEqual(['title', 'sessions', 'courses', 'people']);
+    expect(
+      requestErrors({
+        ...asked,
+        open: 1,
+        monthly: 'yes',
+        from: 'soon',
+        nature: 'party',
+        people: [{ learner: '' }],
+      }),
+    ).toEqual(['open', 'monthly', 'from', 'nature', 'people']);
   });
 });

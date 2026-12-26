@@ -54,6 +54,19 @@ they ask for their certificates quickly and often long after the training.
 - Certificates keep `sessions` and `courses`. Older ones name a course, a path or a group:
   they still print, and count when looking for hours already certified.
 
+### Trainers prepare, owners and admins sign (M71)
+
+- Whoever runs sessions gets the same screen, with **Send for signature** instead of Sign.
+  A request says what to count and for whom (sessions, courses, people and employers), not
+  the hours: they are worked out again when signing, so a late change to the register counts.
+- It is sealed with the staff key, as it holds names and employers. Learners don't see it.
+- An owner or admin finds it under **Needs you** and on the certificates page, signs all of it
+  at once, or sends it back with a note. The trainer corrects and sends it again, or
+  withdraws it.
+- A request has no "done" event. It is over once everyone in it is certified, so signing that
+  stops half way (a closed tab, a missing key) leaves the others to sign.
+- What waits for a signature is no longer offered under Ready to certify.
+
 ## Consequences
 
 - The three former screens (a course, a path, a group) are gone. Their addresses lead to the

@@ -75,6 +75,24 @@ export function Inbox({ tenantId, userId }: { tenantId: string; userId: string }
           to: item.to,
           action: t('inbox.translate'),
         };
+      case 'certificates':
+        return {
+          text: tn('inbox.certificates', item.count, {
+            name: name(item.request.by),
+            title: item.request.title,
+          }),
+          to: `/certificates/new?request=${item.request.id}`,
+          action: t('inbox.sign'),
+        };
+      case 'returned':
+        return {
+          text: t('inbox.returned', {
+            title: item.request.title,
+            note: item.request.returned?.note ?? '',
+          }),
+          to: `/certificates/new?request=${item.request.id}`,
+          action: t('certs.fix'),
+        };
       case 'credentials':
         return {
           text: tn('inbox.credentials', item.count),

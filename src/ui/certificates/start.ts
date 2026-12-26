@@ -13,6 +13,7 @@ import {
   timekeepingOf,
   trainingName,
   type Certificate,
+  type CertificateRequest,
   type Period,
   type TrainingContent,
 } from '@/modules/timekeeping';
@@ -27,6 +28,8 @@ export interface Start {
   /** Only this person */
   learner?: string;
   correcting?: Certificate;
+  /** Already checked by a trainer: people, employers and settings come from them. */
+  request?: CertificateRequest;
 }
 
 /** The sessions a viewer may certify: those they run, or every one with everyone's records. */
@@ -77,6 +80,22 @@ export function startOf(
       period: { from: old.from, to: old.to },
       learner: old.learner,
       correcting: old,
+    };
+
+  const request = timekeepingOf(state, tenant).requests[params.get('request') ?? ''];
+  if (request)
+    return {
+      title: request.title,
+      content: {
+        sessions: request.sessions,
+        courses: request.courses,
+        ...(request.open ? { open: true } : {}),
+      },
+      period: {
+        ...(request.from ? { from: request.from } : {}),
+        ...(request.to ? { to: request.to } : {}),
+      },
+      request,
     };
 
   const session = classroomOf(state, tenant).sessions[params.get('session') ?? ''];

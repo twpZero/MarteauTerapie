@@ -19,7 +19,6 @@ import {
   type TrainingContent,
 } from '@/modules/timekeeping';
 import { formatDay } from '../classroom/time';
-import { ErrorText } from '../common/ErrorText';
 import { newId } from '../common/ids';
 import { useDisplayNames } from '../common/names';
 import { useAction } from '../common/useAction';
@@ -33,6 +32,7 @@ import { ProviderForm, useTimeRights } from '../time/parts';
 import { duration } from '../time/period';
 import { CertificateDocument } from './CertificateDocument';
 import { ChooseTraining } from './ChooseTraining';
+import { KeyError, RequestNote, SendBack, Withdraw } from './Requests';
 import { Dates } from './Dates';
 import { pastSessions, seesSession, startOf, type Start } from './start';
 
@@ -69,17 +69,17 @@ function Prepare({ start, now }: { start: Start; now: number }) {
   const scope = useStatsScope();
   const name = useDisplayNames();
   const official = useOfficialName();
-  const { correcting } = start;
+  const { correcting, request } = start;
   const [title, setTitle] = useState(start.title);
   const [sessions, setSessions] = useState(start.content.sessions);
   const [courses, setCourses] = useState(start.content.courses);
   const [period, setPeriod] = useState(start.period);
-  const [nature, setNature] = useState<Nature>(correcting?.nature ?? 'training');
-  const [monthly, setMonthly] = useState(false);
+  const [nature, setNature] = useState<Nature>((correcting ?? request)?.nature ?? 'training');
+  const [monthly, setMonthly] = useState(!!request?.monthly);
   const [picked, setPicked] = useState<Record<string, boolean>>({});
   const [employers, setEmployers] = useState<Record<string, string>>({});
   // Kept when signing stops half way, so that the rest joins the same training
-  const [batch] = useState(() => newId('batch'));
+  const [batch] = useState(() => request?.id ?? newId('batch'));
   const content: TrainingContent = {
     sessions,
     courses,
@@ -88,9 +88,12 @@ function Prepare({ start, now }: { start: Start; now: number }) {
   const dated = !!(period.from || period.to);
   const { people, rows, provider, ready } = useRuntimeState((r) => {
     const mine = learnersInScope(r.state, tenantId, scope);
-    const followed = start.learner
-      ? [start.learner]
-      : trainingPeople(r.state, tenantId, content).filter((u) => scope.all || mine.includes(u));
+    const asked = request && Object.fromEntries(request.people.map((p) => [p.learner, p]));
+    const followed = asked
+      ? Object.keys(asked)
+      : start.learner
+        ? [start.learner]
+        : trainingPeople(r.state, tenantId, content).filter((u) => scope.all || mine.includes(u));
     const within = dated ? period : trainingPeriod(r.state, tenantId, content);
     const provider = timekeepingOf(r.state, tenantId).provider;
     return {
@@ -110,6 +113,7 @@ function Prepare({ start, now }: { start: Start; now: number }) {
             toSign: parts.filter((p) => !p.signed && p.time.realised > 0),
             named: !!legalNameOf(r.state, tenantId, learner),
             employer:
+              asked?.[learner]?.employer ??
               correcting?.employer ??
               lastEmployer(r.state, tenantId, learner) ??
               provider.name ??
@@ -117,7 +121,7 @@ function Prepare({ start, now }: { start: Start; now: number }) {
           };
         })
         // An open course would list everyone who only looked at it
-        .filter((row) => !content.open || !!start.learner || row.parts.some(hasHours))
+        .filter((row) => !content.open || !!start.learner || !!asked || row.parts.some(hasHours))
         .sort((a, b) => name(a.learner).localeCompare(name(b.learner), locale)),
     };
   });
@@ -153,12 +157,32 @@ function Prepare({ start, now }: { start: Start; now: number }) {
       { replace: true },
     );
   });
+  // Trainers have them signed by someone else
+  const requests = rights.requests && !rights.certifies && !correcting;
+  const mine = !!request && request.by === userId;
+  const send = useAction(async () => {
+    await dispatch(
+      d.request(userId, tenantId, mine ? request.id : newId('request'), {
+        title: title.trim(),
+        ...content,
+        ...period,
+        ...(monthly ? { monthly } : {}),
+        ...(nature === 'training' ? {} : { nature }),
+        people: chosen.map((row) => ({
+          learner: row.learner,
+          ...(employerOf(row) ? { employer: employerOf(row) } : {}),
+        })),
+      }),
+    );
+    await navigate('/certificates', { replace: true });
+  });
   const knownEmployers = [...new Set(rows.map((row) => row.employer))].sort();
   const preview = documents[0];
 
   return (
     <>
       <h1>{t(correcting ? 'certs.correctTitle' : 'certs.prepareTitle')}</h1>
+      {request && <RequestNote request={request} />}
       {rights.certifies && !ready && <ProviderForm open />}
       <label>
         {t('time.trainingTitle')}
@@ -258,7 +282,7 @@ function Prepare({ start, now }: { start: Start; now: number }) {
         </details>
       )}
       {rights.certifies ? (
-        <p className="cert-actions">
+        <div className="inline cert-actions">
           <button
             type="button"
             disabled={!ready || !title.trim() || documents.length === 0 || sign.pending}
@@ -266,11 +290,24 @@ function Prepare({ start, now }: { start: Start; now: number }) {
           >
             {tn('time.signAll', documents.length)}
           </button>
-        </p>
+          {request && !mine && <SendBack request={request} />}
+        </div>
+      ) : requests && (!request || mine) ? (
+        <div className="inline cert-actions">
+          <button
+            type="button"
+            disabled={!title.trim() || chosen.length === 0 || send.pending}
+            onClick={() => void send.run()}
+          >
+            {request ? t('certs.sendAgain') : t('certs.send')}
+          </button>
+          {request && <Withdraw request={request} />}
+          <span className="hint">{t('certs.sendHint')}</span>
+        </div>
       ) : (
         <p className="hint">{t('time.onlyCertifiers')}</p>
       )}
-      <ErrorText error={sign.error} />
+      <KeyError error={sign.error ?? send.error} />
     </>
   );
 }
@@ -348,7 +385,7 @@ function PersonRow({
           {t('certs.already')}
         </Link>
       )}
-      {picked && rights.certifies && (
+      {picked && (rights.certifies || rights.requests) && (
         <label className="cert-check__employer">
           <span className="visually-hidden">{t('certs.employerOf', { name })}</span>
           <input

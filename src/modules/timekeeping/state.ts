@@ -4,6 +4,7 @@ import {
   type Certificate,
   type CertificatePayload,
   type ProviderSettings,
+  type RequestPayload,
   type RevocationPayload,
   type TimekeepingState,
   type TimekeepingTenant,
@@ -12,7 +13,7 @@ import {
 
 export const TIMEKEEPING = 'timekeeping';
 
-const EMPTY: TimekeepingTenant = { provider: {}, time: {}, certificates: {} };
+const EMPTY: TimekeepingTenant = { provider: {}, time: {}, certificates: {}, requests: {} };
 
 export const timekeepingOf = (state: StateView, tenant: string): TimekeepingTenant =>
   state.get<TimekeepingState>(TIMEKEEPING).tenants[tenant] ?? EMPTY;
@@ -83,6 +84,30 @@ export const timekeepingProjection = defineProjection<TimekeepingState>({
           return { ...t, certificates: { ...t.certificates, [c.id]: { ...c, revoked } } };
         });
       }
+      case 'timekeeping.request.sent': {
+        const id = e.object.id;
+        return update(s, tenant, (t) => {
+          // Sending it again replaces it, for whoever prepared it
+          if (t.requests[id] && t.requests[id].by !== e.actor) return t;
+          const p = e.payload as RequestPayload;
+          const request = { ...p, title: p.title.trim(), id, by: e.actor, at: e.time };
+          return { ...t, requests: { ...t.requests, [id]: request } };
+        });
+      }
+      case 'timekeeping.request.returned': {
+        const { note } = e.payload as { note: string };
+        return update(s, tenant, (t) => {
+          const r = t.requests[e.object.id];
+          if (!r || r.returned) return t;
+          const returned = { by: e.actor, at: e.time, note: note.trim() };
+          return { ...t, requests: { ...t.requests, [r.id]: { ...r, returned } } };
+        });
+      }
+      case 'timekeeping.request.withdrawn':
+        return update(s, tenant, (t) => {
+          const { [e.object.id]: r, ...requests } = t.requests;
+          return r?.by === e.actor ? { ...t, requests } : t;
+        });
       default:
         return s;
     }
