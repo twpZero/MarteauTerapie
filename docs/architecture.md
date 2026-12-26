@@ -647,6 +647,9 @@ See [ADR 14](adr/0014-skill-level-scale.md).
 - M71 (ADR 34): `timekeeping.request.sent`, `.returned` and `.withdrawn` (sealed for the
   staff) carry what to certify and for whom. `requestsToSign` works out who is left from the
   certificates signed, so a request closes itself. Both sides find it in the inbox.
+- M72 (ADR 34): `trainingResults` gathers the skills a training aims at with their latest
+  rating, its rubrics and its exercises. They are kept in the certificate (`results`) and
+  printed as a second document, `AttestationDocument`.
 
 ## Path to a backend (no domain refactor)
 

@@ -1,7 +1,9 @@
 import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { accessDrafts } from '@/modules/access';
+import { assessmentDrafts } from '@/modules/assessment';
 import { catalogDrafts as cat } from '@/modules/catalog';
 import { classroomDrafts as c } from '@/modules/classroom';
+import { competencyDrafts, ecsfFramework, ecsfItemId, ecsfSkills } from '@/modules/competency';
 import { groupDrafts } from '@/modules/groups';
 import { identityOf } from '@/modules/identity';
 import { tenancyDrafts, tenancyOf } from '@/modules/tenancy';
@@ -112,7 +114,7 @@ describe('training certificates', () => {
     expect(screen.getByRole('checkbox', { name: 'Sara' })).toBeDisabled();
     expect(screen.getByRole('button', { name: /^Sign the/ })).toBeDisabled();
     window.location.hash = `#/time/training?id=${hers!.id}`;
-    expect(await screen.findByText('9 hours followed')).toBeInTheDocument();
+    expect(await screen.findAllByText('9 hours followed')).toHaveLength(2);
 
     vi.setSystemTime(new Date(at('09', '11:00')));
     // Correcting starts from what was signed, for her alone
@@ -162,7 +164,12 @@ describe('training certificates', () => {
       await screen.findByRole('link', { name: 'Check the certificates for Coaching' }),
     );
     expect(await screen.findByText('Preview')).toBeInTheDocument();
-    expect(screen.getByRole('article')).toHaveTextContent('2 hours followed');
+    expect(screen.getByRole('article', { name: 'Certificate of completion' })).toHaveTextContent(
+      '2 hours followed',
+    );
+    expect(screen.getByRole('article', { name: 'End-of-training attestation' })).toHaveTextContent(
+      'What was learnt was not assessed.',
+    );
 
     // Another way in: search, from the profile or the certificates page
     window.location.hash = `#/certificates/new?learner=${sara}`;
@@ -203,6 +210,13 @@ describe('training certificates', () => {
     );
     vi.setSystemTime(new Date(at('06', '10:00')));
     await runtime.dispatch(c.mark(tina, tenant, 'drill', { learner: sara, status: 'present' }));
+    // What she showed goes on her attestation
+    await runtime.dispatch(competencyDrafts.importFramework(tom, tenant, ecsfFramework));
+    await runtime.dispatch(competencyDrafts.importFramework(tom, tenant, ecsfSkills));
+    const pressure = ecsfItemId('soft', 'Work under pressure');
+    await runtime.dispatch(
+      assessmentDrafts.rate(tina, tenant, 'drill', { learner: sara, ratings: { [pressure]: 3 } }),
+    );
     const as = (name: string) => user.selectOptions(screen.getByLabelText('Profile'), name);
 
     // Tina checks and sends: she can't sign
@@ -247,10 +261,27 @@ describe('training certificates', () => {
     const toSign = await screen.findByRole('region', { name: 'To sign' });
     await user.click(within(toSign).getByRole('link', { name: /^Check and sign/ }));
     await user.click(await screen.findByRole('button', { name: 'Sign the certificate' }));
-    await screen.findByText(/^Signed electronically by Tom/);
+    await screen.findAllByText(/^Signed electronically by Tom/);
     expect(certificatesOf(runtime.state, tenant, sara)).toMatchObject([
-      { title: 'Incident response drill', employer: 'Globex', minutes: 180 },
+      {
+        title: 'Incident response drill',
+        employer: 'Globex',
+        minutes: 180,
+        results: { skills: [{ id: pressure, rating: 3 }], checks: [] },
+      },
     ]);
+    const attestation = screen.getByRole('article', { name: 'End-of-training attestation' });
+    expect(within(attestation).getByRole('row', { name: /Work under pressure/ })).toHaveTextContent(
+      'Proficient',
+    );
+    // Results are the person's: the certificate can go alone to whoever pays
+    await user.selectOptions(screen.getByLabelText('Documents'), 'Certificate only');
+    expect(attestation).not.toBeInTheDocument();
+    expect(screen.getByRole('article', { name: 'Certificate of completion' })).toBeInTheDocument();
+    await user.selectOptions(screen.getByLabelText('Documents'), 'Attestation only');
+    expect(
+      screen.queryByRole('article', { name: 'Certificate of completion' }),
+    ).not.toBeInTheDocument();
     window.location.hash = '#/certificates';
     await screen.findByRole('heading', { name: 'Issued' });
     expect(screen.queryByRole('region', { name: 'To sign' })).not.toBeInTheDocument();
@@ -303,7 +334,7 @@ describe('training certificates', () => {
     expect(sheet).toHaveTextContent('0.5 hours followed');
     await user.click(web);
     await user.click(screen.getByRole('button', { name: 'Sign the certificate' }));
-    await screen.findByText(/^Signed electronically by Tom/);
+    await screen.findAllByText(/^Signed electronically by Tom/);
     expect(certificatesOf(runtime.state, tenant, sara)).toMatchObject([
       { title: 'SOC analyst', courses: ['web', 'net'], minutes: 120, modality: 'distance' },
     ]);

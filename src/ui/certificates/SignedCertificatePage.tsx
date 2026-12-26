@@ -20,7 +20,7 @@ import { useRuntimeState } from '../runtime/RuntimeProvider';
 import { useOrg } from '../session/RequireOrg';
 import { useStatsScope } from '../stats/useStats';
 import { useTimeRights } from '../time/parts';
-import { CertificateDocument } from './CertificateDocument';
+import { CertificateDocuments, ShownPicker, useShownDocuments } from './CertificateDocument';
 import { correctionLink } from './registry';
 
 /** One signed certificate: read it, print it, and for those who sign, correct or withdraw it. */
@@ -34,6 +34,7 @@ export function SignedCertificatePage() {
   const title = useReaderState((r) => (certificate ? certificateTitle(r.state, certificate) : ''));
   const rights = useTimeRights(certificate?.learner);
   const all = useStatsScope().all;
+  const [shown, setShown] = useShownDocuments();
   if (!certificate || !(rights.sees || all)) return <NotFound />;
   const mine = certificate.learner === userId;
   return (
@@ -44,7 +45,13 @@ export function SignedCertificatePage() {
         </Link>{' '}
         <span className="muted">{certificateReference(certificate.id)}</span>
       </p>
-      <CertificateDocument learner={certificate.learner} action={title} certificate={certificate} />
+      {certificate.results && <ShownPicker shown={shown} onChange={setShown} />}
+      <CertificateDocuments
+        learner={certificate.learner}
+        action={title}
+        certificate={certificate}
+        shown={shown}
+      />
       <div className="inline no-print">
         <button type="button" onClick={() => window.print()}>
           {t('time.print')}
@@ -113,6 +120,7 @@ export function PrintCertificatesPage() {
   const { tenantId } = useOrg();
   const rights = useTimeRights();
   const scope = useStatsScope();
+  const [shown, setShown] = useShownDocuments();
   const official = useOfficialName();
   const nameOf = (c: Certificate) => c.learnerName ?? official(c.learner);
   const sheets = useReaderState((r) => {
@@ -132,10 +140,14 @@ export function PrintCertificatesPage() {
         <button type="button" onClick={() => window.print()}>
           {tn('certs.printAll', sheets.length)}
         </button>
+        {sheets.some((s) => s.certificate.results) && (
+          <ShownPicker shown={shown} onChange={setShown} />
+        )}
       </div>
       {sheets.map(({ certificate, title }) => (
-        <CertificateDocument
+        <CertificateDocuments
           key={certificate.id}
+          shown={shown}
           learner={certificate.learner}
           action={title}
           certificate={certificate}

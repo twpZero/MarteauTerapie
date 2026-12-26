@@ -1,5 +1,6 @@
 import { generateSymmetricKey, open, seal, type EventDraft, type PayloadVault } from '@/core';
 import { accessDrafts, accessModule } from '../access';
+import { assessmentDrafts as assess, assessmentModule } from '../assessment';
 import { catalogDrafts as c, catalogModule } from '../catalog';
 import {
   classroomDrafts as cl,
@@ -7,6 +8,13 @@ import {
   classroomOf,
   type SessionInput,
 } from '../classroom';
+import {
+  competencyDrafts,
+  competencyModule,
+  ecsfFramework,
+  ecsfItemId,
+  ecsfSkills,
+} from '../competency';
 import { DEFAULT_SETTINGS, gameDrafts, gamificationModule } from '../gamification';
 import { groupDrafts, groupsModule } from '../groups';
 import { acme } from '../testing/org';
@@ -21,7 +29,10 @@ import {
   requestErrors,
   requestsBy,
   requestsToSign,
+  isAssessed,
+  resultsErrors,
   revocationErrors,
+  trainingResults,
   signedFor,
   learnerTime,
   modalityOf,
@@ -784,5 +795,139 @@ describe('timekeeping: requests', () => {
         people: [{ learner: '' }],
       }),
     ).toEqual(['open', 'monthly', 'from', 'nature', 'people']);
+  });
+});
+
+describe('timekeeping: results', () => {
+  it('gathers objectives, ratings, rubrics and exercises', async () => {
+    const h = await acme([
+      groupsModule,
+      accessModule,
+      catalogModule,
+      competencyModule,
+      classroomModule,
+      assessmentModule,
+      timekeepingModule,
+    ]);
+    h.runtime.useVault(await vault());
+    const run = (draft: EventDraft) => h.runtime.dispatch(draft);
+    const s = () => h.runtime.state;
+    const pressure = ecsfItemId('soft', 'Work under pressure');
+    const logs = ecsfItemId('know-how', 'Manage and analyse log files');
+    const threats = ecsfItemId('knowledge', 'Cyber threats');
+    await run(competencyDrafts.importFramework('olga', 'acme', ecsfFramework));
+    await run(competencyDrafts.importFramework('olga', 'acme', ecsfSkills));
+    await run(groupDrafts.create('tom', 'acme', 'blue', 'Blue team'));
+    await run(groupDrafts.addMember('tom', 'acme', 'blue', 'sara'));
+    await run(c.createCourse('tom', 'acme', 'web-101', { title: 'Web basics' }));
+    await run(c.createLesson('tom', 'acme', 'web-101', 'l1', 'HTTP'));
+    const spec = {
+      questions: [
+        {
+          id: 'q1',
+          prompt: 'Port?',
+          choices: [
+            { id: 'a', text: '80' },
+            { id: 'b', text: '1' },
+          ],
+          correct: ['a'],
+        },
+      ],
+      passScore: 1,
+    };
+    for (const x of ['x1', 'x2'])
+      await run(c.createExercise('tom', 'acme', 'l1', x, { title: x, kind: 'quiz', spec }));
+    await run(c.publishCourse('tom', 'acme', 'web-101'));
+    await run(
+      accessDrafts.grant(
+        'tom',
+        'acme',
+        { kind: 'course', id: 'web-101' },
+        { to: { kind: 'group', id: 'blue' }, permission: 'view' },
+      ),
+    );
+    await run(
+      competencyDrafts.align('olga', 'acme', { kind: 'course', id: 'web-101' }, threats, {
+        level: 1,
+        points: 10,
+      }),
+    );
+    await run(
+      cl.saveRubric('tom', 'acme', 'oral', {
+        title: 'Oral debrief',
+        criteria: [
+          {
+            id: 'clear',
+            title: 'Clear',
+            weight: 1,
+            levels: [
+              { id: 'no', label: 'No', points: 0 },
+              { id: 'half', label: 'Partly', points: 1 },
+              { id: 'yes', label: 'Yes', points: 2 },
+            ],
+          },
+        ],
+      }),
+    );
+    const from = Date.parse('2026-01-01T00:00:00.000Z');
+    for (const [i, id] of ['s1', 's2'].entries())
+      await run(
+        cl.schedule('tom', 'acme', id, {
+          title: id,
+          groups: ['blue'],
+          start: new Date(from + i * 3_600_000).toISOString(),
+          end: new Date(from + (i + 1) * 3_600_000).toISOString(),
+          meeting: { kind: 'none' },
+          focus: [pressure, logs],
+          rubric: 'oral',
+        }),
+      );
+    h.advance(86_400_000);
+    const content = { sessions: ['s1', 's2'], courses: ['web-101', 'gone'] };
+    const results = () => trainingResults(s(), 'acme', 'sara', content, (id) => `#${id}`);
+    expect(
+      isAssessed(trainingResults(s(), 'acme', 'sara', { ...content, courses: [] }, String)),
+    ).toBe(false);
+    await run(assess.rate('tom', 'acme', 's1', { learner: 'sara', ratings: { [pressure]: 2 } }));
+    h.advance(1000);
+    // The latest session counts, and one withdrawn doesn't
+    await run(
+      assess.rate('tom', 'acme', 's2', { learner: 'sara', ratings: { [pressure]: 4, [logs]: 1 } }),
+    );
+    h.advance(1000);
+    await run(assess.rate('tom', 'acme', 's2', { learner: 'sara', ratings: { [logs]: 0 } }));
+    await run(
+      cl.evaluate('tom', 'acme', 'e1', {
+        learner: 'sara',
+        rubric: 'oral',
+        session: 's2',
+        scores: { clear: 'half' },
+      }),
+    );
+    await run(c.attempt('sara', 'acme', 'x1', { answers: { q1: ['a'] } }));
+    expect(results()).toEqual({
+      skills: [
+        { id: pressure, title: `#${pressure}`, rating: 4 },
+        { id: logs, title: `#${logs}` },
+        { id: threats, title: `#${threats}` },
+      ],
+      checks: [
+        { title: 'Oral debrief', score: 0.5 },
+        { title: 'Web basics', passed: 1, of: 2 },
+      ],
+    });
+    expect(isAssessed(results())).toBe(true);
+    expect(resultsErrors(results())).toEqual([]);
+  });
+
+  it('refuses malformed results', () => {
+    expect(resultsErrors(undefined)).toEqual(['skills', 'checks']);
+    expect(
+      resultsErrors({
+        skills: [{ id: 'a', title: 'A', rating: 5 }],
+        checks: [{ title: 'B', passed: 3, of: 2 }],
+      }),
+    ).toEqual(['skills', 'checks']);
+    expect(resultsErrors({ skills: [{ id: 'a', title: ' ' }], checks: [] })).toEqual(['skills']);
   });
 });

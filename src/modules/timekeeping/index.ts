@@ -4,6 +4,7 @@ export * from './queries';
 export * from './registry';
 export * from './trainings';
 export * from './requests';
+export * from './results';
 export {
   timekeepingModule,
   timeErrors,
@@ -11,5 +12,6 @@ export {
   certificateErrors,
   revocationErrors,
   requestErrors,
+  resultsErrors,
 } from './module';
 export { timekeepingDrafts } from './drafts';

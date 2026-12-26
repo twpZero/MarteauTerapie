@@ -1,4 +1,5 @@
 import { defineModule, Verbs, type DomainEvent, type StateView } from '@/core';
+import { RATINGS } from '../assessment';
 import { can, memberOf } from '../tenancy';
 import { TIMEKEEPING, timekeepingProjection } from './state';
 import {
@@ -69,6 +70,35 @@ export function providerErrors(p: unknown): string[] {
   return errors;
 }
 
+const isShare = (v: unknown) => typeof v === 'number' && v >= 0 && v <= 1;
+const isCount = (v: unknown) => Number.isInteger(v) && (v as number) >= 0;
+
+export function resultsErrors(p: unknown): string[] {
+  const { skills, checks } = (p ?? {}) as { skills?: unknown; checks?: unknown };
+  const errors: string[] = [];
+  const named = (v: { title?: unknown }) =>
+    typeof v?.title === 'string' && !!v.title.trim() && v.title.length <= 500;
+  if (
+    !Array.isArray(skills) ||
+    skills.length > 500 ||
+    !skills.every(
+      (s) =>
+        named(s) && isRef(s.id) && (s.rating === undefined || RATINGS.includes(s.rating as never)),
+    )
+  )
+    errors.push('skills');
+  if (
+    !Array.isArray(checks) ||
+    checks.length > 500 ||
+    !checks.every(
+      (c) =>
+        named(c) && (isShare(c.score) || (isCount(c.passed) && isCount(c.of) && c.passed <= c.of)),
+    )
+  )
+    errors.push('checks');
+  return errors;
+}
+
 export function certificateErrors(p: unknown): string[] {
   const c = (p ?? {}) as Partial<Record<keyof CertificatePayload, unknown>>;
   const errors: string[] = [];
@@ -107,6 +137,7 @@ export function certificateErrors(p: unknown): string[] {
   if (c.provider !== undefined && providerErrors(c.provider).length) errors.push('provider');
   if (c.batch !== undefined && !isRef(c.batch)) errors.push('batch');
   if (c.replaces !== undefined && !isRef(c.replaces)) errors.push('replaces');
+  if (c.results !== undefined && resultsErrors(c.results).length) errors.push('results');
   return errors;
 }
 

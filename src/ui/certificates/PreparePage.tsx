@@ -14,6 +14,7 @@ import {
   timekeepingOf,
   trainingPeople,
   trainingPeriod,
+  trainingResults,
   type CertificatePart,
   type Nature,
   type TrainingContent,
@@ -22,6 +23,7 @@ import { formatDay } from '../classroom/time';
 import { newId } from '../common/ids';
 import { useDisplayNames } from '../common/names';
 import { useAction } from '../common/useAction';
+import { useFramework, useLocalized } from '../competency/common';
 import { useI18n } from '../i18n/I18nProvider';
 import { LegalNameForm, useOfficialName } from '../people/legalName';
 import { useRuntimeState } from '../runtime/RuntimeProvider';
@@ -30,7 +32,7 @@ import { LockedNote } from '../stats/charts';
 import { useLockedRecords, useStatsScope } from '../stats/useStats';
 import { ProviderForm, useTimeRights } from '../time/parts';
 import { duration } from '../time/period';
-import { CertificateDocument } from './CertificateDocument';
+import { CertificateDocuments } from './CertificateDocument';
 import { ChooseTraining } from './ChooseTraining';
 import { KeyError, RequestNote, SendBack, Withdraw } from './Requests';
 import { Dates } from './Dates';
@@ -69,6 +71,8 @@ function Prepare({ start, now }: { start: Start; now: number }) {
   const scope = useStatsScope();
   const name = useDisplayNames();
   const official = useOfficialName();
+  const framework = useFramework();
+  const loc = useLocalized();
   const { correcting, request } = start;
   const [title, setTitle] = useState(start.title);
   const [sessions, setSessions] = useState(start.content.sessions);
@@ -132,8 +136,16 @@ function Prepare({ start, now }: { start: Start; now: number }) {
     row.toSign.map((part) => ({ row, draft: certificateDraft(title, part)! })),
   );
   const employerOf = (row: Row) => (employers[row.learner] ?? row.employer).trim();
+  // The attestation's results are taken when signing, for the sessions and courses counted
+  const resultsOf = useRuntimeState(
+    (r) => (learner: string, counted: TrainingContent) =>
+      trainingResults(r.state, tenantId, learner, counted, (id) =>
+        loc.name(framework.competencies[id], id),
+      ),
+  );
   const finish = ({ row, draft }: (typeof documents)[number]) => ({
     ...draft,
+    results: resultsOf(row.learner, { sessions: draft.sessions!, courses: draft.courses! }),
     nature,
     provider,
     ...(employerOf(row) ? { employer: employerOf(row) } : {}),
@@ -274,7 +286,8 @@ function Prepare({ start, now }: { start: Start; now: number }) {
               ? t('certs.preview')
               : t('certs.previewOf', { name: name(preview.row.learner) })}
           </summary>
-          <CertificateDocument
+          <CertificateDocuments
+            shown="both"
             learner={preview.row.learner}
             action={title.trim()}
             certificate={finish(preview)}
