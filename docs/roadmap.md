@@ -1,7 +1,7 @@
 # Roadmap
 
 Milestones are vertical slices: each ships working, tested features on GitHub Pages.
-M0 to M72 are done.
+M0 to M73 are done.
 
 | #   | Milestone           | Content                                                                                                                                                                    |
 | --- | ------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -78,6 +78,7 @@ M0 to M72 are done.
 | M70 | Certify from class  | One screen to certify any training, from the session wrap-up: people, hours and dates already filled in                                                                    |
 | M71 | Prepare then sign   | Trainers check certificates and send them; an owner or admin signs them all, or sends them back with a word                                                                |
 | M72 | Attestation         | An end-of-training attestation signed with each certificate: objectives, levels shown, rubrics and exercises                                                               |
+| M73 | Sign-in             | Learners sign each half-day with a changing code or on the trainer's device; a sheet the trainer signs and prints                                                          |
 
 ## Carried over
 

@@ -26,6 +26,7 @@ import { MeetingPanel } from './MeetingPanel';
 import { Register, useSealedCount } from './Register';
 import { EvaluationForm, RubricView } from './Rubrics';
 import { SessionForm } from './SessionForm';
+import { SignInCard } from './signin/SignInCard';
 import { formatSlot } from './time';
 import { TrainerNames } from '../trainers/TrainerName';
 
@@ -107,12 +108,16 @@ function Session({ session, runs }: { session: LiveSession; runs: boolean }) {
         )}
       </dl>
       {session.description && <p>{session.description}</p>}
+      {!runs && <SignInCard session={session} />}
       <MeetingPanel session={session} />
 
       {runs && !session.cancelled && (
         <div className="inline">
           <Link className="button" to={`/sessions/${session.id}/live`}>
             {t('live.open')}
+          </Link>
+          <Link className="button secondary" to={`/sessions/${session.id}/sign-in`}>
+            {t('signin.open')}
           </Link>
           <Link className="button secondary" to={`/sessions/${session.id}/wrap-up`}>
             {t('wrapUp.open')}

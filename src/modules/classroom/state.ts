@@ -7,9 +7,13 @@ import type {
   AttendanceStatus,
   ClassroomState,
   ClassroomTenant,
+  ConfirmationPayload,
   Evaluation,
   EvaluationPayload,
+  HandSignaturePayload,
   LiveSession,
+  PresencePayload,
+  PresenceSignature,
   Rubric,
   RubricInput,
   SessionInput,
@@ -23,6 +27,10 @@ const EMPTY: ClassroomTenant = {
   rubrics: {},
   evaluations: {},
   settings: {},
+  signIn: {},
+  signatures: {},
+  waiting: {},
+  sheets: {},
 };
 
 export const classroomOf = (state: StateView, tenant: string): ClassroomTenant =>
@@ -132,7 +140,38 @@ const clean = (p: SessionInput) => ({
   meeting: p.meeting,
   ...(p.rubric ? { rubric: p.rubric } : {}),
   ...(p.focus?.length ? { focus: p.focus } : {}),
+  ...(p.zone ? { zone: p.zone } : {}),
 });
+
+/**
+ * Keeps a signature, the first one for each half-day. Someone who signs is there, unless
+ * the register already says otherwise.
+ */
+function sign(
+  t: ClassroomTenant,
+  session: string,
+  learner: string,
+  half: string,
+  signature: PresenceSignature,
+): ClassroomTenant {
+  const signed = t.signatures[session] ?? {};
+  if (signed[learner]?.[half]) return t;
+  const records = t.attendance[session] ?? {};
+  return {
+    ...t,
+    signatures: {
+      ...t.signatures,
+      [session]: { ...signed, [learner]: { ...signed[learner], [half]: signature } },
+    },
+    attendance: {
+      ...t.attendance,
+      [session]: {
+        [learner]: { status: 'present', by: signature.by, at: signature.at },
+        ...records,
+      },
+    },
+  };
+}
 
 export const classroomProjection = defineProjection<ClassroomState>({
   name: CLASSROOM,
@@ -182,6 +221,55 @@ export const classroomProjection = defineProjection<ClassroomState>({
           attendance: { ...t.attendance, [id]: { ...t.attendance[id], [learner]: record } },
         }));
       }
+      case 'classroom.signin.opened': {
+        const { secret } = e.payload as { secret: string };
+        return updateTenant(s, tenant, (t) => ({
+          ...t,
+          signIn: { ...t.signIn, [id]: [...(t.signIn[id] ?? []), secret] },
+        }));
+      }
+      case 'classroom.presence.signed': {
+        const { half, code } = e.payload as PresencePayload;
+        const signed = { id: e.id, learner: e.actor, half, code, at: e.time };
+        return updateTenant(s, tenant, (t) => ({
+          ...t,
+          waiting: { ...t.waiting, [id]: [...(t.waiting[id] ?? []), signed] },
+        }));
+      }
+      case 'classroom.presence.confirmed': {
+        const { learner, signature, vouched } = e.payload as ConfirmationPayload;
+        return updateTenant(s, tenant, (t) => {
+          const signed = t.waiting[id]?.find((w) => w.id === signature && w.learner === learner);
+          if (!signed) return t;
+          const next = sign(t, id, learner, signed.half, {
+            how: vouched ? 'vouched' : 'code',
+            at: signed.at,
+            by: e.actor,
+          });
+          // Earlier tries for the same half-day, a wrong code say, no longer matter
+          const left = t.waiting[id]!.filter(
+            (w) => w.learner !== learner || w.half !== signed.half,
+          );
+          return { ...next, waiting: { ...next.waiting, [id]: left } };
+        });
+      }
+      case 'classroom.presence.signed-by-hand': {
+        const { learner, half, drawn, typed } = e.payload as HandSignaturePayload;
+        return updateTenant(s, tenant, (t) =>
+          sign(t, id, learner, half, {
+            how: 'hand',
+            at: e.time,
+            by: e.actor,
+            ...(drawn ? { drawn } : {}),
+            ...(typed ? { typed } : {}),
+          }),
+        );
+      }
+      case 'classroom.sheet.signed':
+        return updateTenant(s, tenant, (t) => ({
+          ...t,
+          sheets: { ...t.sheets, [id]: { ...t.sheets[id], [e.actor]: e.time } },
+        }));
       case 'classroom.rubric.saved': {
         const p = e.payload as RubricInput;
         return updateTenant(s, tenant, (t) => {

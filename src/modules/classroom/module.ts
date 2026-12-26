@@ -1,14 +1,24 @@
 import { defineModule, Verbs, type DomainEvent, type StateView } from '@/core';
 import { groupsState } from '../groups';
 import { can, memberOf } from '../tenancy';
-import { canRunSession, CLASSROOM, classroomOf, classroomProjection, sessionOf } from './state';
+import {
+  canRunSession,
+  CLASSROOM,
+  classroomOf,
+  classroomProjection,
+  learnersOf,
+  sessionOf,
+} from './state';
 import {
   ATTENDANCE,
   MAX_FOCUS,
   MAX_INVITED,
   type AttendancePayload,
+  type ConfirmationPayload,
   type EvaluationPayload,
+  type HandSignaturePayload,
   type Meeting,
+  type PresencePayload,
   type RubricInput,
   type SessionInput,
 } from './types';
@@ -27,6 +37,16 @@ const isHttps = (v: unknown) => {
   }
 };
 const isTime = (v: unknown) => typeof v === 'string' && !Number.isNaN(Date.parse(v));
+
+function isZone(v: unknown): boolean {
+  if (typeof v !== 'string') return false;
+  try {
+    return !!new Intl.DateTimeFormat('en', { timeZone: v });
+  } catch {
+    return false;
+  }
+}
+const isHalf = (v: unknown) => typeof v === 'string' && /^\d{4}-\d\d-\d\d-(am|pm)$/.test(v);
 
 function meetingErrors(m: unknown): string[] {
   const meeting = m as Partial<Meeting> | undefined;
@@ -70,6 +90,7 @@ function sessionErrors(p: unknown): string[] {
   if (s.teachers !== undefined && (!Array.isArray(s.teachers) || !s.teachers.every(isId))) {
     errors.push('teachers');
   }
+  if (s.zone !== undefined && !isZone(s.zone)) errors.push('time zone');
   if (!isTime(s.start) || !isTime(s.end)) errors.push('start and end times');
   else if (Date.parse(s.end as string) <= Date.parse(s.start as string)) {
     errors.push('a session ends after it starts');
@@ -89,6 +110,38 @@ function attendanceErrors(p: unknown): string[] {
     }
   }
   if (!isText(a.note, 500)) errors.push('note is at most 500 characters');
+  return errors;
+}
+
+export function presenceErrors(p: unknown): string[] {
+  const { half, code } = (p ?? {}) as Partial<Record<keyof PresencePayload, unknown>>;
+  return [
+    ...(isHalf(half) ? [] : ['half-day']),
+    ...(typeof code === 'string' && /^\d{6}$/.test(code) ? [] : ['code']),
+  ];
+}
+
+function confirmationErrors(p: unknown): string[] {
+  const c = (p ?? {}) as Partial<Record<keyof ConfirmationPayload, unknown>>;
+  return [
+    ...(isId(c.learner) ? [] : ['learner']),
+    ...(isId(c.signature) ? [] : ['signature']),
+    ...(c.vouched === undefined || typeof c.vouched === 'boolean' ? [] : ['vouched']),
+  ];
+}
+
+export function handSignatureErrors(p: unknown): string[] {
+  const h = (p ?? {}) as Partial<Record<keyof HandSignaturePayload, unknown>>;
+  const errors: string[] = [];
+  if (!isId(h.learner)) errors.push('learner');
+  if (!isHalf(h.half)) errors.push('half-day');
+  const drawn =
+    typeof h.drawn === 'string' &&
+    h.drawn.length <= 12_000 &&
+    /^(?:M\d{1,3} \d{1,3}(?:L\d{1,3} \d{1,3})+)+$/.test(h.drawn);
+  if (h.drawn !== undefined && !drawn) errors.push('drawing');
+  if (!isText(h.typed, 120)) errors.push('typed name');
+  if (!h.drawn && !(typeof h.typed === 'string' && h.typed.trim())) errors.push('signature');
   return errors;
 }
 
@@ -196,6 +249,39 @@ export const classroomModule = defineModule({
       },
       sealWith: (p) => `member:${(p as AttendancePayload).learner}`,
     },
+    // The secret is for staff: a learner who had it could sign from anywhere.
+    'classroom.signin.opened': {
+      verb: Verbs.created,
+      validate: (p) => {
+        const { secret } = (p ?? {}) as { secret?: unknown };
+        return typeof secret === 'string' && /^[\w-]{43}$/.test(secret) ? [] : ['secret'];
+      },
+      authorize: runs,
+      sealWith: () => 'staff',
+    },
+    // Sealed for the learner and staff: nobody else can copy the code while it is valid.
+    'classroom.presence.signed': {
+      verb: Verbs.attended,
+      validate: presenceErrors,
+      authorize: (e, state) => {
+        const session = sessionOf(state, e.context.tenant, e.object.id);
+        return !!session && !session.cancelled && learnersOf(state, session).includes(e.actor);
+      },
+      sealWith: (_p, e) => `member:${e.actor}`,
+    },
+    'classroom.presence.confirmed': {
+      verb: Verbs.attended,
+      validate: confirmationErrors,
+      authorize: runs,
+      sealWith: (p) => `member:${(p as ConfirmationPayload).learner}`,
+    },
+    'classroom.presence.signed-by-hand': {
+      verb: Verbs.attended,
+      validate: handSignatureErrors,
+      authorize: runs,
+      sealWith: (p) => `member:${(p as HandSignaturePayload).learner}`,
+    },
+    'classroom.sheet.signed': { verb: Verbs.completed, authorize: runs },
     'classroom.rubric.saved': {
       verb: Verbs.updated,
       validate: rubricErrors,

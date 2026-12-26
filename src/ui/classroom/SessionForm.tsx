@@ -115,6 +115,7 @@ export function SessionForm({
       end: fromLocal(date, to),
       ...(location.trim() ? { location } : {}),
       meeting: meeting(),
+      zone: session?.zone ?? Intl.DateTimeFormat().resolvedOptions().timeZone,
       ...(rubric ? { rubric } : {}),
       ...(focus.length ? { focus } : {}),
     });

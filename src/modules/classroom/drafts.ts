@@ -2,7 +2,10 @@ import type { EventDraft } from '@/core';
 import type {
   AttendancePayload,
   ClassroomSettings,
+  ConfirmationPayload,
   EvaluationPayload,
+  HandSignaturePayload,
+  PresencePayload,
   RubricInput,
   SessionInput,
 } from './types';
@@ -43,6 +46,52 @@ export const classroomDrafts = {
     object: session(sessionId),
     context: context(tenant),
     payload: record,
+  }),
+  /** A trainer opens the sign-in of a session: the secret its codes come from. */
+  openSignIn: (actor: string, tenant: string, id: string, secret: string): EventDraft => ({
+    type: 'classroom.signin.opened',
+    actor,
+    object: session(id),
+    context: context(tenant),
+    payload: { secret },
+  }),
+  signIn: (actor: string, tenant: string, id: string, payload: PresencePayload): EventDraft => ({
+    type: 'classroom.presence.signed',
+    actor,
+    object: session(id),
+    context: context(tenant),
+    payload,
+  }),
+  confirm: (
+    actor: string,
+    tenant: string,
+    id: string,
+    payload: ConfirmationPayload,
+  ): EventDraft => ({
+    type: 'classroom.presence.confirmed',
+    actor,
+    object: session(id),
+    context: context(tenant),
+    payload,
+  }),
+  signByHand: (
+    actor: string,
+    tenant: string,
+    id: string,
+    payload: HandSignaturePayload,
+  ): EventDraft => ({
+    type: 'classroom.presence.signed-by-hand',
+    actor,
+    object: session(id),
+    context: context(tenant),
+    payload,
+  }),
+  signSheet: (actor: string, tenant: string, id: string): EventDraft => ({
+    type: 'classroom.sheet.signed',
+    actor,
+    object: session(id),
+    context: context(tenant),
+    payload: {},
   }),
   saveRubric: (actor: string, tenant: string, id: string, input: RubricInput): EventDraft => ({
     type: 'classroom.rubric.saved',
