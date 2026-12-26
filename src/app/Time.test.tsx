@@ -156,8 +156,8 @@ describe('learning time journey', () => {
     await waitFor(() => expect(certificate).toHaveTextContent('Sara Martin'));
     expect(screen.queryByText('No legal name')).toBeNull();
     await user.click(screen.getByRole('button', { name: 'Sign the certificate' }));
-    expect(await screen.findByText(/Signed electronically by Olga/)).toBeInTheDocument();
-    expect(screen.getByText(/Made at Lyon/)).toBeInTheDocument();
+    expect(await screen.findAllByText(/Signed electronically by Olga/)).toHaveLength(2);
+    expect(screen.getAllByText(/Made at Lyon/)).toHaveLength(2);
     expect(certificatesOf(runtime.state, tenant, sara)).toMatchObject([
       {
         title: 'Web basics',
@@ -174,7 +174,7 @@ describe('learning time journey', () => {
     await go(`#/time/me${ALL}`);
     const issued = await screen.findByRole('link', { name: 'Web basics' });
     await user.click(issued);
-    expect(await screen.findByText(/Signed electronically by Olga/)).toBeInTheDocument();
+    expect(await screen.findAllByText(/Signed electronically by Olga/)).toHaveLength(2);
     expect(screen.queryByRole('button', { name: 'Sign the certificate' })).toBeNull();
   });
 });

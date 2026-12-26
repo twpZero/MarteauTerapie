@@ -67,6 +67,21 @@ they ask for their certificates quickly and often long after the training.
   stops half way (a closed tab, a missing key) leaves the others to sign.
 - What waits for a signature is no longer offered under Ready to certify.
 
+### An attestation with the results (M72)
+
+- Each certificate now comes with an **end-of-training attestation**, signed in the same
+  event. It lists the objectives (the skills its sessions and courses aim at), the latest
+  level a trainer observed for each, the rubrics filled in, and the exercises passed.
+- Nothing is typed for it. A skill nobody rated says "Not assessed", and a training without
+  any assessment says so plainly rather than leaving a blank.
+- The results are frozen when signing, words included: renaming a skill or rating again later
+  doesn't change a signed document. To change one, correct the certificate.
+- The two documents stay separate because they don't have the same readers: hours go to the
+  employer and funder, results to the person. Either prints alone.
+- Certificates signed before have no attestation. Correcting one adds it.
+- Sources disagree on whether this attestation is still mandatory in France since the
+  certificate of completion exists. The app offers it without claiming it is required.
+
 ## Consequences
 
 - The three former screens (a course, a path, a group) are gone. Their addresses lead to the

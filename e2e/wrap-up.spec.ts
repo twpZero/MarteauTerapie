@@ -68,4 +68,8 @@ test('a teacher wraps up a past session on one screen', async ({ page }) => {
   await expect(people.getByRole('checkbox', { name: 'Sara' })).toBeChecked();
   await expect(people.getByRole('checkbox', { name: 'Sam' })).toBeChecked();
   await expect(people).toContainText('2 h 00');
+  await page.getByText('Preview: Sam').click();
+  await expect(page.getByRole('article', { name: 'End-of-training attestation' })).toContainText(
+    'What was learnt was not assessed.',
+  );
 });

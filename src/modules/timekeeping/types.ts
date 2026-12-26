@@ -1,3 +1,5 @@
+import type { RatingValue } from '../assessment';
+
 /** Where learning time was spent: a lesson (reading, quizzes, games) or a lab in it. */
 export const ACTIVITIES = ['lesson', 'lab'] as const;
 export type ActivityKind = (typeof ACTIVITIES)[number];
@@ -48,6 +50,14 @@ export type Modality = (typeof MODALITIES)[number];
 export const NATURES = ['training', 'assessment', 'validation', 'apprenticeship'] as const;
 export type Nature = (typeof NATURES)[number];
 
+/** What a learner showed during a training, kept with the certificate signed for it. */
+export interface TrainingResults {
+  /** Skills the training aimed at or trainers rated, as named when it was signed. */
+  skills: { id: string; title: string; rating?: RatingValue }[];
+  /** Rubrics filled in (score from 0 to 1), and exercises passed in its courses. */
+  checks: ({ title: string; score: number } | { title: string; passed: number; of: number })[];
+}
+
 /**
  * A certificate of completion as it was signed: the hours actually followed over the
  * period, kept so that the evidence it rests on can be shown later. Private, like time.
@@ -86,6 +96,8 @@ export interface CertificatePayload {
   batch?: string;
   /** The certificate this one corrects, which it takes the place of. */
   replaces?: string;
+  /** What the end-of-training attestation says. Without it there is no attestation. */
+  results?: TrainingResults;
 }
 
 /** Withdraws a certificate signed by mistake. Private, like the certificate. */

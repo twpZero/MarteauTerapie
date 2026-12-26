@@ -1876,6 +1876,29 @@ input.narrow {
   margin: 0;
   font-weight: 600;
 }
+.certificate h2 {
+  margin: 1.25rem 0 0.5rem;
+  font-size: 1.1rem;
+}
+.certificate__results {
+  width: 100%;
+  margin-bottom: 1rem;
+  border-collapse: collapse;
+}
+.certificate__results th,
+.certificate__results td {
+  padding: 0.35rem 0.75rem 0.35rem 0;
+  border-bottom: 1px solid #ccc;
+  text-align: left;
+  vertical-align: top;
+}
+.certificate__results :is(th, td):last-child {
+  width: 11rem;
+  padding-right: 0;
+}
+.certificate__results tr {
+  break-inside: avoid;
+}
 .certificate__small {
   font-size: 0.85rem;
   color: #444;
