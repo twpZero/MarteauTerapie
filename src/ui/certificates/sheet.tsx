@@ -111,6 +111,12 @@ export function SheetFacts({
           to: longDay(locale, certificate.to),
         })}
       </dd>
+      {certificate.left && (
+        <>
+          <dt>{t('time.cert.left')}</dt>
+          <dd>{t('time.cert.leftOn', { date: longDay(locale, certificate.left) })}</dd>
+        </>
+      )}
       <dt>{t('time.cert.duration')}</dt>
       <dd>
         {nature === 'apprenticeship'

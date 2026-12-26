@@ -142,6 +142,7 @@ export function certificateErrors(p: unknown): string[] {
   if (c.provider !== undefined && providerErrors(c.provider).length) errors.push('provider');
   if (c.batch !== undefined && !isRef(c.batch)) errors.push('batch');
   if (c.replaces !== undefined && !isRef(c.replaces)) errors.push('replaces');
+  if (c.left !== undefined && !isDay(c.left)) errors.push('left');
   if (c.results !== undefined && resultsErrors(c.results).length) errors.push('results');
   return errors;
 }

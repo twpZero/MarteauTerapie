@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Link, Navigate, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { catalogOf } from '@/modules/catalog';
-import { classroomOf } from '@/modules/classroom';
+import { classroomOf, departureOf, sessionOf } from '@/modules/classroom';
 import { learnersInScope } from '@/modules/stats';
 import { legalNameOf } from '@/modules/tenancy';
 import {
@@ -31,7 +31,7 @@ import { useOrg } from '../session/RequireOrg';
 import { LockedNote } from '../stats/charts';
 import { useLockedRecords, useStatsScope } from '../stats/useStats';
 import { ProviderForm, useTimeRights } from '../time/parts';
-import { duration } from '../time/period';
+import { duration, longDay } from '../time/period';
 import { CertificateDocuments } from './CertificateDocument';
 import { ChooseTraining } from './ChooseTraining';
 import { KeyError, RequestNote, SendBack, Withdraw } from './Requests';
@@ -117,6 +117,12 @@ function Prepare({ start, now }: { start: Start; now: number }) {
             parts,
             toSign: parts.filter((p) => !p.signed && p.time.realised > 0),
             named: !!legalNameOf(r.state, tenantId, learner),
+            left: content.sessions
+              .flatMap((id) => {
+                const s = sessionOf(r.state, tenantId, id);
+                return (s && departureOf(r.state, s, learner)?.on) ?? [];
+              })
+              .sort()[0],
             employer:
               asked?.[learner]?.employer ??
               correcting?.employer ??
@@ -154,6 +160,7 @@ function Prepare({ start, now }: { start: Start; now: number }) {
     results: resultsOf(row.learner, { sessions: draft.sessions!, courses: draft.courses! }),
     nature,
     provider,
+    ...(row.left ? { left: row.left } : {}),
     ...(employerOf(row) ? { employer: employerOf(row) } : {}),
     ...(correcting ? { replaces: correcting.id } : {}),
   });
@@ -346,6 +353,8 @@ interface Row {
   parts: CertificatePart[];
   toSign: CertificatePart[];
   named: boolean;
+  /** When they left the training, if they did */
+  left: string | undefined;
   employer: string;
 }
 
@@ -368,7 +377,7 @@ function PersonRow({
   employer: string;
   onEmployer: (v: string) => void;
 }) {
-  const { t, tn } = useI18n();
+  const { t, tn, locale } = useI18n();
   const name = useDisplayNames()(row.learner);
   const rights = useTimeRights();
   const parts = row.toSign.length ? row.toSign : row.parts;
@@ -405,6 +414,14 @@ function PersonRow({
               </>
             )}
             {first && ` · ${t(`time.modality.${first.modality}`)}`}
+            {row.left && (
+              <>
+                {' '}
+                <span className="tag">
+                  {t('followUp.leftOn', { date: longDay(locale, row.left) })}
+                </span>
+              </>
+            )}
             {row.toSign.length > 1 && ` · ${tn('certs.found', row.toSign.length)}`}
           </>
         )}

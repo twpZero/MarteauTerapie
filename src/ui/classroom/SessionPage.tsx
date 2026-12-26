@@ -24,6 +24,7 @@ import { useRuntimeState } from '../runtime/RuntimeProvider';
 import { useOrg } from '../session/RequireOrg';
 import { CheckinCard } from './checkin/CheckinCard';
 import { CheckinResults } from './checkin/CheckinResults';
+import { Completes, FollowUp } from './FollowUp';
 import { MeetingPanel } from './MeetingPanel';
 import { Register, useSealedCount } from './Register';
 import { EvaluationForm, RubricView } from './Rubrics';
@@ -109,6 +110,7 @@ function Session({ session, runs }: { session: LiveSession; runs: boolean }) {
           </>
         )}
       </dl>
+      <Completes session={session} />
       {session.description && <p>{session.description}</p>}
       {!runs && <SignInCard session={session} />}
       {!runs && <CheckinCard session={session} />}
@@ -158,6 +160,7 @@ function Session({ session, runs }: { session: LiveSession; runs: boolean }) {
       {runs ? (
         <>
           <Register session={session} />
+          <FollowUp session={session} />
           {rubric && <Evaluations session={session} rubric={rubric} />}
           {!session.cancelled && <AptitudeRatings session={session} />}
           <CheckinResults session={session} />

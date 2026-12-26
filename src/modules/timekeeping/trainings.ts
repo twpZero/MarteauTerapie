@@ -1,6 +1,14 @@
 import type { StateView } from '@/core';
 import { catalogOf, pathDone, progressOf, stepsOf } from '../catalog';
-import { classroomOf, learnersOf, type LiveSession } from '../classroom';
+import {
+  classroomOf,
+  learnersOf,
+  type LiveSession,
+  near,
+  samePeople,
+  TRAINING_GAP_DAYS,
+  trainingOf,
+} from '../classroom';
 import { addDays } from '../gamification';
 import { groupsState } from '../groups';
 import { memberOf } from '../tenancy';
@@ -28,8 +36,6 @@ export interface TrainingContent {
   open?: boolean;
 }
 
-/** Sessions of the same people further apart than this belong to different trainings. */
-export const TRAINING_GAP_DAYS = 30;
 /** Finished trainings are offered for certification this long. */
 export const TO_CERTIFY_DAYS = 60;
 const DAY = 86_400_000;
@@ -258,15 +264,6 @@ export function certificateDraft(
   };
 }
 
-/** The same people: a group in common, or someone invited by name to both. */
-const samePeople = (a: LiveSession, b: LiveSession) =>
-  a.groups.length || b.groups.length
-    ? a.groups.some((g) => b.groups.includes(g))
-    : (a.learners ?? []).some((u) => b.learners?.includes(u));
-
-const near = (a: LiveSession, b: LiveSession) =>
-  Math.abs(Date.parse(a.start) - Date.parse(b.start)) <= TRAINING_GAP_DAYS * DAY;
-
 /** Sessions someone's certificate already covers, or that wait for a signature. */
 function certifiedSessions(state: StateView, tenant: string): Set<string> {
   return new Set([
@@ -289,19 +286,9 @@ export function sessionsAround(
 ): LiveSession[] {
   const certified = certifiedSessions(state, tenant);
   const others = sessionsIn(state, tenant).filter(
-    (s) =>
-      s.id !== session.id &&
-      Date.parse(s.end) <= now &&
-      !certified.has(s.id) &&
-      samePeople(session, s),
+    (s) => Date.parse(s.end) <= now && !certified.has(s.id),
   );
-  const found = [session];
-  for (let grown = true; grown;) {
-    const next = others.find((s) => !found.includes(s) && found.some((f) => near(f, s)));
-    if (next) found.push(next);
-    grown = !!next;
-  }
-  return found.sort((a, b) => a.start.localeCompare(b.start));
+  return trainingOf(others, session);
 }
 
 /**

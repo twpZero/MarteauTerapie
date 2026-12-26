@@ -2,13 +2,19 @@ import type { Locale, StateView } from '@/core';
 import { translationsToFinish } from '@/modules/catalog';
 import { assessmentOf, focusOf } from '@/modules/assessment';
 import { questionsFor, type OpinionWhen } from '@/modules/checkin';
-import { canRunSession, classroomOf, learnersOf, type LiveSession } from '@/modules/classroom';
+import { canRunSession, classroomOf, expectedAt, type LiveSession } from '@/modules/classroom';
 import { pendingRequests } from '@/modules/credentials';
 import { requestsToAnswer, type FeedbackRequest } from '@/modules/feedback';
 import { currentMemberKey, keepsRecords, keyringOf } from '@/modules/keyring';
 import { can, tenancyOf } from '@/modules/tenancy';
 import { taughtBetween } from '@/modules/stats';
-import { requestsBy, requestsToSign, type CertificateRequest } from '@/modules/timekeeping';
+import {
+  quietLearners,
+  requestsBy,
+  requestsToSign,
+  type CertificateRequest,
+  type QuietLearner,
+} from '@/modules/timekeeping';
 import {
   activeTrainer,
   activeTrainers,
@@ -40,6 +46,7 @@ export type InboxItem =
   | { kind: 'certificates'; request: CertificateRequest; count: number }
   | { kind: 'returned'; request: CertificateRequest }
   | { kind: 'opinion'; session: LiveSession; when: OpinionWhen }
+  | ({ kind: 'quiet' } & QuietLearner)
   | { kind: 'credentials'; count: number }
   | { kind: 'badges'; trainer: string; badges: string[] }
   | { kind: 'grade'; trainer: string; grade: number }
@@ -67,7 +74,7 @@ function sessionItems(state: StateView, tenant: string, user: string, now: numbe
       continue;
     }
     if (start < now - LOOKBACK_DAYS * DAY) continue;
-    const learners = learnersOf(state, s);
+    const learners = expectedAt(state, s);
     if (learners.length === 0) continue;
     const attendance = classroomOf(state, tenant).attendance[s.id] ?? {};
     const marked = learners.filter((u) => attendance[u]).length;
@@ -205,6 +212,10 @@ export function inboxOf(
   locked: ReadonlySet<string> = new Set(),
 ): InboxItem[] {
   const items: InboxItem[] = [...sessionItems(state, tenant, user, now)];
+  for (const quiet of quietLearners(state, tenant, now, (s) =>
+    canRunSession(state, tenant, user, s),
+  ))
+    items.push({ kind: 'quiet', ...quiet });
   for (const { request, answered } of requestsToAnswer(state, tenant, user)) {
     if (!answered && request.requester !== user) items.push({ kind: 'feedback', request });
   }

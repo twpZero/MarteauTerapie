@@ -1,6 +1,13 @@
 import { defineProjection, type StateView } from '@/core';
 import { focusOf } from '../assessment';
-import { classroomOf, learnersOf, SIGN_MARGIN, type LiveSession } from '../classroom';
+import {
+  classroomOf,
+  departureOf,
+  learnersOf,
+  SIGN_MARGIN,
+  trainingOf,
+  type LiveSession,
+} from '../classroom';
 import {
   MIN_OPINIONS,
   type CheckinState,
@@ -17,8 +24,6 @@ export const CHECKIN = 'checkin';
 const EMPTY: CheckinTenant = { placements: {}, opinions: {} };
 const MINUTE = 60_000;
 const DAY = 24 * 60 * MINUTE;
-/** Sessions of the same people this close make one training: questions are asked once. */
-const TRAINING_DAYS = 30;
 /** How long the questions of the end stay open. */
 const END_DAYS = 14;
 /** The second opinion: three months later, for three months. */
@@ -61,19 +66,11 @@ export const checkinProjection = defineProjection<CheckinState>({
   },
 });
 
-/** Other sessions of the same training for a learner: a shared group, or invited by name. */
-function sameTraining(state: StateView, session: LiveSession, learner: string): LiveSession[] {
-  const start = Date.parse(session.start);
-  const named = (s: LiveSession) => !!s.learners?.includes(learner);
-  return Object.values(classroomOf(state, session.tenant).sessions).filter(
-    (s) =>
-      s.id !== session.id &&
-      !s.cancelled &&
-      Math.abs(Date.parse(s.start) - start) <= TRAINING_DAYS * DAY &&
-      (s.groups.some((g) => session.groups.includes(g)) || (named(s) && named(session))) &&
-      learnersOf(state, s).includes(learner),
+/** Other sessions of the same training a learner is expected at. */
+const sameTraining = (state: StateView, session: LiveSession, learner: string): LiveSession[] =>
+  trainingOf(Object.values(classroomOf(state, session.tenant).sessions), session).filter(
+    (s) => s.id !== session.id && learnersOf(state, s).includes(learner),
   );
-}
 
 export interface Questions {
   /** Skills to place oneself on */
@@ -103,6 +100,7 @@ export function questionsFor(
   const said = opinions[session.id]?.[learner];
   const status = classroomOf(state, session.tenant).attendance[session.id]?.[learner]?.status;
   if (status === 'absent' || status === 'excused') return {};
+  if (departureOf(state, session, learner)) return {};
 
   const focus = focusOf(state, session.tenant, session);
   const middle = (start + end) / 2;

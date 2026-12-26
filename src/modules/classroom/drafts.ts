@@ -3,6 +3,7 @@ import type {
   AttendancePayload,
   ClassroomSettings,
   ConfirmationPayload,
+  DeparturePayload,
   EvaluationPayload,
   HandSignaturePayload,
   PresencePayload,
@@ -92,6 +93,21 @@ export const classroomDrafts = {
     object: session(id),
     context: context(tenant),
     payload: {},
+  }),
+  leave: (actor: string, tenant: string, id: string, payload: DeparturePayload): EventDraft => ({
+    type: 'classroom.learner.left',
+    actor,
+    object: session(id),
+    context: context(tenant),
+    payload,
+  }),
+  /** They came back, or it was noted by mistake. */
+  comeBack: (actor: string, tenant: string, id: string, learner: string): EventDraft => ({
+    type: 'classroom.learner.returned',
+    actor,
+    object: session(id),
+    context: context(tenant),
+    payload: { learner },
   }),
   saveRubric: (actor: string, tenant: string, id: string, input: RubricInput): EventDraft => ({
     type: 'classroom.rubric.saved',

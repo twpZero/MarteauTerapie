@@ -7,6 +7,7 @@ import type {
   AttendanceStatus,
   ClassroomState,
   ClassroomTenant,
+  DeparturePayload,
   ConfirmationPayload,
   Evaluation,
   EvaluationPayload,
@@ -31,6 +32,7 @@ const EMPTY: ClassroomTenant = {
   signatures: {},
   waiting: {},
   sheets: {},
+  left: {},
 };
 
 export const classroomOf = (state: StateView, tenant: string): ClassroomTenant =>
@@ -141,6 +143,8 @@ const clean = (p: SessionInput) => ({
   ...(p.rubric ? { rubric: p.rubric } : {}),
   ...(p.focus?.length ? { focus: p.focus } : {}),
   ...(p.zone ? { zone: p.zone } : {}),
+  ...(p.purpose ? { purpose: p.purpose } : {}),
+  ...(p.follows ? { follows: p.follows } : {}),
 });
 
 /**
@@ -270,6 +274,26 @@ export const classroomProjection = defineProjection<ClassroomState>({
           ...t,
           sheets: { ...t.sheets, [id]: { ...t.sheets[id], [e.actor]: e.time } },
         }));
+      case 'classroom.learner.left': {
+        const { learner, note, ...rest } = e.payload as DeparturePayload;
+        const departure = {
+          ...rest,
+          ...(note?.trim() ? { note: note.trim() } : {}),
+          by: e.actor,
+          at: e.time,
+        };
+        return updateTenant(s, tenant, (t) => ({
+          ...t,
+          left: { ...t.left, [id]: { ...t.left[id], [learner]: departure } },
+        }));
+      }
+      case 'classroom.learner.returned': {
+        const { learner } = e.payload as { learner: string };
+        return updateTenant(s, tenant, (t) => {
+          const { [learner]: _, ...others } = t.left[id] ?? {};
+          return { ...t, left: { ...t.left, [id]: others } };
+        });
+      }
       case 'classroom.rubric.saved': {
         const p = e.payload as RubricInput;
         return updateTenant(s, tenant, (t) => {

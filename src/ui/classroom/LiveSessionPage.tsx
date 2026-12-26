@@ -7,7 +7,7 @@ import {
   classroomDrafts as c,
   classroomOf,
   latestEvaluation,
-  learnersOf,
+  expectedAt,
   sessionOf,
   type AttendanceRecord,
   type AttendanceStatus,
@@ -55,7 +55,7 @@ function Live({ session }: { session: LiveSession }) {
   const { t, tn, locale } = useI18n();
   const { tenantId } = useOrg();
   const name = useDisplayNames();
-  const learners = useRuntimeState((r) => learnersOf(r.state, session));
+  const learners = useRuntimeState((r) => expectedAt(r.state, session));
   const records = useRuntimeState(
     (r) => classroomOf(r.state, tenantId).attendance[session.id] ?? {},
   );

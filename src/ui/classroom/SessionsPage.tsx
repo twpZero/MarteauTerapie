@@ -1,14 +1,18 @@
 import { useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
+import { focusOf } from '@/modules/assessment';
 import {
   attendanceSummary,
   classroomDrafts as c,
   classroomOf,
+  PURPOSES,
+  sessionOf,
   sessionsFor,
   type LiveSession,
+  type SessionInput,
 } from '@/modules/classroom';
 import { groupsState } from '@/modules/groups';
-import { can } from '@/modules/tenancy';
+import { can, memberOf } from '@/modules/tenancy';
 import { newId } from '../common/ids';
 import { useDisplayNames } from '../common/names';
 import { useI18n } from '../i18n/I18nProvider';
@@ -24,14 +28,31 @@ export function SessionsPage() {
   const navigate = useNavigate();
   const [params] = useSearchParams();
   const framework = useFramework();
-  // From the coverage page: a session for a group, on its gaps.
-  const planned = {
-    groups: params.get('plan') ? [params.get('plan')!] : [],
-    focus: (params.get('focus') ?? '')
-      .split(',')
-      .filter((id) => framework.competencies[id] && !framework.competencies[id].archived),
-  };
-  const [scheduling, setScheduling] = useState(planned.groups.length > 0);
+  const focus = (params.get('focus') ?? '')
+    .split(',')
+    .filter((id) => framework.competencies[id] && !framework.competencies[id].archived);
+  // A session can be planned from elsewhere: a group's gaps, or people to follow up
+  const planned = useRuntimeState((r): Partial<SessionInput> | undefined => {
+    const after = sessionOf(r.state, tenantId, params.get('after') ?? '');
+    const purpose = PURPOSES.find((p) => p === params.get('as'));
+    if (after && purpose)
+      return {
+        title: t(purpose === 'catchUp' ? 'sessions.catchUpOf' : 'sessions.oneToOneOf', {
+          session: after.title,
+        }).slice(0, 120),
+        learners: (params.get('with') ?? '')
+          .split(',')
+          .filter((u) => memberOf(r.state, tenantId, u)),
+        groups: [],
+        purpose,
+        follows: after.id,
+        ...(purpose === 'catchUp' ? { focus: focusOf(r.state, tenantId, after) } : {}),
+        ...(after.course ? { course: after.course } : {}),
+      };
+    const group = params.get('plan');
+    return group ? { groups: [group], focus } : undefined;
+  });
+  const [scheduling, setScheduling] = useState(!!planned);
   const manages = useRuntimeState((r) => can(r.state, tenantId, userId, 'sessions.manage'));
   const sessions = useRuntimeState((r) => sessionsFor(r.state, tenantId, userId));
   const mine = useRuntimeState((r) => attendanceSummary(r.state, tenantId, userId));
@@ -60,12 +81,15 @@ export function SessionsPage() {
       {scheduling && (
         <SessionForm
           label={t('sessions.schedule')}
-          initialGroups={planned.groups}
-          initialFocus={planned.focus}
+          {...(planned ? { initial: planned } : {})}
           onCancel={() => setScheduling(false)}
-          onSave={async (input) => {
+          onSave={async (input, reflection) => {
             const id = newId('session');
             await dispatch(c.schedule(userId, tenantId, id, input));
+            if (reflection)
+              await dispatch(
+                c.schedule(userId, tenantId, newId('session'), { ...reflection, follows: id }),
+              );
             void navigate(`/sessions/${id}`);
           }}
         />
@@ -112,6 +136,7 @@ function SessionList({
                 {s.title}
               </Link>{' '}
               {s.cancelled && <span className="tag muted-tag">{t('sessions.cancelled')}</span>}
+              {s.purpose && <span className="tag">{t(`sessions.purpose.${s.purpose}`)}</span>}{' '}
               {status && <span className="tag">{t(`attendance.${status}`)}</span>}
               <div className="hint">
                 {formatSlot(s.start, s.end, locale)}
