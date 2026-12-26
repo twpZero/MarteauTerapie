@@ -85,7 +85,8 @@ it.
   what should be printed; the sessions counted are kept in the certificate.
 - The dates printed are the first and last days actually followed within the period, and
   the modality follows the sessions (in a room, online) and the self-paced work.
-- Learning time has a "Certificates for a training" panel: pick the group (and the
+- (Replaced by one screen for any training: [ADR 34](0034-certificates-from-sessions.md).)
+  Learning time has a "Certificates for a training" panel: pick the group (and the
   period) for its sessions, or a path. Its page lists every learner who followed the
   training, their hours, dates and whether a certificate is signed, and signs the rest
   in one go, naming the organisation as employer; another employer is set on the

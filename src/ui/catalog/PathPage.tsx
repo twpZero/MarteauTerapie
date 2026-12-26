@@ -88,9 +88,12 @@ export function PathPage() {
       )}
       <TranslationNotice reading={reading} items={[path.id]} />
       {editable && (
-        <p>
+        <p className="inline">
           <Link className="button secondary" to={`/paths/${path.id}/translate`}>
             {t('translate.link')}
+          </Link>
+          <Link className="button secondary" to={`/certificates/new?path=${path.id}`}>
+            {t('certs.prepare')}
           </Link>
         </p>
       )}

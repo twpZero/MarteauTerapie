@@ -50,6 +50,12 @@ function sessionsInScope(
   scope.groups.forEach((g) =>
     pastSessionsOfGroup(state, tenant, g, now).forEach((s) => seen.set(s.id, s)),
   );
+  // One-to-ones and other sessions with people invited by name
+  const at = now.toISOString();
+  Object.values(classroomOf(state, tenant).sessions)
+    .filter((s) => !s.cancelled && s.start <= at)
+    .filter((s) => s.learners?.some((u) => scope.learners?.includes(u)))
+    .forEach((s) => seen.set(s.id, s));
   return [...seen.values()];
 }
 

@@ -399,6 +399,8 @@ pre {
   }
   .space-tabs ul {
     flex-direction: row;
+    /* As wide as its tabs, so the strip keeps its margin after the last one */
+    width: max-content;
     white-space: nowrap;
   }
   .space-tabs a {
@@ -1919,6 +1921,48 @@ input.narrow {
 .cert-people > li + li {
   border-top: 1px solid var(--border);
 }
+input.wide {
+  width: 100%;
+  max-width: 34rem;
+}
+.cert-todo {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem 1rem;
+  padding: 0.75rem 1rem;
+}
+.cert-choices > li {
+  padding: 0.45rem 0;
+}
+.cert-choices > li + li,
+.cert-check > li + li {
+  border-top: 1px solid var(--border);
+}
+.cert-check > li {
+  display: grid;
+  grid-template-columns: minmax(10rem, 1fr) minmax(12rem, 2fr) minmax(9rem, 1fr);
+  align-items: center;
+  gap: 0.25rem 1rem;
+  padding: 0.5rem 0;
+}
+.cert-check > .is-off {
+  color: var(--muted);
+}
+.cert-check__employer input {
+  width: 100%;
+}
+.cert-check__legal {
+  grid-column: 1 / -1;
+}
+.cert-contents,
+.cert-settings {
+  margin-top: 0.5rem;
+}
+.cert-contents select {
+  max-width: 100%;
+}
 .cert-person {
   display: flex;
   flex-wrap: wrap;
@@ -1926,6 +1970,9 @@ input.narrow {
   gap: 0.25rem 0.75rem;
 }
 @media (max-width: 40rem) {
+  .cert-check > li {
+    grid-template-columns: 1fr;
+  }
   .certificate {
     padding: 1.25rem 1rem;
   }

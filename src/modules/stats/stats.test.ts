@@ -165,6 +165,21 @@ describe('stats: scope', () => {
     expect(statsScope(h.s(), 'acme', 'sara')).toEqual({ all: false, groups: [], courses: [] });
   });
 
+  it('shows trainers the people they invited by name', async () => {
+    const h = await setup();
+    await h.run(tenancyDrafts.setRoles('olga', 'acme', 'xena', ['student']));
+    await h.run(
+      cl.schedule('tina', 'acme', 'one', { ...lecture('04'), groups: [], learners: ['xena'] }),
+    );
+    await h.run(cl.mark('tina', 'acme', 'one', { learner: 'xena', status: 'present' }));
+    const tina = statsScope(h.s(), 'acme', 'tina');
+    expect(tina).toEqual({ all: false, groups: [], courses: [], learners: ['xena'] });
+    expect(hasStats(tina)).toBe(true);
+    expect(learnersInScope(h.s(), 'acme', tina)).toEqual(['xena']);
+    const report = learnerReport(h.s(), 'acme', tina, 'xena', later)!;
+    expect(report.attendance.map((a) => a.session.id)).toEqual(['one']);
+  });
+
   it('finds the courses a group takes', async () => {
     const h = await setup();
     await h.run(c.createCourse('tom', 'acme', 'net-101', { title: 'Networks' }));

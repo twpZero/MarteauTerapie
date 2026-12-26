@@ -143,7 +143,7 @@ export function useSpaces(): Space[] {
           to: '/time',
           label: 'nav.time',
           about: 'space.about.teamTime',
-          also: ['/time/training', '/time/:learner', '/time/:learner/*'],
+          also: ['/time/:learner', '/time/:learner/*'],
         },
         rights.trainers && {
           to: '/trainers',

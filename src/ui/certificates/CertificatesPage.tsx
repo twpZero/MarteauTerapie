@@ -18,6 +18,8 @@ import { useOrg } from '../session/RequireOrg';
 import { useStatsScope } from '../stats/useStats';
 import { ProviderForm, useTimeRights } from '../time/parts';
 import { decimalHours, duration, longDay } from '../time/period';
+import { ToCertify } from './ChooseTraining';
+import { Dates } from './Dates';
 import { searchBatches, statusOf } from './registry';
 
 const PAGE = 30;
@@ -112,13 +114,16 @@ function TeamCertificates() {
     <section className="stack">
       <h1>{t('certs.title')}</h1>
       <p className="muted">{t('certs.intro')}</p>
+      <p>
+        <Link to="/certificates/new">{t('certs.chooseTitle')}</Link>
+      </p>
       {rights.certifies && !ready && <ProviderForm open />}
+      <ToCertify />
       {all.length === 0 ? (
-        <p className="card">
-          {t('certs.empty')} <Link to="/time">{t('certs.emptyLink')}</Link>
-        </p>
+        <p className="card">{t('certs.empty')}</p>
       ) : (
         <>
+          <h2>{t('certs.issued')}</h2>
           <search className="inline cert-search">
             <label className="grow">
               {t('certs.search')}
@@ -169,17 +174,6 @@ function TeamCertificates() {
     </section>
   );
 }
-
-const Dates = ({ from, to }: { from: string; to: string }) => {
-  const { locale } = useI18n();
-  return from === to ? (
-    <>{longDay(locale, from)}</>
-  ) : (
-    <>
-      {longDay(locale, from)} – {longDay(locale, to)}
-    </>
-  );
-};
 
 /** One training: its people in a fold, or the person directly when there is only one. */
 function Batch({

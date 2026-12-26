@@ -72,19 +72,19 @@ export function certificateErrors(p: unknown): string[] {
   const c = (p ?? {}) as Partial<Record<keyof CertificatePayload, unknown>>;
   const errors: string[] = [];
   const scopes = (['course', 'path', 'group'] as const).filter((k) => c[k] !== undefined);
-  if (scopes.length !== 1) errors.push('one of course, path or group');
+  const contents = (['sessions', 'courses'] as const).filter((k) => c[k] !== undefined);
+  for (const k of contents) {
+    const ids = c[k];
+    if (!Array.isArray(ids) || ids.length > 500 || !ids.every(isRef)) errors.push(k);
+  }
+  // Sessions and courses say it all; older certificates name one course, path or group.
+  const made = contents.some((k) => Array.isArray(c[k]) && (c[k] as unknown[]).length > 0);
+  if (scopes.length > 1 || (scopes.length === 0 && !made)) errors.push('sessions or courses');
   for (const k of scopes) if (!isRef(c[k])) errors.push(k);
-  // A group's training has no title of its own: the certificate names it.
+  // Only a course or a path has a title of its own: otherwise the certificate names it.
   const titled = typeof c.title === 'string' && !!c.title.trim();
-  if (!isText(c.title, 200) || (c.group !== undefined && !titled)) errors.push('title');
-  if (
-    c.sessions !== undefined &&
-    (c.group === undefined ||
-      !Array.isArray(c.sessions) ||
-      c.sessions.length > 500 ||
-      !c.sessions.every(isRef))
-  )
-    errors.push('sessions');
+  if (!isText(c.title, 200) || (c.course === undefined && c.path === undefined && !titled))
+    errors.push('title');
   if (!isDay(c.from)) errors.push('from');
   if (!isDay(c.to)) errors.push('to');
   if (isDay(c.from) && isDay(c.to) && (c.from as string) > (c.to as string)) {

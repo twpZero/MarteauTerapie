@@ -6,7 +6,7 @@ import {
 } from '@/modules/timekeeping';
 
 /** Lower case, without accents or punctuation, so "Rene" finds "René" and "mt7k3f" a reference. */
-const fold = (s: string) => s.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
+export const fold = (s: string) => s.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
 const bare = (s: string) => fold(s).replace(/[^\p{L}\p{N}]/gu, '');
 
 export type CertificateStatus = 'inForce' | 'revoked' | 'replaced';
@@ -38,11 +38,4 @@ export function searchBatches(
 }
 
 /** Where to draw a certificate up again, starting from what it certified. */
-export function correctionLink(c: Certificate): string {
-  const q = new URLSearchParams({ from: c.from, to: c.to, replaces: c.id });
-  if (c.course) return `/time/${c.learner}/certificate/${c.course}?${q.toString()}`;
-  if (c.path) q.set('path', c.path);
-  if (c.group) q.set('group', c.group);
-  if (c.title) q.set('title', c.title);
-  return `/time/${c.learner}/training?${q.toString()}`;
-}
+export const correctionLink = (c: Certificate) => `/certificates/new?replaces=${c.id}`;

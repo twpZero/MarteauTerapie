@@ -56,6 +56,9 @@ export function SessionForm({
       (x) => !x.archived || x.id === session?.rubric,
     ),
   );
+  const members = useRuntimeState((r) =>
+    Object.keys(tenancyOf(r.state).tenants[tenantId]?.members ?? {}),
+  );
   const jitsiServer = useRuntimeState((r) => classroomOf(r.state, tenantId).settings.jitsiServer);
 
   const start = session ? localParts(session.start) : undefined;
@@ -66,6 +69,7 @@ export function SessionForm({
   const [to, setTo] = useState(session ? localParts(session.end).time : '11:00');
   const [location, setLocation] = useState(session?.location ?? '');
   const [chosenGroups, setGroups] = useState<string[]>(session?.groups ?? initialGroups ?? []);
+  const [invited, setInvited] = useState<string[]>(session?.learners ?? []);
   const [teachers, setTeachers] = useState<string[]>(
     session?.teachers.filter((x) => x !== session.createdBy) ?? [],
   );
@@ -73,6 +77,17 @@ export function SessionForm({
   const [url, setUrl] = useState(session?.meeting.kind === 'link' ? session.meeting.url : '');
   const [rubric, setRubric] = useState(session?.rubric ?? '');
   const [focus, setFocus] = useState<string[]>(session?.focus ?? initialFocus ?? []);
+
+  // One-to-ones and catch-ups need no group: anyone can be invited by name
+  const invitable = members
+    .filter(
+      (u) =>
+        u !== (session?.createdBy ?? userId) &&
+        !invited.includes(u) &&
+        !teachers.includes(u) &&
+        !groups.some((g) => chosenGroups.includes(g.id) && g.members[u] === 'member'),
+    )
+    .sort((a, b) => name(a).localeCompare(name(b)));
 
   const meeting = (): Meeting => {
     const old = session?.meeting;
@@ -94,6 +109,7 @@ export function SessionForm({
       ...(description.trim() ? { description } : {}),
       ...(session?.course ? { course: session.course } : {}),
       groups: chosenGroups,
+      ...(invited.length ? { learners: invited } : {}),
       teachers,
       start: fromLocal(date, from),
       end: fromLocal(date, to),
@@ -152,6 +168,29 @@ export function SessionForm({
             {g.name}
           </label>
         ))}
+        {invited.map((u) => (
+          <label key={u} className="check">
+            <input
+              type="checkbox"
+              checked
+              onChange={() => setInvited(invited.filter((x) => x !== u))}
+            />
+            {name(u)}
+          </label>
+        ))}
+        {invitable.length > 0 && (
+          <label>
+            {t('sessions.invite')}
+            <select value="" onChange={(e) => setInvited([...invited, e.target.value])}>
+              <option value="">{t('sessions.inviteChoose')}</option>
+              {invitable.map((u) => (
+                <option key={u} value={u}>
+                  {name(u)}
+                </option>
+              ))}
+            </select>
+          </label>
+        )}
       </fieldset>
       {staff.length > 0 && (
         <fieldset className="stack">

@@ -1,4 +1,4 @@
-import { screen, waitFor, within } from '@testing-library/react';
+import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { accessDrafts } from '@/modules/access';
 import { catalogDrafts as cat } from '@/modules/catalog';
 import { classroomDrafts as c } from '@/modules/classroom';
@@ -50,69 +50,132 @@ describe('training certificates', () => {
     // Sara's legal name is known, Sam's is not
     await runtime.dispatch(tenancyDrafts.setLegalName(tom, tenant, sara, 'Sara Martin'));
 
-    window.location.hash = '#/time?from=2026-01-05&to=2026-01-09';
-    const card = await screen.findByRole('region', { name: 'Certificates for a training' });
-    await user.selectOptions(screen.getByLabelText('Group'), 'Blue team');
-    await user.click(
-      within(card).getByRole('link', { name: 'Certificates for the sessions of Blue team' }),
-    );
-
-    await screen.findByRole('heading', { name: 'Certificates for the sessions of Blue team' });
-    const title = screen.getByLabelText(/^Title of the training/);
+    // The class is over: one tap from the wrap-up
+    window.location.hash = '#/sessions/d07/wrap-up';
+    const sams = await screen.findByRole('group', { name: 'Attendance of Sam' });
+    await user.click(within(sams).getByRole('button', { name: 'Absent' }));
+    await user.click(await screen.findByRole('link', { name: 'Prepare certificates' }));
+    await screen.findByRole('heading', { name: 'Check the certificates' });
+    // The three days are ticked, everyone is there, with their own hours
+    for (const day of ['05', '06', '07'])
+      expect(
+        screen.getByRole('checkbox', { name: new RegExp(`Bootcamp day ${day}`) }),
+      ).toBeChecked();
+    const people = screen.getByRole('list', { name: 'People' });
+    expect(within(people).getByRole('checkbox', { name: 'Sara' })).toBeChecked();
+    const lines = within(people).getAllByRole('listitem');
+    expect(lines[0]).toHaveTextContent(/^Sam2 h 00.*In person.*No legal name/);
+    expect(lines[1]).toHaveTextContent(/^Sara9 h 00.*In person/);
+    // Her employer isn't his
+    const employer = screen.getByLabelText('Employer of Sara');
+    expect(employer).toHaveValue('ACME Academy');
+    await user.clear(employer);
+    await user.type(employer, 'Globex');
+    const title = screen.getByLabelText('Title of the training');
     expect(title).toHaveValue('Blue team');
     await user.clear(title);
     await user.type(title, 'SOC bootcamp (3 days)');
-    const table = screen.getByRole('table', { name: 'Certificates issued' });
-    expect(
-      within(table)
-        .getAllByRole('row')
-        .map((r) => r.textContent),
-    ).toEqual([
-      'LearnerHours followedDatesModalityCertificate',
-      expect.stringMatching(/^Sam No legal name2 h 00.*In personTo sign$/),
-      expect.stringMatching(/^Sara9 h 00.*In personTo sign$/),
-    ]);
+    // Unticked, a day no longer counts; ticked again, it does
+    const third = screen.getByRole('checkbox', { name: /Bootcamp day 07/ });
+    await user.click(third);
+    expect(within(people).getAllByRole('listitem')[1]).toHaveTextContent(/^Sara6 h 00/);
+    await user.click(third);
     await user.click(screen.getByRole('button', { name: 'Sign the 2 certificates' }));
-    expect(
-      await within(table).findByRole('link', { name: 'Signed certificate of Sara' }),
-    ).toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: /^Sign the/ })).not.toBeInTheDocument();
 
-    expect(certificatesOf(runtime.state, tenant, sam)).toMatchObject([
-      { group: 'blue', minutes: 120, from: '2026-01-05', to: '2026-01-05' },
-    ]);
-    expect(certificatesOf(runtime.state, tenant, sara)).toMatchObject([
-      {
-        group: 'blue',
-        title: 'SOC bootcamp (3 days)',
-        from: '2026-01-05',
-        to: '2026-01-07',
-        minutes: 540,
-        modality: 'inPerson',
-        employer: 'ACME Academy',
-        learnerName: 'Sara Martin',
-        signatoryName: 'Tom',
-      },
-    ]);
-
-    // Her certificate, printed with the training's title
-    await user.click(within(table).getByRole('link', { name: 'Signed certificate of Sara' }));
-    const sheet = await screen.findByRole('article', { name: 'Certificate of completion' });
-    expect(sheet).toHaveTextContent('SOC bootcamp (3 days)');
-    expect(sheet).toHaveTextContent('9 hours followed');
-    expect(sheet).toHaveTextContent('Sara Martin');
-    // Both were signed together, and print together
-    window.location.hash = '#/certificates';
-    await user.click(await screen.findByRole('link', { name: 'Print the 2 certificates' }));
+    // Both print together
     await waitFor(() =>
       expect(screen.getAllByRole('article', { name: 'Certificate of completion' })).toHaveLength(2),
     );
-    // Her learning time lists it, and offers the training again
-    window.location.hash = `#/time/${sara}?from=2026-01-05&to=2026-01-09`;
-    expect(await screen.findByRole('link', { name: 'SOC bootcamp (3 days)' })).toBeInTheDocument();
-    expect(
-      screen.getByRole('link', { name: 'Certificate for the sessions of Blue team' }),
-    ).toBeInTheDocument();
+    expect(certificatesOf(runtime.state, tenant, sam)).toMatchObject([
+      { sessions: ['d05'], minutes: 120, from: '2026-01-05', to: '2026-01-05' },
+    ]);
+    const [hers] = certificatesOf(runtime.state, tenant, sara);
+    expect(hers).toMatchObject({
+      title: 'SOC bootcamp (3 days)',
+      sessions: ['d05', 'd06', 'd07'],
+      courses: [],
+      from: '2026-01-05',
+      to: '2026-01-07',
+      minutes: 540,
+      modality: 'inPerson',
+      employer: 'Globex',
+      learnerName: 'Sara Martin',
+      signatoryName: 'Tom',
+    });
+
+    // Asked again, everyone is already certified; links to the old screens still work
+    window.location.hash = '#/time/training?group=blue&from=2026-01-05&to=2026-01-09';
+    expect(await screen.findByRole('link', { name: 'Signed certificate of Sara' })).toHaveAttribute(
+      'href',
+      `#/certificates/${hers!.id}`,
+    );
+    expect(screen.getByRole('checkbox', { name: 'Sara' })).toBeDisabled();
+    expect(screen.getByRole('button', { name: /^Sign the/ })).toBeDisabled();
+    window.location.hash = `#/time/training?id=${hers!.id}`;
+    expect(await screen.findByText('9 hours followed')).toBeInTheDocument();
+
+    vi.setSystemTime(new Date(at('09', '11:00')));
+    // Correcting starts from what was signed, for her alone
+    await user.click(screen.getByRole('link', { name: 'Correct' }));
+    await screen.findByRole('heading', { name: 'Correct a certificate' });
+    expect(screen.queryByRole('checkbox', { name: 'Sam' })).not.toBeInTheDocument();
+    expect(screen.getByLabelText('Title of the training')).toHaveValue('SOC bootcamp (3 days)');
+    const again = screen.getByLabelText('Employer of Sara');
+    expect(again).toHaveValue('Globex');
+    await user.clear(again);
+    await user.type(again, 'Initech');
+    await user.click(screen.getByRole('button', { name: 'Sign the certificate' }));
+    await waitFor(() =>
+      expect(certificatesOf(runtime.state, tenant, sara)[0]).toMatchObject({
+        employer: 'Initech',
+        replaces: hers!.id,
+      }),
+    );
+  });
+
+  it('lists what is ready, and finds any other training', async () => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date(at('05', '07:00')));
+    const { user, runtime } = await startApp();
+    await acmeWith(user, ['Sara', 'Sam']);
+    const [tenant, org] = Object.entries(tenancyOf(runtime.state).tenants)[0]!;
+    const users = identityOf(runtime.state).users;
+    const tom = Object.values(org.members).find((m) => m.roles.includes('owner'))!.userId;
+    const sara = Object.keys(org.members).find((u) => users[u]?.displayName === 'Sara')!;
+    await runtime.dispatch(tk.provider(tom, tenant, { name: 'ACME Academy', signatory: 'Tom' }));
+
+    // A one-to-one with Sara, invited by name
+    window.location.hash = '#/sessions';
+    await user.click(await screen.findByRole('button', { name: 'Schedule a session' }));
+    const form = screen.getByRole('form', { name: 'Schedule a session' });
+    await user.type(within(form).getByLabelText('Title'), 'Coaching');
+    fireEvent.change(within(form).getByLabelText('Date'), { target: { value: '2026-01-06' } });
+    await user.selectOptions(within(form).getByLabelText('Invite someone by name'), 'Sara');
+    await user.click(within(form).getByRole('button', { name: 'Schedule a session' }));
+    await screen.findByRole('heading', { level: 1, name: 'Coaching' });
+    const id = window.location.hash.split('/').at(-1)!;
+    vi.setSystemTime(new Date(at('09', '10:00')));
+    await runtime.dispatch(c.mark(tom, tenant, id, { learner: sara, status: 'present' }));
+
+    window.location.hash = '#/certificates';
+    await user.click(
+      await screen.findByRole('link', { name: 'Check the certificates for Coaching' }),
+    );
+    expect(await screen.findByText('Preview')).toBeInTheDocument();
+    expect(screen.getByRole('article')).toHaveTextContent('2 hours followed');
+
+    // Another way in: search, from the profile or the certificates page
+    window.location.hash = `#/certificates/new?learner=${sara}`;
+    await screen.findByRole('heading', { name: 'Certify a training of Sara' });
+    const search = screen.getByRole('searchbox', { name: 'Another training' });
+    await user.type(search, 'nothing like it');
+    expect(screen.getByText('No training matches.')).toBeInTheDocument();
+    await user.clear(search);
+    await user.type(search, 'coach');
+    expect(screen.getByRole('link', { name: 'Coaching' })).toHaveAttribute(
+      'href',
+      `#/certificates/new?session=${id}&learner=${sara}`,
+    );
   });
 
   it('certifies a training path, all its courses together', async () => {
@@ -152,19 +215,19 @@ describe('training certificates', () => {
       }),
     );
 
-    window.location.hash = `#/time/${sara}?from=2020-01-01&to=2099-12-31`;
-    await user.click(
-      await screen.findByRole('link', { name: 'Certificate for the path SOC analyst' }),
-    );
+    window.location.hash = `#/time/${sara}/training?path=soc`;
     const sheet = await screen.findByRole('article', { name: 'Certificate of completion' });
     expect(sheet).toHaveTextContent('SOC analyst');
     expect(sheet).toHaveTextContent('2 hours followed');
-    const details = screen.getByRole('table', { name: 'By course' });
-    expect(within(details).getAllByRole('row')).toHaveLength(3);
+    // One course less, one more
+    const web = screen.getByRole('checkbox', { name: 'Self-paced work in web' });
+    await user.click(web);
+    expect(sheet).toHaveTextContent('0.5 hours followed');
+    await user.click(web);
     await user.click(screen.getByRole('button', { name: 'Sign the certificate' }));
     await screen.findByText(/^Signed electronically by Tom/);
     expect(certificatesOf(runtime.state, tenant, sara)).toMatchObject([
-      { path: 'soc', minutes: 120, modality: 'distance' },
+      { title: 'SOC analyst', courses: ['web', 'net'], minutes: 120, modality: 'distance' },
     ]);
   });
 });

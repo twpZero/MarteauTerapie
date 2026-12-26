@@ -5,6 +5,7 @@ import { canRunSession, CLASSROOM, classroomOf, classroomProjection, sessionOf }
 import {
   ATTENDANCE,
   MAX_FOCUS,
+  MAX_INVITED,
   type AttendancePayload,
   type EvaluationPayload,
   type Meeting,
@@ -60,6 +61,12 @@ function sessionErrors(p: unknown): string[] {
     errors.push(`focus is at most ${MAX_FOCUS} distinct competencies`);
   }
   if (!Array.isArray(s.groups) || !s.groups.every(isId)) errors.push('groups');
+  if (
+    s.learners !== undefined &&
+    (!Array.isArray(s.learners) || s.learners.length > MAX_INVITED || !s.learners.every(isId))
+  ) {
+    errors.push('learners');
+  }
   if (s.teachers !== undefined && (!Array.isArray(s.teachers) || !s.teachers.every(isId))) {
     errors.push('teachers');
   }
@@ -138,13 +145,14 @@ function evaluationErrors(p: unknown): string[] {
   return errors;
 }
 
-/** Groups and teachers of a session must belong to the organisation. */
+/** Groups, people and teachers of a session must belong to the organisation. */
 function sessionFits(e: DomainEvent, state: StateView): boolean {
   const p = e.payload as SessionInput;
   const tenant = e.context.tenant;
   const { groups } = groupsState(state);
   return (
     p.groups.every((g) => groups[g]?.tenant === tenant && !groups[g]?.archived) &&
+    (p.learners ?? []).every((u) => memberOf(state, tenant, u)) &&
     (p.teachers ?? []).every((t) => can(state, tenant, t, 'sessions.manage')) &&
     (!p.rubric || !!classroomOf(state, tenant).rubrics[p.rubric])
   );

@@ -58,14 +58,6 @@ describe('certificate search', () => {
     expect(
       statusOf(cert('1', 'a', { revoked: { by: 'olga', at: '2026-03-03', reason: 'x' } })),
     ).toBe('revoked');
-    expect(correctionLink(cert('1', 'a'))).toBe(
-      '/time/a/certificate/web?from=2026-03-01&to=2026-03-02&replaces=1',
-    );
-    expect(
-      correctionLink(cert('1', 'a', { course: undefined, group: 'blue', title: 'SOC week' })),
-    ).toBe('/time/a/training?from=2026-03-01&to=2026-03-02&replaces=1&group=blue&title=SOC+week');
-    expect(correctionLink(cert('1', 'a', { course: undefined, path: 'soc' }))).toContain(
-      'path=soc',
-    );
+    expect(correctionLink(cert('1', 'a'))).toBe('/certificates/new?replaces=1');
   });
 });

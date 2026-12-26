@@ -91,6 +91,9 @@ export function CoursePage() {
             <Link className="button secondary" to={`/courses/${course.id}/translate`}>
               {t('translate.link')}
             </Link>
+            <Link className="button secondary" to={`/certificates/new?course=${course.id}`}>
+              {t('certs.prepare')}
+            </Link>
           </>
         )}
       </div>

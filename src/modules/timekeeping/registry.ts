@@ -39,7 +39,7 @@ export interface CertificateBatch {
 
 /** Older certificates carry no batch: the same training signed on the same day is one. */
 const batchKey = (c: Certificate) =>
-  c.batch ?? [c.course ?? c.path ?? c.group, c.title ?? '', c.at.slice(0, 10)].join('|');
+  c.batch ?? [c.course ?? c.path ?? c.group ?? '', c.title ?? '', c.at.slice(0, 10)].join('|');
 
 /**
  * Certificates grouped by training, the latest first. `learners` narrows them to the

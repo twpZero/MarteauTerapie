@@ -34,7 +34,31 @@ they ask for their certificates quickly and often long after the training.
   validation of experience, apprenticeship, counted in months), with its sentence on
   European funds.
 
+### One way to draw them up (M70)
+
+- A training is **any sessions and any courses**. A path, a group or a single course only
+  fills these two lists in, so every format goes through the same screen: a class, three
+  days, a call, a one-to-one, a self-paced course, or a mix.
+- It starts from the session's wrap-up. The other sessions held for the same people, less
+  than 30 days apart and not certified yet, come ticked with their courses. Nobody is picked:
+  the people are those of the sessions, and their hours, dates and modality come from the
+  records. Someone with no hours is shown with the reason.
+- **Ready to certify** lists finished trainings of the last 60 days. It is worked out from
+  the sessions, paths and courses, not stored: there is no training record to keep up to date.
+- The same hours are not certified twice. A session already on a certificate marks the person
+  as certified, and self-paced work up to an earlier certificate's last day is left out.
+  Correcting a certificate sets it aside first.
+- A session of a course counts as a session; the course only adds the self-paced work.
+- The employer starts from the person's last certificate, then the organisation's name.
+- A session can invite people by name (`learners`), without a group made for the occasion.
+- Certificates keep `sessions` and `courses`. Older ones name a course, a path or a group:
+  they still print, and count when looking for hours already certified.
+
 ## Consequences
+
+- The three former screens (a course, a path, a group) are gone. Their addresses lead to the
+  new one.
+- A learner no longer sees a draft of their own certificate, only signed ones.
 
 - The provider's details moved from the learning time page to the certificates page, which
   asks for them first until they are filled in.
