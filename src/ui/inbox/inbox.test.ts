@@ -15,6 +15,8 @@ import { feedbackDrafts as f, feedbackModule } from '@/modules/feedback';
 import { groupDrafts, groupsModule } from '@/modules/groups';
 import { keyringModule } from '@/modules/keyring';
 import { acme } from '@/modules/testing/org';
+import { gamificationModule } from '@/modules/gamification';
+import { timekeepingModule } from '@/modules/timekeeping';
 import { cyberTrainers, trainersDrafts as t, trainersModule } from '@/modules/trainers';
 import { inboxOf, type InboxItem } from './inbox';
 
@@ -41,6 +43,8 @@ async function setup() {
     trainersModule,
     credentialsModule,
     keyringModule,
+    gamificationModule,
+    timekeepingModule,
   ]);
   h.runtime.useVault(await allKeys());
   const run = (draft: EventDraft) => h.runtime.dispatch(draft);

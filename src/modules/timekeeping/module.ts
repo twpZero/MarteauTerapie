@@ -8,6 +8,7 @@ import {
   NATURES,
   type CertificatePayload,
   type ProviderSettings,
+  type RequestPayload,
   type RevocationPayload,
   type TimePayload,
 } from './types';
@@ -118,6 +119,28 @@ export function revocationErrors(p: unknown): string[] {
   return errors;
 }
 
+const isPerson = (v: unknown) => {
+  const p = (v ?? {}) as { learner?: unknown; employer?: unknown };
+  return isRef(p.learner) && isText(p.employer, 200);
+};
+
+export function requestErrors(p: unknown): string[] {
+  const r = (p ?? {}) as Partial<Record<keyof RequestPayload, unknown>>;
+  const errors: string[] = [];
+  if (typeof r.title !== 'string' || !r.title.trim() || r.title.length > 200) errors.push('title');
+  for (const k of ['sessions', 'courses'] as const) {
+    const ids = r[k];
+    if (!Array.isArray(ids) || ids.length > 500 || !ids.every(isRef)) errors.push(k);
+  }
+  for (const k of ['open', 'monthly'] as const)
+    if (r[k] !== undefined && typeof r[k] !== 'boolean') errors.push(k);
+  for (const k of ['from', 'to'] as const) if (r[k] !== undefined && !isDay(r[k])) errors.push(k);
+  if (r.nature !== undefined && !NATURES.includes(r.nature as never)) errors.push('nature');
+  if (!Array.isArray(r.people) || !r.people.length || r.people.length > 500) errors.push('people');
+  else if (!r.people.every(isPerson)) errors.push('people');
+  return errors;
+}
+
 const certifies = (e: DomainEvent, state: StateView) =>
   can(state, e.context.tenant, e.actor, 'time.certify');
 
@@ -156,6 +179,28 @@ export const timekeepingModule = defineModule({
       validate: revocationErrors,
       authorize: (e, state) => e.object.kind === 'learner' && certifies(e, state),
       sealWith: sealForLearner,
+    },
+    // Requests hold names and employers: sealed for the staff, who prepare and sign.
+    'timekeeping.request.sent': {
+      verb: Verbs.created,
+      validate: requestErrors,
+      authorize: (e, state) =>
+        e.object.kind === 'certificate-request' &&
+        can(state, e.context.tenant, e.actor, 'sessions.manage'),
+      sealWith: () => 'staff',
+    },
+    'timekeeping.request.returned': {
+      verb: Verbs.updated,
+      validate: (p) => {
+        const note = (p as { note?: unknown } | undefined)?.note;
+        return typeof note === 'string' && note.trim() && note.length <= 500 ? [] : ['note'];
+      },
+      authorize: certifies,
+      sealWith: () => 'staff',
+    },
+    'timekeeping.request.withdrawn': {
+      verb: Verbs.deleted,
+      authorize: (e, state) => can(state, e.context.tenant, e.actor, 'sessions.manage'),
     },
   },
   projections: [timekeepingProjection],

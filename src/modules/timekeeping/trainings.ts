@@ -267,13 +267,14 @@ const samePeople = (a: LiveSession, b: LiveSession) =>
 const near = (a: LiveSession, b: LiveSession) =>
   Math.abs(Date.parse(a.start) - Date.parse(b.start)) <= TRAINING_GAP_DAYS * DAY;
 
-/** Sessions someone's certificate already covers. */
+/** Sessions someone's certificate already covers, or that wait for a signature. */
 function certifiedSessions(state: StateView, tenant: string): Set<string> {
-  return new Set(
-    Object.values(timekeepingOf(state, tenant).certificates)
+  return new Set([
+    ...Object.values(timekeepingOf(state, tenant).requests).flatMap((r) => r.sessions),
+    ...Object.values(timekeepingOf(state, tenant).certificates)
       .filter(inForce)
       .flatMap((c) => certificateContent(state, tenant, c).sessions),
-  );
+  ]);
 }
 
 /**
@@ -386,6 +387,7 @@ export function trainingsToCertify(
 ): TrainingSuggestion[] {
   const since = now - TO_CERTIFY_DAYS * DAY;
   const found: TrainingSuggestion[] = [];
+  const requests = Object.values(timekeepingOf(state, tenant).requests);
   const taken = new Map<string, Set<string>>();
   const take = (learner: string, courses: string[]) => {
     const mine = taken.get(learner) ?? new Set<string>();
@@ -400,7 +402,15 @@ export function trainingsToCertify(
     people: string[],
   ) => {
     const period = trainingPeriod(state, tenant, content);
+    const asked = (u: string) =>
+      !!content.open &&
+      requests.some(
+        (r) =>
+          r.people.some((p) => p.learner === u) &&
+          r.courses.some((id) => content.courses.includes(id)),
+      );
     const rows = people.flatMap((learner) => {
+      if (asked(learner)) return [];
       const [{ time, signed }] = certificateParts(state, tenant, learner, content, { period }) as [
         CertificatePart,
       ];

@@ -26,6 +26,8 @@ export function useTimeRights(learner?: string) {
       /** May see this learner's time. */
       sees: self || (!!learner && learnersInScope(r.state, tenantId, scope).includes(learner)),
       certifies: can(r.state, tenantId, userId, 'time.certify'),
+      /** Checks certificates and sends them to be signed. */
+      requests: can(r.state, tenantId, userId, 'sessions.manage'),
       self,
     };
   });

@@ -104,11 +104,38 @@ export interface Certificate extends CertificatePayload {
   replacedBy?: string;
 }
 
+/**
+ * Certificates a trainer has checked, for someone else to sign. It says what to count and
+ * for whom; hours are worked out again when signing. Sealed for the staff.
+ */
+export interface RequestPayload {
+  title: string;
+  sessions: string[];
+  courses: string[];
+  /** Built around its courses, not its sessions. */
+  open?: boolean;
+  /** Only between these days, when set. */
+  from?: string;
+  to?: string;
+  monthly?: boolean;
+  nature?: Nature;
+  people: { learner: string; employer?: string }[];
+}
+
+export interface CertificateRequest extends RequestPayload {
+  id: string;
+  by: string;
+  at: string;
+  /** Sent back to whoever prepared it, with what to change. */
+  returned?: { by: string; at: string; note: string };
+}
+
 export interface TimekeepingTenant {
   provider: ProviderSettings;
   /** learner -> time records, in order of arrival */
   time: Record<string, TimeRecord[]>;
   certificates: Record<string, Certificate>;
+  requests: Record<string, CertificateRequest>;
 }
 
 export interface TimekeepingState {

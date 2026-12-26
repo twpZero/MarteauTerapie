@@ -178,6 +178,84 @@ describe('training certificates', () => {
     );
   });
 
+  it('lets a trainer prepare, and an owner sign or send back', async () => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date(at('05', '07:00')));
+    const { user, runtime } = await startApp();
+    await acmeWith(user, ['Tina', 'Sara']);
+    const [tenant, org] = Object.entries(tenancyOf(runtime.state).tenants)[0]!;
+    const users = identityOf(runtime.state).users;
+    const named = (name: string) =>
+      Object.keys(org.members).find((u) => users[u]?.displayName === name)!;
+    const tom = Object.values(org.members).find((m) => m.roles.includes('owner'))!.userId;
+    const [tina, sara] = [named('Tina'), named('Sara')];
+    await runtime.dispatch(tk.provider(tom, tenant, { name: 'ACME Academy', signatory: 'Tom' }));
+    await runtime.dispatch(tenancyDrafts.setRoles(tom, tenant, tina, ['teacher']));
+    await runtime.dispatch(
+      c.schedule(tina, tenant, 'drill', {
+        title: 'Incident drill',
+        groups: [],
+        learners: [sara],
+        start: at('05', '09:00'),
+        end: at('05', '12:00'),
+        meeting: { kind: 'none' },
+      }),
+    );
+    vi.setSystemTime(new Date(at('06', '10:00')));
+    await runtime.dispatch(c.mark(tina, tenant, 'drill', { learner: sara, status: 'present' }));
+    const as = (name: string) => user.selectOptions(screen.getByLabelText('Profile'), name);
+
+    // Tina checks and sends: she can't sign
+    await as('Tina');
+    window.location.hash = '#/sessions/drill/wrap-up';
+    await user.click(await screen.findByRole('link', { name: 'Prepare certificates' }));
+    const employer = await screen.findByLabelText('Employer of Sara');
+    await user.clear(employer);
+    await user.type(employer, 'Globex');
+    expect(screen.queryByRole('button', { name: /^Sign/ })).not.toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Send for signature' }));
+    const sent = await screen.findByRole('region', { name: 'Sent for signature' });
+    expect(sent).toHaveTextContent('waiting for a signature');
+
+    // Tom finds it on his home page, and sends it back
+    await as('Tom');
+    window.location.hash = '#/';
+    await user.click(
+      await screen.findByRole('link', {
+        name: 'Sign: Incident drill: 1 certificate to sign, prepared by Tina',
+      }),
+    );
+    expect(await screen.findByRole('note')).toHaveTextContent('Prepared by Tina');
+    expect(screen.getByLabelText('Employer of Sara')).toHaveValue('Globex');
+    await user.click(screen.getByText('Send back…'));
+    await user.type(screen.getByLabelText('What to change'), 'Use the full title');
+    await user.click(screen.getByRole('button', { name: 'Send back' }));
+    await screen.findByRole('heading', { level: 1, name: 'Certificates' });
+    expect(screen.queryByRole('region', { name: 'To sign' })).not.toBeInTheDocument();
+
+    // It comes back to Tina with his note
+    await as('Tina');
+    window.location.hash = '#/';
+    await user.click(await screen.findByRole('link', { name: /^Fix: .*Use the full title$/ }));
+    const title = await screen.findByLabelText('Title of the training');
+    await user.clear(title);
+    await user.type(title, 'Incident response drill');
+    await user.click(screen.getByRole('button', { name: 'Send again' }));
+
+    await as('Tom');
+    window.location.hash = '#/certificates';
+    const toSign = await screen.findByRole('region', { name: 'To sign' });
+    await user.click(within(toSign).getByRole('link', { name: /^Check and sign/ }));
+    await user.click(await screen.findByRole('button', { name: 'Sign the certificate' }));
+    await screen.findByText(/^Signed electronically by Tom/);
+    expect(certificatesOf(runtime.state, tenant, sara)).toMatchObject([
+      { title: 'Incident response drill', employer: 'Globex', minutes: 180 },
+    ]);
+    window.location.hash = '#/certificates';
+    await screen.findByRole('heading', { name: 'Issued' });
+    expect(screen.queryByRole('region', { name: 'To sign' })).not.toBeInTheDocument();
+  });
+
   it('certifies a training path, all its courses together', async () => {
     const { user, runtime } = await startApp();
     await acmeWith(user, ['Sara']);

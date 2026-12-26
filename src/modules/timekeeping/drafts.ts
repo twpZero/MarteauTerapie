@@ -1,8 +1,15 @@
 import type { EventDraft } from '@/core';
-import type { CertificatePayload, ProviderSettings, RevocationPayload, TimePayload } from './types';
+import type {
+  CertificatePayload,
+  ProviderSettings,
+  RequestPayload,
+  RevocationPayload,
+  TimePayload,
+} from './types';
 
 const context = (tenant: string) => ({ tenant, scope: { kind: 'tenant' as const } });
 const learner = (id: string) => ({ kind: 'learner', id });
+const request = (id: string) => ({ kind: 'certificate-request', id });
 
 export const timekeepingDrafts = {
   /** Time measured on the learner's own device. */
@@ -43,5 +50,26 @@ export const timekeepingDrafts = {
     object: learner(learnerId),
     context: context(tenant),
     payload: revocation,
+  }),
+  /** Certificates checked by a trainer, for an owner or admin to sign. */
+  request: (actor: string, tenant: string, id: string, payload: RequestPayload): EventDraft => ({
+    type: 'timekeeping.request.sent',
+    actor,
+    object: request(id),
+    context: context(tenant),
+    payload,
+  }),
+  sendBack: (actor: string, tenant: string, id: string, note: string): EventDraft => ({
+    type: 'timekeeping.request.returned',
+    actor,
+    object: request(id),
+    context: context(tenant),
+    payload: { note },
+  }),
+  withdraw: (actor: string, tenant: string, id: string): EventDraft => ({
+    type: 'timekeeping.request.withdrawn',
+    actor,
+    object: request(id),
+    context: context(tenant),
   }),
 };

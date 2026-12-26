@@ -7,6 +7,7 @@ import { requestsToAnswer, type FeedbackRequest } from '@/modules/feedback';
 import { currentMemberKey, keepsRecords, keyringOf } from '@/modules/keyring';
 import { can, tenancyOf } from '@/modules/tenancy';
 import { taughtBetween } from '@/modules/stats';
+import { requestsBy, requestsToSign, type CertificateRequest } from '@/modules/timekeeping';
 import {
   activeTrainer,
   activeTrainers,
@@ -35,6 +36,8 @@ export type InboxItem =
   | { kind: 'startsToday'; session: LiveSession }
   | { kind: 'feedback'; request: FeedbackRequest }
   | { kind: 'translation'; to: string; title: string; locale: Locale; left: number }
+  | { kind: 'certificates'; request: CertificateRequest; count: number }
+  | { kind: 'returned'; request: CertificateRequest }
   | { kind: 'credentials'; count: number }
   | { kind: 'badges'; trainer: string; badges: string[] }
   | { kind: 'grade'; trainer: string; grade: number }
@@ -192,6 +195,12 @@ export function inboxOf(
   for (const { request, answered } of requestsToAnswer(state, tenant, user)) {
     if (!answered && request.requester !== user) items.push({ kind: 'feedback', request });
   }
+  if (can(state, tenant, user, 'time.certify')) {
+    for (const { request, left } of requestsToSign(state, tenant))
+      items.push({ kind: 'certificates', request, count: left.length });
+  }
+  for (const { request } of requestsBy(state, tenant, user))
+    if (request.returned) items.push({ kind: 'returned', request });
   items.push(...trainerItems(state, tenant, user));
   const logbook = logbookItem(state, tenant, user, now);
   if (logbook) items.push(logbook);

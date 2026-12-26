@@ -20,6 +20,7 @@ import { ProviderForm, useTimeRights } from '../time/parts';
 import { decimalHours, duration, longDay } from '../time/period';
 import { ToCertify } from './ChooseTraining';
 import { Dates } from './Dates';
+import { Requests } from './Requests';
 import { searchBatches, statusOf } from './registry';
 
 const PAGE = 30;
@@ -118,6 +119,7 @@ function TeamCertificates() {
         <Link to="/certificates/new">{t('certs.chooseTitle')}</Link>
       </p>
       {rights.certifies && !ready && <ProviderForm open />}
+      <Requests />
       <ToCertify />
       {all.length === 0 ? (
         <p className="card">{t('certs.empty')}</p>

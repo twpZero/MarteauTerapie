@@ -1,7 +1,7 @@
 # Roadmap
 
 Milestones are vertical slices: each ships working, tested features on GitHub Pages.
-M0 to M70 are done.
+M0 to M71 are done.
 
 | #   | Milestone           | Content                                                                                                                                                                    |
 | --- | ------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -76,6 +76,7 @@ M0 to M70 are done.
 | M68 | Forge first         | The Skills tab opens the forge; the list is its second view, one click away                                                                                                |
 | M69 | Find certificates   | A tab with every certificate by training, one search, a class printed together, withdraw or correct with a trace, the ministry's natures of action                         |
 | M70 | Certify from class  | One screen to certify any training, from the session wrap-up: people, hours and dates already filled in                                                                    |
+| M71 | Prepare then sign   | Trainers check certificates and send them; an owner or admin signs them all, or sends them back with a word                                                                |
 
 ## Carried over
 

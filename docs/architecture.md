@@ -644,6 +644,9 @@ See [ADR 14](adr/0014-skill-level-scale.md).
   `trainingTime` adds up its hours, `certificateParts` leaves out what an earlier certificate
   covers, `trainingsToCertify` lists what is finished. `ui/certificates/PreparePage` is the
   one screen that draws certificates up. A session may invite `learners` by name.
+- M71 (ADR 34): `timekeeping.request.sent`, `.returned` and `.withdrawn` (sealed for the
+  staff) carry what to certify and for whom. `requestsToSign` works out who is left from the
+  certificates signed, so a request closes itself. Both sides find it in the inbox.
 
 ## Path to a backend (no domain refactor)
 
