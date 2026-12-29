@@ -234,7 +234,13 @@ export function yearlyReport(
                 : 'other',
         partner: 'none',
       };
-      const said = answerFor(years, year, (y) => !!y.trainings[key])?.trainings[key];
+      const said = Object.assign(
+        {},
+        ...(['objective', 'level', 'speciality', 'partner'] as const).map((k) => {
+          const answer = answerFor(years, year, (y) => !!y.trainings[key]?.[k])?.trainings[key]![k];
+          return answer ? { [k]: answer } : {};
+        }),
+      ) as TrainingAnswers;
       training = { key, title: t.training, trainees: 0, minutes: 0, ...known, ...said };
       trainings.set(key, training);
     }

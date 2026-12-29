@@ -118,7 +118,7 @@ export function YearlyReportPage() {
         <p className="card">{t('report.empty')}</p>
       ) : (
         <>
-          <ToSay report={report} answer={answer} busy={save.pending} />
+          <ToSay report={report} answer={answer} />
           {problem ? (
             <p role="alert" className="error">
               {t(problem)}
@@ -137,7 +137,7 @@ export function YearlyReportPage() {
 type Answer = (answers: ReportPayload) => void;
 
 /** What the frames still need, each with one click for everyone alike. */
-function ToSay({ report, answer, busy }: { report: YearlyReport; answer: Answer; busy: boolean }) {
+function ToSay({ report, answer }: { report: YearlyReport; answer: Answer }) {
   const { t, tn, locale } = useI18n();
   const official = useOfficialName();
   const { missing } = report;
@@ -166,13 +166,10 @@ function ToSay({ report, answer, busy }: { report: YearlyReport; answer: Answer;
             options={Object.entries(SPECIALITIES).map(([id, text]) => [id, `${id} ${text}`])}
             first={COMPUTING}
             count={report.trainings.filter((x) => !x.speciality).length}
-            busy={busy}
             onApply={(speciality) =>
               answer({
                 trainings: Object.fromEntries(
-                  report.trainings
-                    .filter((x) => !x.speciality)
-                    .map((x) => [x.key, { ...answersOf(x), speciality }]),
+                  report.trainings.filter((x) => !x.speciality).map((x) => [x.key, { speciality }]),
                 ),
               })
             }
@@ -183,7 +180,7 @@ function ToSay({ report, answer, busy }: { report: YearlyReport; answer: Answer;
           <li key={x.key} className="report-training">
             <strong>{x.title}</strong>{' '}
             <span className="muted">{tn('report.people', x.trainees)}</span>
-            <TrainingFields training={x} answer={answer} busy={busy} />
+            <TrainingFields training={x} answer={answer} />
           </li>
         ))}
       </Answers>
@@ -197,7 +194,6 @@ function ToSay({ report, answer, busy }: { report: YearlyReport; answer: Answer;
             options={TRAINEE_STATUSES.map((s) => [s, t(`report.status.${s}`)])}
             first="employee"
             count={missing.trainees}
-            busy={busy}
             onApply={(status) =>
               answer({
                 people: Object.fromEntries(
@@ -215,7 +211,6 @@ function ToSay({ report, answer, busy }: { report: YearlyReport; answer: Answer;
             detail={x.employer}
             value={x.status}
             options={TRAINEE_STATUSES.map((s) => [s, t(`report.status.${s}`)])}
-            busy={busy}
             onChange={(status) => answer({ people: { [x.learner]: status } })}
           />
         ))}
@@ -230,7 +225,6 @@ function ToSay({ report, answer, busy }: { report: YearlyReport; answer: Answer;
             options={TRAINER_KINDS.map((k) => [k, t(`report.trainer.${k}`)])}
             first="own"
             count={missing.trainers}
-            busy={busy}
             onApply={(kind) =>
               answer({
                 trainers: Object.fromEntries(
@@ -248,7 +242,6 @@ function ToSay({ report, answer, busy }: { report: YearlyReport; answer: Answer;
             detail={`${decimalHours(x.minutes)} h`}
             value={x.kind}
             options={TRAINER_KINDS.map((k) => [k, t(`report.trainer.${k}`)])}
-            busy={busy}
             onChange={(kind) => answer({ trainers: { [x.id]: kind } })}
           />
         ))}
@@ -295,14 +288,12 @@ function ForAll<K extends string>({
   options,
   first,
   count,
-  busy,
   onApply,
 }: {
   label: string;
   options: [K, string][];
   first: K;
   count: number;
-  busy: boolean;
   onApply: (value: K) => void;
 }) {
   const { tn } = useI18n();
@@ -320,7 +311,7 @@ function ForAll<K extends string>({
           ))}
         </select>
       </label>
-      <button type="button" disabled={busy} onClick={() => onApply(value)}>
+      <button type="button" onClick={() => onApply(value)}>
         {tn('report.applyAll', count)}
       </button>
     </div>
@@ -332,14 +323,12 @@ function Choice<K extends string>({
   detail,
   value,
   options,
-  busy,
   onChange,
 }: {
   name: string;
   detail: string | undefined;
   value: K | undefined;
   options: [K, string][];
-  busy: boolean;
   onChange: (value: K) => void;
 }) {
   const { t } = useI18n();
@@ -351,7 +340,6 @@ function Choice<K extends string>({
         </span>
         <select
           value={value ?? ''}
-          disabled={busy}
           onChange={(e) => e.target.value && onChange(e.target.value as K)}
         >
           {!value && <option value="">{t('certs.choose')}</option>}
@@ -366,22 +354,7 @@ function Choice<K extends string>({
   );
 }
 
-const answersOf = ({ objective, level, speciality, partner }: ReportedTraining) => ({
-  ...(objective ? { objective } : {}),
-  ...(level ? { level } : {}),
-  ...(speciality ? { speciality } : {}),
-  ...(partner ? { partner } : {}),
-});
-
-function TrainingFields({
-  training,
-  answer,
-  busy,
-}: {
-  training: ReportedTraining;
-  answer: Answer;
-  busy: boolean;
-}) {
+function TrainingFields({ training, answer }: { training: ReportedTraining; answer: Answer }) {
   const { t } = useI18n();
   const field = <K extends string>(
     key: 'objective' | 'level' | 'speciality' | 'partner',
@@ -391,11 +364,10 @@ function TrainingFields({
       {t(`report.${key}`)}
       <select
         value={training[key] ?? ''}
-        disabled={busy}
         onChange={(e) =>
           e.target.value &&
           answer({
-            trainings: { [training.key]: { ...answersOf(training), [key]: e.target.value } },
+            trainings: { [training.key]: { [key]: e.target.value } },
           })
         }
       >
