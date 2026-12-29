@@ -27,6 +27,8 @@ export interface DocumentClaims {
   signed: string;
   /** RNCP or RS code of the certification the training prepares for */
   certification?: string;
+  /** Last day it is valid, when the training has to be renewed */
+  until?: string;
 }
 
 /** Said in what is signed, so that no other signature of the same key can pass for one. */
@@ -38,7 +40,8 @@ const isClaims = (v: unknown): v is DocumentClaims => {
   return (
     TEXTS.every((k) => typeof c[k] === 'string') &&
     typeof c.minutes === 'number' &&
-    (c.certification === undefined || typeof c.certification === 'string')
+    (c.certification === undefined || typeof c.certification === 'string') &&
+    (c.until === undefined || typeof c.until === 'string')
   );
 };
 

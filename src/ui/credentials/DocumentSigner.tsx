@@ -7,6 +7,7 @@ import {
   timekeepingDrafts,
   timekeepingOf,
   unproven,
+  validUntil,
 } from '@/modules/timekeeping';
 import { useDisplayNames } from '../common/names';
 import { useRuntime, useRuntimeState } from '../runtime/RuntimeProvider';
@@ -44,6 +45,7 @@ export function DocumentSigner({ tenantId, userId }: { tenantId: string; userId:
         try {
           const c = timekeepingOf(runtime.state, tenantId).certificates[id];
           if (!c) continue;
+          const until = validUntil(c);
           const claims = {
             reference: certificateReference(c.id),
             name:
@@ -60,6 +62,7 @@ export function DocumentSigner({ tenantId, userId }: { tenantId: string; userId:
               tenantId,
             signed: c.at.slice(0, 10),
             ...(c.certification ? { certification: c.certification } : {}),
+            ...(until ? { until } : {}),
           };
           const learner = learnerKey(runtime.state, c.learner);
           const [token, credential] = await Promise.all([

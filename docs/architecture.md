@@ -662,6 +662,8 @@ See [ADR 14](adr/0014-skill-level-scale.md).
   Qualiopi numbers each piece can support. Employer files filter names before rendering.
 - M77 (ADR 38): `signDocument` puts a certificate's facts in a signed link behind its QR code,
   `readDocument` checks it on `/verify`. `DocumentSigner` runs where the organisation's key is.
+- M78 (ADR 37): `repeatedTrainings` groups certificates of the same training, `standings` says who
+  is up to date, and `renewalsDue` feeds the inbox.
 
 ## Path to a backend (no domain refactor)
 

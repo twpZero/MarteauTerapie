@@ -13,6 +13,7 @@ import {
   type ProofPayload,
   type RevocationPayload,
   type TimePayload,
+  VALID_YEARS,
 } from './types';
 
 const isRef = (v: unknown) => typeof v === 'string' && /^[\w:.-]{1,200}$/.test(v);
@@ -147,6 +148,8 @@ export function certificateErrors(p: unknown): string[] {
   if (c.results !== undefined && resultsErrors(c.results).length) errors.push('results');
   if (c.certification !== undefined && !isCertification(c.certification))
     errors.push('certification');
+  if (c.validYears !== undefined && !VALID_YEARS.includes(c.validYears as never))
+    errors.push('validYears');
   return errors;
 }
 
@@ -196,6 +199,8 @@ export function requestErrors(p: unknown): string[] {
   if (r.nature !== undefined && !NATURES.includes(r.nature as never)) errors.push('nature');
   if (r.certification !== undefined && !isCertification(r.certification))
     errors.push('certification');
+  if (r.validYears !== undefined && !VALID_YEARS.includes(r.validYears as never))
+    errors.push('validYears');
   if (!Array.isArray(r.people) || !r.people.length || r.people.length > 500) errors.push('people');
   else if (!r.people.every(isPerson)) errors.push('people');
   return errors;

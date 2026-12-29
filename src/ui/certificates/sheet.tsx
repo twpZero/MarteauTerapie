@@ -2,6 +2,7 @@ import { Link } from 'react-router-dom';
 import {
   certificateReference,
   timekeepingOf,
+  validUntil,
   type Certificate,
   type CertificatePayload,
 } from '@/modules/timekeeping';
@@ -87,6 +88,7 @@ export function SheetFacts({
   const { t, locale } = useI18n();
   const official = useOfficialName();
   const nature = certificate.nature ?? 'training';
+  const until = validUntil(certificate);
   return (
     <dl className="certificate__facts">
       <dt>{t('time.cert.attests')}</dt>
@@ -130,11 +132,17 @@ export function SheetFacts({
       </dd>
       <dt>{t('time.cert.modality')}</dt>
       <dd>{t(`time.modality.${certificate.modality}`)}</dd>
-      {/* The ministry's model has no such line: it goes on the attestation */}
+      {/* The ministry's model has no such lines: they go on the attestation */}
       {!full && certificate.certification && (
         <>
           <dt>{t('certs.preparesFor')}</dt>
           <dd>{certificate.certification}</dd>
+        </>
+      )}
+      {!full && until && (
+        <>
+          <dt>{t('renewal.until')}</dt>
+          <dd>{longDay(locale, until)}</dd>
         </>
       )}
     </dl>

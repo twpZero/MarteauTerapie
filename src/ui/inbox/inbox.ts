@@ -10,10 +10,13 @@ import { can, tenancyOf } from '@/modules/tenancy';
 import { taughtBetween } from '@/modules/stats';
 import {
   quietLearners,
+  renewalsDue,
   requestsBy,
   requestsToSign,
+  type Certificate,
   type CertificateRequest,
   type QuietLearner,
+  type Renewal,
 } from '@/modules/timekeeping';
 import {
   activeTrainer,
@@ -47,6 +50,8 @@ export type InboxItem =
   | { kind: 'returned'; request: CertificateRequest }
   | { kind: 'opinion'; session: LiveSession; when: OpinionWhen }
   | ({ kind: 'quiet' } & QuietLearner)
+  | ({ kind: 'renewals' } & Renewal)
+  | { kind: 'renewMine'; certificate: Certificate; title: string; until: string }
   | { kind: 'credentials'; count: number }
   | { kind: 'badges'; trainer: string; badges: string[] }
   | { kind: 'grade'; trainer: string; grade: number }
@@ -101,6 +106,27 @@ function opinionItems(state: StateView, tenant: string, user: string, now: numbe
       const { opinion } = questionsFor(state, session, user, now);
       return opinion ? [{ kind: 'opinion' as const, session, when: opinion }] : [];
     });
+}
+
+/** Trainings to do again: one's own, and those of the people one trains. */
+function renewalItems(state: StateView, tenant: string, user: string, now: number): InboxItem[] {
+  const { sessions } = classroomOf(state, tenant);
+  const plans = can(state, tenant, user, 'sessions.manage');
+  const all = can(state, tenant, user, 'time.certify');
+  const ran = (c: Certificate) =>
+    plans &&
+    c.learner !== user &&
+    (all ||
+      !!c.sessions?.some((id) => sessions[id] && canRunSession(state, tenant, user, sessions[id])));
+  return [
+    ...renewalsDue(state, tenant, now, (c) => c.learner === user).map(({ training, people }) => ({
+      kind: 'renewMine' as const,
+      title: training.title,
+      certificate: people[0]!.certificate,
+      until: people[0]!.until,
+    })),
+    ...renewalsDue(state, tenant, now, ran).map((r) => ({ kind: 'renewals' as const, ...r })),
+  ];
 }
 
 function trainerItems(state: StateView, tenant: string, user: string): InboxItem[] {
@@ -220,6 +246,7 @@ export function inboxOf(
     if (!answered && request.requester !== user) items.push({ kind: 'feedback', request });
   }
   items.push(...opinionItems(state, tenant, user, now));
+  items.push(...renewalItems(state, tenant, user, now));
   if (can(state, tenant, user, 'time.certify')) {
     for (const { request, left } of requestsToSign(state, tenant))
       items.push({ kind: 'certificates', request, count: left.length });

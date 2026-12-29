@@ -6,6 +6,7 @@ import {
   readDocument,
   type SignedCredential,
 } from '@/modules/credentials';
+import { localDay } from '@/modules/trainers';
 import { decimalHours, longDay } from '../time/period';
 import { useAction } from '../common/useAction';
 import { ErrorText } from '../common/ErrorText';
@@ -39,6 +40,7 @@ export function VerifyPage() {
 /** What a certificate says, straight from its signed link. */
 function DocumentCheck({ token }: { token: string }) {
   const { t, locale } = useI18n();
+  const [today] = useState(() => localDay(Date.now()));
   const [read, setRead] = useState<Awaited<ReturnType<typeof readDocument>> | 'pending'>('pending');
   useEffect(() => {
     let live = true;
@@ -88,6 +90,17 @@ function DocumentCheck({ token }: { token: string }) {
                     <a href={certificationUrl(c.certification)} target="_blank" rel="noreferrer">
                       {c.certification}
                     </a>
+                  </dd>
+                </>
+              )}
+              {c.until && (
+                <>
+                  <dt>{t('renewal.until')}</dt>
+                  <dd>
+                    {longDay(locale, c.until)}{' '}
+                    {c.until < today && (
+                      <span className="tag tag--warn">{t('renewal.expired')}</span>
+                    )}
                   </dd>
                 </>
               )}
