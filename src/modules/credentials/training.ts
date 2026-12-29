@@ -35,6 +35,7 @@ export function buildTrainingCredential(input: {
     issuer: { id: didKey(input.issuerKey), type: ['Profile'], name: c.provider },
     validFrom: input.at,
     awardedDate: input.at,
+    ...(c.until ? { validUntil: `${c.until}T23:59:59Z` } : {}),
     credentialSubject: {
       ...(input.learnerKey ? { id: didKey(input.learnerKey) } : {}),
       type: ['AchievementSubject'],

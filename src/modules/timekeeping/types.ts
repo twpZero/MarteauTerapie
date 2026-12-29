@@ -50,6 +50,10 @@ export type Modality = (typeof MODALITIES)[number];
 export const NATURES = ['training', 'assessment', 'validation', 'apprenticeship'] as const;
 export type Nature = (typeof NATURES)[number];
 
+/** How long a training can be said to last. */
+export const VALID_YEARS = [1, 2, 3] as const;
+export type ValidYears = (typeof VALID_YEARS)[number];
+
 /** What a learner showed during a training, kept with the certificate signed for it. */
 export interface TrainingResults {
   /** Skills the training aimed at or trainers rated, as named when it was signed. */
@@ -108,6 +112,8 @@ export interface CertificatePayload {
   left?: string;
   /** The certification the training prepares for, in the French registers: RNCP37989, RS5801. */
   certification?: string;
+  /** Years before it has to be done again, counted from its last day. Forever when absent. */
+  validYears?: ValidYears;
 }
 
 /** Makes a signed certificate checkable outside the app, with the organisation's key. */
@@ -152,6 +158,7 @@ export interface RequestPayload {
   monthly?: boolean;
   nature?: Nature;
   certification?: string;
+  validYears?: ValidYears;
   people: { learner: string; employer?: string }[];
 }
 

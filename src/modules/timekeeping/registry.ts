@@ -96,10 +96,13 @@ export function lastChoices(
   state: StateView,
   tenant: string,
   title: string,
-): Pick<Certificate, 'certification'> {
+): Pick<Certificate, 'certification' | 'validYears'> {
   const named = title.trim().toLocaleLowerCase();
   const last = Object.values(timekeepingOf(state, tenant).certificates)
     .filter((c) => inForce(c) && certificateTitle(state, c).trim().toLocaleLowerCase() === named)
     .sort((a, b) => b.at.localeCompare(a.at))[0];
-  return last?.certification ? { certification: last.certification } : {};
+  return {
+    ...(last?.certification ? { certification: last.certification } : {}),
+    ...(last?.validYears ? { validYears: last.validYears } : {}),
+  };
 }

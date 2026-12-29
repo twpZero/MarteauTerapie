@@ -1,7 +1,7 @@
 # Roadmap
 
 Milestones are vertical slices: each ships working, tested features on GitHub Pages.
-M0 to M77 are done.
+M0 to M78 are done.
 
 | #   | Milestone           | Content                                                                                                                                                                    |
 | --- | ------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -83,6 +83,7 @@ M0 to M77 are done.
 | M75 | Follow-up           | Catch-ups, one-to-ones for people who went quiet, practice at work with its look back, and departures                                                                      |
 | M76 | Training files      | One document per training with what is there and missing, and a file per employer with only their people                                                                   |
 | M77 | Checkable papers    | A QR code on certificates that anyone can check without an account, Open Badges download, RNCP or RS code                                                                  |
+| M78 | Renewals            | Trainings valid one to three years, reminders 60 days before, and a register of who is up to date                                                                          |
 
 ## Carried over
 

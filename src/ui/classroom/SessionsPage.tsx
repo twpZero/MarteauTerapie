@@ -13,6 +13,7 @@ import {
 } from '@/modules/classroom';
 import { groupsState } from '@/modules/groups';
 import { can, memberOf } from '@/modules/tenancy';
+import { certificateTitle, timekeepingOf } from '@/modules/timekeeping';
 import { newId } from '../common/ids';
 import { useDisplayNames } from '../common/names';
 import { useI18n } from '../i18n/I18nProvider';
@@ -33,6 +34,9 @@ export function SessionsPage() {
     .filter((id) => framework.competencies[id] && !framework.competencies[id].archived);
   // A session can be planned from elsewhere: a group's gaps, or people to follow up
   const planned = useRuntimeState((r): Partial<SessionInput> | undefined => {
+    const invited = (params.get('with') ?? '')
+      .split(',')
+      .filter((u) => memberOf(r.state, tenantId, u));
     const after = sessionOf(r.state, tenantId, params.get('after') ?? '');
     const purpose = PURPOSES.find((p) => p === params.get('as'));
     if (after && purpose)
@@ -40,15 +44,27 @@ export function SessionsPage() {
         title: t(purpose === 'catchUp' ? 'sessions.catchUpOf' : 'sessions.oneToOneOf', {
           session: after.title,
         }).slice(0, 120),
-        learners: (params.get('with') ?? '')
-          .split(',')
-          .filter((u) => memberOf(r.state, tenantId, u)),
+        learners: invited,
         groups: [],
         purpose,
         follows: after.id,
         ...(purpose === 'catchUp' ? { focus: focusOf(r.state, tenantId, after) } : {}),
         ...(after.course ? { course: after.course } : {}),
       };
+    // Doing a training again: the same name, course and skills, so that it renews it
+    const old = timekeepingOf(r.state, tenantId).certificates[params.get('renew') ?? ''];
+    if (old) {
+      const courses = old.courses ?? [];
+      return {
+        title: certificateTitle(r.state, old).slice(0, 120),
+        learners: invited,
+        groups: [],
+        focus: (old.results?.skills ?? [])
+          .map((s) => s.id)
+          .filter((id) => framework.competencies[id] && !framework.competencies[id].archived),
+        ...(courses.length === 1 ? { course: courses[0]! } : {}),
+      };
+    }
     const group = params.get('plan');
     return group ? { groups: [group], focus } : undefined;
   });

@@ -6,9 +6,12 @@ import {
   certificateReference,
   inForce,
   providerReady,
+  standingOf,
+  validUntil,
   type Certificate,
   type CertificateBatch,
 } from '@/modules/timekeeping';
+import { localDay } from '@/modules/trainers';
 import { downloadText, fileSlug, toCsv } from '../common/csv';
 import { useI18n } from '../i18n/I18nProvider';
 import { useOfficialName } from '../people/legalName';
@@ -118,6 +121,12 @@ function TeamCertificates() {
       <p className="muted">{t('certs.intro')}</p>
       <p>
         <Link to="/certificates/new">{t('certs.chooseTitle')}</Link>
+        {all.length > 0 && (
+          <>
+            {' · '}
+            <Link to="/certificates/register">{t('renewal.title')}</Link>
+          </>
+        )}
       </p>
       {rights.certifies && !ready && <ProviderForm open />}
       <CheckSetup />
@@ -260,6 +269,23 @@ function Person({ certificate: c, name }: { certificate: Certificate; name: stri
   );
 }
 
+/** Until when it counts, for a training to renew. */
+function Validity({ certificate }: { certificate: Certificate }) {
+  const { t, locale } = useI18n();
+  const [today] = useState(() => localDay(Date.now()));
+  const until = validUntil(certificate);
+  if (!until || !inForce(certificate)) return null;
+  const standing = standingOf(until, today);
+  return (
+    <>
+      {' · '}
+      {t(standing === 'expired' ? 'renewal.expiredOn' : 'renewal.validUntil', {
+        date: longDay(locale, until),
+      })}
+    </>
+  );
+}
+
 /** One's own certificates, the latest first. */
 export function MyCertificatesPage() {
   const { t, locale } = useI18n();
@@ -284,6 +310,7 @@ export function MyCertificatesPage() {
                 <span className="muted">
                   <Dates from={c.from} to={c.to} /> · {duration(c.minutes)} ·{' '}
                   {t('time.signedOn', { date: longDay(locale, c.at) })}
+                  <Validity certificate={c} />
                 </span>
                 {!inForce(c) && (
                   <span className="tag tag--warn">{t(`certs.status.${statusOf(c)}`)}</span>

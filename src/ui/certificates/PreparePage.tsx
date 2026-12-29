@@ -17,6 +17,7 @@ import {
   trainingPeople,
   trainingPeriod,
   trainingResults,
+  VALID_YEARS,
   type CertificatePart,
   type Nature,
   type TrainingContent,
@@ -85,6 +86,7 @@ function Prepare({ start, now }: { start: Start; now: number }) {
   // From the last time this training was certified, unless this one already says
   const last = useRuntimeState((r) => lastChoices(r.state, tenantId, start.title));
   const [code, setCode] = useState((correcting ?? request ?? last).certification ?? '');
+  const [validYears, setValidYears] = useState((correcting ?? request ?? last).validYears);
   const certification = code.toUpperCase().replace(/[^A-Z0-9]/g, '');
   const codeOk = !certification || isCertification(certification);
   const [progress, setProgress] = useState(true);
@@ -168,6 +170,7 @@ function Prepare({ start, now }: { start: Start; now: number }) {
     nature,
     provider,
     ...(certification ? { certification } : {}),
+    ...(validYears ? { validYears } : {}),
     ...(row.left ? { left: row.left } : {}),
     ...(employerOf(row) ? { employer: employerOf(row) } : {}),
     ...(correcting ? { replaces: correcting.id } : {}),
@@ -202,6 +205,7 @@ function Prepare({ start, now }: { start: Start; now: number }) {
         ...(monthly ? { monthly } : {}),
         ...(nature === 'training' ? {} : { nature }),
         ...(certification ? { certification } : {}),
+        ...(validYears ? { validYears } : {}),
         people: chosen.map((row) => ({
           learner: row.learner,
           ...(employerOf(row) ? { employer: employerOf(row) } : {}),
@@ -271,6 +275,21 @@ function Prepare({ start, now }: { start: Start; now: number }) {
                 </option>
               ))}
             </select>
+          </label>
+          <label>
+            {t('renewal.lasts')}
+            <select
+              value={validYears ?? ''}
+              onChange={(e) => setValidYears(VALID_YEARS.find((n) => n === Number(e.target.value)))}
+            >
+              <option value="">{t('renewal.forever')}</option>
+              {VALID_YEARS.map((n) => (
+                <option key={n} value={n}>
+                  {tn('renewal.years', n)}
+                </option>
+              ))}
+            </select>
+            <span className="hint">{t('renewal.validHint')}</span>
           </label>
           <label>
             {t('certs.certification')}

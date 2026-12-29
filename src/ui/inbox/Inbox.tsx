@@ -6,6 +6,7 @@ import { useDisplayNames } from '../common/names';
 import { useI18n } from '../i18n/I18nProvider';
 import { personPath } from '../people/access';
 import { useRuntimeState } from '../runtime/RuntimeProvider';
+import { longDay } from '../time/period';
 import { inboxOf, type InboxItem } from './inbox';
 
 const time = (iso: string, locale: string) =>
@@ -108,6 +109,21 @@ export function Inbox({ tenantId, userId }: { tenantId: string; userId: string }
           }),
           to: `/sessions?as=oneToOne&after=${item.session.id}&with=${item.learner}`,
           action: t('inbox.planOneToOne'),
+        };
+      case 'renewals':
+        return {
+          text: tn('inbox.renewals', item.people.length, {
+            title: item.training.title,
+            date: longDay(locale, item.people[0]!.until),
+          }),
+          to: `/sessions?renew=${item.training.id}&with=${item.people.map((p) => p.learner).join(',')}`,
+          action: t('inbox.planRenewal'),
+        };
+      case 'renewMine':
+        return {
+          text: t('inbox.renewMine', { title: item.title, date: longDay(locale, item.until) }),
+          to: `/certificates/${item.certificate.id}`,
+          action: t('inbox.seeCertificate'),
         };
       case 'credentials':
         return {
