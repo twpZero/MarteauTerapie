@@ -3,6 +3,8 @@ export * from './state';
 export * from './queries';
 export * from './registry';
 export * from './trainings';
+export * from './file';
+export * from './qualiopi';
 export * from './quiet';
 export * from './requests';
 export * from './results';

@@ -72,6 +72,12 @@ const sameTraining = (state: StateView, session: LiveSession, learner: string): 
     (s) => s.id !== session.id && learnersOf(state, s).includes(learner),
   );
 
+/** Whether the time to answer about a finished session has come, whoever is asked. */
+export const opinionQuestionsOpen = (session: LiveSession, now: number) => ({
+  end: now >= Date.parse(session.end),
+  later: now >= Date.parse(session.end) + LATER_DAYS.from * DAY,
+});
+
 export interface Questions {
   /** Skills to place oneself on */
   place?: { moment: Moment; skills: string[] };

@@ -190,6 +190,22 @@ function Batch({
   const { t, tn, locale } = useI18n();
   const people = [...batch.certificates].sort((a, b) => nameOf(a).localeCompare(nameOf(b), locale));
   const valid = people.filter(inForce);
+  const employers = [...new Set(valid.flatMap((c) => c.employer ?? []))].sort((a, b) =>
+    a.localeCompare(b, locale),
+  );
+  const files = valid[0] && (
+    <p className="cert-files">
+      <Link to={`/certificates/file?certificate=${valid[0].id}`}>{t('file.open')}</Link>
+      {employers.map((employer) => (
+        <Link
+          key={employer}
+          to={`/certificates/employer?of=${valid[0]!.id}&employer=${encodeURIComponent(employer)}`}
+        >
+          {t('file.employerOpen', { employer })}
+        </Link>
+      ))}
+    </p>
+  );
   const facts = (
     <span className="muted">
       <Dates from={batch.from} to={batch.to} /> ·{' '}
@@ -201,6 +217,7 @@ function Batch({
       <div className="cert-one">
         <strong>{batch.title}</strong> {facts}
         <Person certificate={people[0]!} name={nameOf(people[0]!)} />
+        {files}
       </div>
     );
   // A search opens what it found; the key lets the fold follow it
@@ -221,6 +238,7 @@ function Batch({
           {tn('certs.printAll', valid.length)}
         </Link>
       )}
+      {files}
     </details>
   );
 }

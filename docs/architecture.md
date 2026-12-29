@@ -658,6 +658,8 @@ See [ADR 14](adr/0014-skill-level-scale.md).
 - M75 (ADR 36): sessions have a `purpose` and may follow another. `trainingOf` groups a
   training's sessions everywhere; `expectedAt` leaves out people who left; `quietLearners`
   feeds the trainer's inbox.
+- M76 (ADR 37): `trainingFile` works out a training's evidence and gaps, `INDICATORS` the
+  Qualiopi numbers each piece can support. Employer files filter names before rendering.
 
 ## Path to a backend (no domain refactor)
 
