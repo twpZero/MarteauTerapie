@@ -11,10 +11,18 @@ import {
   type ProviderSettings,
   type RequestPayload,
   type ProofPayload,
+  type ReportPayload,
   type RevocationPayload,
   type TimePayload,
+  type TrainingAnswers,
+  OBJECTIVES,
+  PARTNERS,
+  RNCP_LEVELS,
+  TRAINEE_STATUSES,
+  TRAINER_KINDS,
   VALID_YEARS,
 } from './types';
+import { SPECIALITIES } from './specialities';
 
 const isRef = (v: unknown) => typeof v === 'string' && /^[\w:.-]{1,200}$/.test(v);
 const isText = (v: unknown, max: number) =>
@@ -206,6 +214,39 @@ export function requestErrors(p: unknown): string[] {
   return errors;
 }
 
+const entries = (v: unknown): [string, unknown][] | undefined =>
+  v === undefined
+    ? []
+    : v && typeof v === 'object' && !Array.isArray(v) && Object.keys(v).length <= 2000
+      ? Object.entries(v)
+      : undefined;
+
+const isAnswers = (v: unknown): v is TrainingAnswers => {
+  const a = (v ?? {}) as Partial<Record<keyof TrainingAnswers, unknown>>;
+  const one = (x: unknown, of: readonly string[]) => x === undefined || of.includes(x as string);
+  return (
+    one(a.objective, OBJECTIVES) &&
+    one(a.level, RNCP_LEVELS) &&
+    one(a.partner, PARTNERS) &&
+    (a.speciality === undefined || Object.hasOwn(SPECIALITIES, String(a.speciality)))
+  );
+};
+
+export function reportErrors(p: unknown): string[] {
+  const r = (p ?? {}) as Partial<Record<keyof ReportPayload, unknown>>;
+  const errors: string[] = [];
+  const all = (k: keyof ReportPayload, ok: (v: unknown) => boolean) => {
+    if (!entries(r[k])?.every(([id, v]) => id.length <= 200 && ok(v))) errors.push(k);
+  };
+  all('people', (v) => TRAINEE_STATUSES.includes(v as never));
+  all('trainers', (v) => TRAINER_KINDS.includes(v as never));
+  all('trainings', isAnswers);
+  const m = r.startMonth;
+  if (m !== undefined && !(Number.isInteger(m) && (m as number) >= 1 && (m as number) <= 12))
+    errors.push('startMonth');
+  return errors;
+}
+
 const certifies = (e: DomainEvent, state: StateView) =>
   can(state, e.context.tenant, e.actor, 'time.certify');
 
@@ -250,6 +291,14 @@ export const timekeepingModule = defineModule({
       validate: proofErrors,
       authorize: (e, state) => e.object.kind === 'learner' && certifies(e, state),
       sealWith: sealForLearner,
+    },
+    // Statuses such as looking for a job are personal: sealed for the staff.
+    'timekeeping.report.answered': {
+      verb: Verbs.updated,
+      validate: reportErrors,
+      authorize: (e, state) =>
+        e.object.kind === 'report' && /^20\d\d$/.test(e.object.id) && certifies(e, state),
+      sealWith: () => 'staff',
     },
     // Requests hold names and employers: sealed for the staff, who prepare and sign.
     'timekeeping.request.sent': {

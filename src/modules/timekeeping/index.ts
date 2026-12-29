@@ -3,6 +3,8 @@ export * from './state';
 export * from './queries';
 export * from './registry';
 export * from './renewal';
+export * from './report';
+export * from './specialities';
 export * from './trainings';
 export * from './file';
 export * from './qualiopi';
@@ -16,6 +18,7 @@ export {
   certificateErrors,
   isCertification,
   proofErrors,
+  reportErrors,
   revocationErrors,
   requestErrors,
   resultsErrors,

@@ -3,6 +3,7 @@ import type {
   CertificatePayload,
   ProviderSettings,
   ProofPayload,
+  ReportPayload,
   RequestPayload,
   RevocationPayload,
   TimePayload,
@@ -59,6 +60,14 @@ export const timekeepingDrafts = {
     object: learner(learnerId),
     context: context(tenant),
     payload: proof,
+  }),
+  /** What the report of the accounting year ending in `year` needs, all or part of it. */
+  report: (actor: string, tenant: string, year: number, answers: ReportPayload): EventDraft => ({
+    type: 'timekeeping.report.answered',
+    actor,
+    object: { kind: 'report', id: String(year) },
+    context: context(tenant),
+    payload: answers,
   }),
   /** Certificates checked by a trainer, for an owner or admin to sign. */
   request: (actor: string, tenant: string, id: string, payload: RequestPayload): EventDraft => ({

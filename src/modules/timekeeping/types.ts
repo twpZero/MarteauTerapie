@@ -170,12 +170,60 @@ export interface CertificateRequest extends RequestPayload {
   returned?: { by: string; at: string; note: string };
 }
 
+/** Who trains: the provider's own people, or others under contract. */
+export const TRAINER_KINDS = ['own', 'contract'] as const;
+export type TrainerKind = (typeof TRAINER_KINDS)[number];
+
+/** Trainees as the French yearly report counts them (frame F-1). */
+export const TRAINEE_STATUSES = [
+  'employee',
+  'apprentice',
+  'jobseeker',
+  'individual',
+  'other',
+] as const;
+export type TraineeStatus = (typeof TRAINEE_STATUSES)[number];
+
+/** What trainings aim at (frame F-3), and the level of those in the RNCP. */
+export const OBJECTIVES = ['rncp', 'rs', 'cqp', 'other', 'assessment', 'validation'] as const;
+export type Objective = (typeof OBJECTIVES)[number];
+export const RNCP_LEVELS = ['6-8', '5', '4', '3', '2', 'cqp'] as const;
+export type RncpLevel = (typeof RNCP_LEVELS)[number];
+
+/** Work entrusted to another provider, or done for one (frames F-2 and G). */
+export const PARTNERS = ['none', 'to', 'from'] as const;
+export type Partner = (typeof PARTNERS)[number];
+
+export interface TrainingAnswers {
+  objective?: Objective;
+  level?: RncpLevel;
+  /** Three-digit code of the notice's annex */
+  speciality?: string;
+  partner?: Partner;
+}
+
+/** What the yearly report needs and no session says. Kept from one year to the next. */
+export interface ReportPayload {
+  people?: Record<string, TraineeStatus>;
+  trainers?: Record<string, TrainerKind>;
+  /** By title, in lower case */
+  trainings?: Record<string, TrainingAnswers>;
+  /** Month the accounting year starts, 1 to 12 */
+  startMonth?: number;
+}
+
+export interface ReportAnswers {
+  startMonth?: number;
+  years: Record<string, Required<Omit<ReportPayload, 'startMonth'>>>;
+}
+
 export interface TimekeepingTenant {
   provider: ProviderSettings;
   /** learner -> time records, in order of arrival */
   time: Record<string, TimeRecord[]>;
   certificates: Record<string, Certificate>;
   requests: Record<string, CertificateRequest>;
+  report: ReportAnswers;
 }
 
 export interface TimekeepingState {

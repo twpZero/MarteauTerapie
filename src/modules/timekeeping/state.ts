@@ -5,6 +5,7 @@ import {
   type CertificatePayload,
   type ProviderSettings,
   type ProofPayload,
+  type ReportPayload,
   type RequestPayload,
   type RevocationPayload,
   type TimekeepingState,
@@ -14,7 +15,13 @@ import {
 
 export const TIMEKEEPING = 'timekeeping';
 
-const EMPTY: TimekeepingTenant = { provider: {}, time: {}, certificates: {}, requests: {} };
+const EMPTY: TimekeepingTenant = {
+  provider: {},
+  time: {},
+  certificates: {},
+  requests: {},
+  report: { years: {} },
+};
 
 export const timekeepingOf = (state: StateView, tenant: string): TimekeepingTenant =>
   state.get<TimekeepingState>(TIMEKEEPING).tenants[tenant] ?? EMPTY;
@@ -111,6 +118,24 @@ export const timekeepingProjection = defineProjection<TimekeepingState>({
           if (!r || r.returned) return t;
           const returned = { by: e.actor, at: e.time, note: note.trim() };
           return { ...t, requests: { ...t.requests, [r.id]: { ...r, returned } } };
+        });
+      }
+      case 'timekeeping.report.answered': {
+        const { startMonth, ...p } = e.payload as ReportPayload;
+        const year = e.object.id;
+        return update(s, tenant, (t) => {
+          const old = t.report.years[year];
+          const answers = {
+            people: { ...old?.people, ...p.people },
+            trainers: { ...old?.trainers, ...p.trainers },
+            trainings: { ...old?.trainings, ...p.trainings },
+          };
+          const report = {
+            ...t.report,
+            ...(startMonth ? { startMonth } : {}),
+            years: { ...t.report.years, [year]: answers },
+          };
+          return { ...t, report };
         });
       }
       case 'timekeeping.request.withdrawn':

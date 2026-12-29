@@ -127,6 +127,12 @@ function TeamCertificates() {
             <Link to="/certificates/register">{t('renewal.title')}</Link>
           </>
         )}
+        {rights.certifies && (
+          <>
+            {' · '}
+            <Link to="/certificates/report">{t('report.title')}</Link>
+          </>
+        )}
       </p>
       {rights.certifies && !ready && <ProviderForm open />}
       <CheckSetup />
