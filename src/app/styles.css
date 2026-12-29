@@ -2046,6 +2046,49 @@ input.narrow {
   background: color-mix(in srgb, var(--accent) 14%, transparent);
 }
 
+/* A training's file: what is there, what is missing */
+.file-piece {
+  display: grid;
+  grid-template-columns: 1.25rem minmax(0, 1fr) auto;
+  gap: 0.25rem 0.5rem;
+  padding: 0.4rem 0;
+  border-bottom: 1px solid #ddd;
+  break-inside: avoid;
+}
+.file-piece.is-there > span:first-child {
+  color: #166534;
+  font-weight: 700;
+}
+.file-piece.is-missing > span:first-child {
+  color: #b91c1c;
+  font-weight: 700;
+}
+.file-piece a {
+  color: #9a3412;
+}
+.file-piece__who {
+  display: block;
+}
+.file-session {
+  padding: 0.4rem 0;
+  break-inside: avoid;
+}
+.file-person {
+  break-inside: avoid;
+}
+@media print {
+  /* The whole list on one page */
+  .file-piece {
+    padding: 0.15rem 0;
+    line-height: 1.35;
+  }
+}
+.cert-files {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem 1rem;
+}
+
 /* Certificates found by training, then by person */
 .cert-search {
   align-items: flex-end;

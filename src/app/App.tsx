@@ -159,6 +159,12 @@ const TimePage = lazy(() => import('@/ui/time/TimePage').then((m) => ({ default:
 const LearnerTimePage = lazy(() =>
   import('@/ui/time/LearnerTimePage').then((m) => ({ default: m.LearnerTimePage })),
 );
+const TrainingFilePage = lazy(() =>
+  import('@/ui/certificates/TrainingFilePage').then((m) => ({ default: m.TrainingFilePage })),
+);
+const EmployerFilePage = lazy(() =>
+  import('@/ui/certificates/EmployerFilePage').then((m) => ({ default: m.EmployerFilePage })),
+);
 const PreparePage = lazy(() =>
   import('@/ui/certificates/PreparePage').then((m) => ({ default: m.PreparePage })),
 );
@@ -276,6 +282,8 @@ const routes = [
       { path: 'certificates/me', element: org(<MyCertificatesPage />) },
       { path: 'certificates/new', element: org(<PreparePage />) },
       { path: 'certificates/print', element: org(<PrintCertificatesPage />) },
+      { path: 'certificates/file', element: org(<TrainingFilePage />) },
+      { path: 'certificates/employer', element: org(<EmployerFilePage />) },
       { path: 'certificates/:certificateId', element: org(<SignedCertificatePage />) },
       { path: 'time', element: org(<TimePage />) },
       { path: 'time/training', element: org(<OldCertificateRedirect />) },

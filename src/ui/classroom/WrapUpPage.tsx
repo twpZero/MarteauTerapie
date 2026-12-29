@@ -143,7 +143,8 @@ function WrapUp({ session }: { session: LiveSession }) {
             <p>
               <Link className="button" to={`/certificates/new?session=${session.id}`}>
                 {t('certs.prepare')}
-              </Link>
+              </Link>{' '}
+              <Link to={`/certificates/file?session=${session.id}`}>{t('file.open')}</Link>
             </p>
           )}
           <Attendance session={session} unmarked={w.unmarked} />
