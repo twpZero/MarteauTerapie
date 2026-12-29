@@ -2,6 +2,7 @@ import type { EventDraft } from '@/core';
 import type {
   CertificatePayload,
   ProviderSettings,
+  ProofPayload,
   RequestPayload,
   RevocationPayload,
   TimePayload,
@@ -50,6 +51,14 @@ export const timekeepingDrafts = {
     object: learner(learnerId),
     context: context(tenant),
     payload: revocation,
+  }),
+  /** Adds what anyone needs to check a certificate, signed with the organisation's key. */
+  prove: (actor: string, tenant: string, learnerId: string, proof: ProofPayload): EventDraft => ({
+    type: 'timekeeping.certificate.proved',
+    actor,
+    object: learner(learnerId),
+    context: context(tenant),
+    payload: proof,
   }),
   /** Certificates checked by a trainer, for an owner or admin to sign. */
   request: (actor: string, tenant: string, id: string, payload: RequestPayload): EventDraft => ({

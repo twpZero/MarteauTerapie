@@ -10,6 +10,7 @@ import { useOfficialName } from '../people/legalName';
 import { useRuntimeState } from '../runtime/RuntimeProvider';
 import { useOrg } from '../session/RequireOrg';
 import { decimalHours, longDay } from '../time/period';
+import { CheckCode } from './DocumentCheck';
 
 /** Parts both printed documents share: the certificate of completion and the attestation. */
 type Signable = CertificatePayload | Certificate;
@@ -129,6 +130,13 @@ export function SheetFacts({
       </dd>
       <dt>{t('time.cert.modality')}</dt>
       <dd>{t(`time.modality.${certificate.modality}`)}</dd>
+      {/* The ministry's model has no such line: it goes on the attestation */}
+      {!full && certificate.certification && (
+        <>
+          <dt>{t('certs.preparesFor')}</dt>
+          <dd>{certificate.certification}</dd>
+        </>
+      )}
     </dl>
   );
 }
@@ -156,6 +164,7 @@ export function SheetFoot({ certificate }: { certificate: Signable }) {
           date: signed ? longDay(locale, signed.at) : BLANK,
         })}
       </p>
+      <CheckCode certificate={certificate} />
       <div className="certificate__signature">
         <p>{t('time.cert.signature')}</p>
         {signed && (

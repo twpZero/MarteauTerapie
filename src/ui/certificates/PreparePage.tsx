@@ -7,6 +7,8 @@ import { legalNameOf } from '@/modules/tenancy';
 import {
   certificateDraft,
   certificateParts,
+  isCertification,
+  lastChoices,
   lastEmployer,
   NATURES,
   providerReady,
@@ -80,6 +82,11 @@ function Prepare({ start, now }: { start: Start; now: number }) {
   const [period, setPeriod] = useState(start.period);
   const [nature, setNature] = useState<Nature>((correcting ?? request)?.nature ?? 'training');
   const [monthly, setMonthly] = useState(!!request?.monthly);
+  // From the last time this training was certified, unless this one already says
+  const last = useRuntimeState((r) => lastChoices(r.state, tenantId, start.title));
+  const [code, setCode] = useState((correcting ?? request ?? last).certification ?? '');
+  const certification = code.toUpperCase().replace(/[^A-Z0-9]/g, '');
+  const codeOk = !certification || isCertification(certification);
   const [progress, setProgress] = useState(true);
   const [picked, setPicked] = useState<Record<string, boolean>>({});
   const [employers, setEmployers] = useState<Record<string, string>>({});
@@ -160,6 +167,7 @@ function Prepare({ start, now }: { start: Start; now: number }) {
     results: resultsOf(row.learner, { sessions: draft.sessions!, courses: draft.courses! }),
     nature,
     provider,
+    ...(certification ? { certification } : {}),
     ...(row.left ? { left: row.left } : {}),
     ...(employerOf(row) ? { employer: employerOf(row) } : {}),
     ...(correcting ? { replaces: correcting.id } : {}),
@@ -193,6 +201,7 @@ function Prepare({ start, now }: { start: Start; now: number }) {
         ...period,
         ...(monthly ? { monthly } : {}),
         ...(nature === 'training' ? {} : { nature }),
+        ...(certification ? { certification } : {}),
         people: chosen.map((row) => ({
           learner: row.learner,
           ...(employerOf(row) ? { employer: employerOf(row) } : {}),
@@ -250,7 +259,7 @@ function Prepare({ start, now }: { start: Start; now: number }) {
           <option key={e} value={e} />
         ))}
       </datalist>
-      <details open={dated}>
+      <details open={dated || !codeOk}>
         <summary>{t('certs.moreSettings')}</summary>
         <div className="stack cert-settings">
           <label>
@@ -262,6 +271,17 @@ function Prepare({ start, now }: { start: Start; now: number }) {
                 </option>
               ))}
             </select>
+          </label>
+          <label>
+            {t('certs.certification')}
+            <input
+              value={code}
+              maxLength={20}
+              placeholder="RNCP37989"
+              aria-invalid={!codeOk}
+              onChange={(e) => setCode(e.target.value)}
+            />
+            <span className={codeOk ? 'hint' : 'error'}>{t('certs.certificationHint')}</span>
           </label>
           <fieldset className="inline">
             <legend>{t('certs.onlyBetween')}</legend>
@@ -321,7 +341,7 @@ function Prepare({ start, now }: { start: Start; now: number }) {
         <div className="inline cert-actions">
           <button
             type="button"
-            disabled={!ready || !title.trim() || documents.length === 0 || sign.pending}
+            disabled={!ready || !title.trim() || !codeOk || documents.length === 0 || sign.pending}
             onClick={() => void sign.run()}
           >
             {tn('time.signAll', documents.length)}
@@ -332,7 +352,7 @@ function Prepare({ start, now }: { start: Start; now: number }) {
         <div className="inline cert-actions">
           <button
             type="button"
-            disabled={!title.trim() || chosen.length === 0 || send.pending}
+            disabled={!title.trim() || !codeOk || chosen.length === 0 || send.pending}
             onClick={() => void send.run()}
           >
             {request ? t('certs.sendAgain') : t('certs.send')}

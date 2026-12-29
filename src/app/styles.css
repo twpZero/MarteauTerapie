@@ -1869,7 +1869,7 @@ input.narrow {
   gap: 0.4rem 1.25rem;
   margin: 1.5rem 0;
 }
-.certificate__facts dt {
+.certificate .certificate__facts dt {
   color: #444;
 }
 .certificate__facts dd {
@@ -2044,6 +2044,21 @@ input.narrow {
 .checkin__levels label:has(:checked) {
   border-color: var(--accent);
   background: color-mix(in srgb, var(--accent) 14%, transparent);
+}
+
+/* The code that makes a printed document checkable */
+.certificate__check {
+  float: left;
+  width: 3.6cm;
+  break-inside: avoid;
+}
+.certificate__check .qr {
+  max-width: 3.6cm;
+}
+.certificate::after {
+  content: '';
+  display: block;
+  clear: both;
 }
 
 /* A training's file: what is there, what is missing */

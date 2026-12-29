@@ -21,6 +21,7 @@ import { useOrg } from '../session/RequireOrg';
 import { useStatsScope } from '../stats/useStats';
 import { useTimeRights } from '../time/parts';
 import { CertificateDocuments, ShownPicker, useShownDocuments } from './CertificateDocument';
+import { CheckSetup, CredentialDownload } from './DocumentCheck';
 import { correctionLink } from './registry';
 
 /** One signed certificate: read it, print it, and for those who sign, correct or withdraw it. */
@@ -52,10 +53,14 @@ export function SignedCertificatePage() {
         certificate={certificate}
         shown={shown}
       />
+      <div className="no-print">
+        <CheckSetup />
+      </div>
       <div className="inline no-print">
         <button type="button" onClick={() => window.print()}>
           {t('time.print')}
         </button>
+        <CredentialDownload certificate={certificate} title={title} />
         {(rights.team || rights.certifies) && (
           <Link
             className="button secondary"

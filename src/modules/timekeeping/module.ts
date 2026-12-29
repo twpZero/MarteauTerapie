@@ -10,6 +10,7 @@ import {
   type CertificatePayload,
   type ProviderSettings,
   type RequestPayload,
+  type ProofPayload,
   type RevocationPayload,
   type TimePayload,
 } from './types';
@@ -144,6 +145,26 @@ export function certificateErrors(p: unknown): string[] {
   if (c.replaces !== undefined && !isRef(c.replaces)) errors.push('replaces');
   if (c.left !== undefined && !isDay(c.left)) errors.push('left');
   if (c.results !== undefined && resultsErrors(c.results).length) errors.push('results');
+  if (c.certification !== undefined && !isCertification(c.certification))
+    errors.push('certification');
+  return errors;
+}
+
+/** A code of the French registers, RNCP (qualifications) or RS (specific skills). */
+export const isCertification = (v: unknown) =>
+  typeof v === 'string' && /^(RNCP|RS)\d{1,6}$/.test(v);
+
+const MAX_PROOF = 32_000;
+
+export function proofErrors(p: unknown): string[] {
+  const v = (p ?? {}) as Partial<Record<keyof ProofPayload, unknown>>;
+  const errors: string[] = [];
+  if (!isRef(v.certificate)) errors.push('certificate');
+  if (typeof v.token !== 'string' || !/^[\w-]+\.[\w-]{43}\.[\w-]{86}$/.test(v.token))
+    errors.push('token');
+  if (!v.credential || typeof v.credential !== 'object' || Array.isArray(v.credential))
+    errors.push('credential');
+  if (JSON.stringify(v).length > MAX_PROOF) errors.push('too large');
   return errors;
 }
 
@@ -173,6 +194,8 @@ export function requestErrors(p: unknown): string[] {
     if (r[k] !== undefined && typeof r[k] !== 'boolean') errors.push(k);
   for (const k of ['from', 'to'] as const) if (r[k] !== undefined && !isDay(r[k])) errors.push(k);
   if (r.nature !== undefined && !NATURES.includes(r.nature as never)) errors.push('nature');
+  if (r.certification !== undefined && !isCertification(r.certification))
+    errors.push('certification');
   if (!Array.isArray(r.people) || !r.people.length || r.people.length > 500) errors.push('people');
   else if (!r.people.every(isPerson)) errors.push('people');
   return errors;
@@ -214,6 +237,12 @@ export const timekeepingModule = defineModule({
     'timekeeping.certificate.revoked': {
       verb: Verbs.updated,
       validate: revocationErrors,
+      authorize: (e, state) => e.object.kind === 'learner' && certifies(e, state),
+      sealWith: sealForLearner,
+    },
+    'timekeeping.certificate.proved': {
+      verb: Verbs.updated,
+      validate: proofErrors,
       authorize: (e, state) => e.object.kind === 'learner' && certifies(e, state),
       sealWith: sealForLearner,
     },

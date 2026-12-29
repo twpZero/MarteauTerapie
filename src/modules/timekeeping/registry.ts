@@ -84,3 +84,22 @@ export function batchOf(state: StateView, tenant: string, id: string): Certifica
     (x) => batchKey(x) === key,
   );
 }
+
+/** Certificates in force that nobody outside can check yet, the latest first. */
+export const unproven = (state: StateView, tenant: string): Certificate[] =>
+  Object.values(timekeepingOf(state, tenant).certificates)
+    .filter((c) => inForce(c) && !c.proof)
+    .sort((a, b) => b.at.localeCompare(a.at));
+
+/** What was chosen the last time a training of that name was certified, to start from. */
+export function lastChoices(
+  state: StateView,
+  tenant: string,
+  title: string,
+): Pick<Certificate, 'certification'> {
+  const named = title.trim().toLocaleLowerCase();
+  const last = Object.values(timekeepingOf(state, tenant).certificates)
+    .filter((c) => inForce(c) && certificateTitle(state, c).trim().toLocaleLowerCase() === named)
+    .sort((a, b) => b.at.localeCompare(a.at))[0];
+  return last?.certification ? { certification: last.certification } : {};
+}

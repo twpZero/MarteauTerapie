@@ -459,6 +459,29 @@ export const en = {
     'Only this employer’s people: their certificates and attendance sheets, without ratings or opinions.',
   'file.sheets_one': '{count} attendance sheet',
   'file.sheets_other': '{count} attendance sheets',
+  'verify.documentTitle': 'Check a document',
+  'verify.documentOk':
+    'This is what the document says, unchanged since it was signed. Compare it with the one you were given.',
+  'verify.documentBad':
+    'This link doesn’t match any signature: it was changed, or cut short. Don’t rely on the document; ask the training provider.',
+  'verify.fingerprint': 'Key fingerprint',
+  'verify.limits': 'What this page can’t tell',
+  'verify.limitKey':
+    'Whether the key is really that of {provider}. Compare the fingerprint above with the one they publish.',
+  'verify.limitCancelled':
+    'Whether the document was cancelled since. If in doubt, ask them with its reference.',
+  'verify.qr': 'Code to check this document',
+  'verify.scan': 'Scan to check this document. ',
+  'verify.open': 'Check it now',
+  'verify.download': 'Download as Open Badges',
+  'verify.setUp': 'Add the code to certificates',
+  'verify.setUpHint':
+    'Print a code on certificates so that anyone can check them. The key that signs it stays on this device, and past certificates get one too.',
+  'cred.publishFingerprint':
+    'Publish it on your website, so that people who check a document can compare it.',
+  'certs.certification': 'Certification it prepares for (optional)',
+  'certs.certificationHint': 'RNCP or RS code, such as RNCP37989',
+  'certs.preparesFor': 'Prepares for',
   'live.open': 'Live mode',
   'live.title': 'Live: {session}',
   'live.learners': 'Learners',
@@ -3050,6 +3073,29 @@ export const fr: Record<MessageKey, string> = {
     'Uniquement les salariés de cet employeur : leurs certificats et leurs émargements, sans notes ni avis.',
   'file.sheets_one': '{count} feuille d’émargement',
   'file.sheets_other': '{count} feuilles d’émargement',
+  'verify.documentTitle': 'Vérifier un document',
+  'verify.documentOk':
+    'Voici ce que dit le document, inchangé depuis sa signature. Comparez avec celui qu’on vous a remis.',
+  'verify.documentBad':
+    'Ce lien ne correspond à aucune signature : il a été modifié, ou coupé. Ne vous fiez pas au document et interrogez l’organisme de formation.',
+  'verify.fingerprint': 'Empreinte de la clé',
+  'verify.limits': 'Ce que cette page ne peut pas dire',
+  'verify.limitKey':
+    'Si la clé est bien celle de {provider}. Comparez l’empreinte ci-dessus à celle que l’organisme publie.',
+  'verify.limitCancelled':
+    'Si le document a été annulé depuis. En cas de doute, demandez à l’organisme en citant la référence.',
+  'verify.qr': 'Code de vérification du document',
+  'verify.scan': 'Scannez pour vérifier ce document. ',
+  'verify.open': 'Vérifier maintenant',
+  'verify.download': 'Télécharger en Open Badges',
+  'verify.setUp': 'Ajouter le code aux attestations',
+  'verify.setUpHint':
+    'Imprimez un code sur les attestations pour que chacun puisse les vérifier. La clé qui le signe reste sur cet appareil, et les attestations passées l’auront aussi.',
+  'cred.publishFingerprint':
+    'Publiez-la sur votre site : qui vérifie un document pourra la comparer.',
+  'certs.certification': 'Certification préparée (facultatif)',
+  'certs.certificationHint': 'Code RNCP ou RS, par exemple RNCP37989',
+  'certs.preparesFor': 'Prépare à',
   'live.open': 'Mode séance',
   'live.title': 'En séance : {session}',
   'live.learners': 'Apprenants',

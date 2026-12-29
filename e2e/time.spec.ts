@@ -100,6 +100,18 @@ test('a learner’s active time reaches HR, who signs a certificate of completio
   await expect(certificate).toContainText('0.5 hours followed');
   await certificate.screenshot({ path: testInfo.outputPath('certificate.png') });
 
+  // Someone without an account checks it from the link behind its code
+  await olga.getByRole('button', { name: 'Add the code to certificates' }).click();
+  const code = certificate.getByRole('link', { name: 'Check it now' });
+  const checkLink = (await code.getAttribute('href'))!;
+  const employer = await (await browser.newContext()).newPage();
+  await employer.goto(checkLink);
+  const result = employer.getByTestId('document-result');
+  await expect(result).toContainText('Sara');
+  await expect(result).toContainText('0.5 hours followed');
+  await employer.goto(checkLink.replace('?d=eyJ', '?d=eyK'));
+  await expect(result).toContainText('doesn’t match any signature');
+
   // The certificate reaches Sara's device
   await sara.reload();
   await expect(sara.getByRole('link', { name: 'Web basics' })).toBeVisible({ timeout: 30_000 });
