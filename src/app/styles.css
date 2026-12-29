@@ -2046,6 +2046,70 @@ input.narrow {
   background: color-mix(in srgb, var(--accent) 14%, transparent);
 }
 
+/* The yearly report: answers to give once, then the form's frames */
+.report-choice {
+  flex-direction: row;
+  max-width: none;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.25rem 1rem;
+  padding: 0.35rem 0;
+}
+.report-choice select,
+.report-fields select,
+.report-all select {
+  max-width: 100%;
+}
+.report-training {
+  padding: 0.6rem 0;
+  border-bottom: 1px solid var(--border);
+}
+.report-fields {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr));
+  gap: 0.5rem 1rem;
+}
+.report-fields label,
+.report-all label {
+  min-width: 0;
+}
+.report-fields select,
+.report-all select {
+  width: 100%;
+}
+.report-frame {
+  width: 100%;
+  border-collapse: collapse;
+  break-inside: avoid;
+}
+.report-frame caption {
+  padding: 0.5rem 0;
+  text-align: left;
+  font-weight: 700;
+}
+.report-frame th,
+.report-frame td {
+  padding: 0.35rem 0.5rem;
+  border-bottom: 1px solid var(--border);
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+.report-frame tbody th {
+  font-weight: 400;
+}
+.report-frame th:first-child {
+  width: 100%;
+  text-align: left;
+}
+.report-frame .is-sub th {
+  padding-left: 1.5rem;
+}
+.report-frame tfoot :is(th, td) {
+  font-weight: 700;
+}
+
 /* The code that makes a printed document checkable */
 .certificate__check {
   float: left;

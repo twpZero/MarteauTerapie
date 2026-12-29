@@ -664,6 +664,8 @@ See [ADR 14](adr/0014-skill-level-scale.md).
   `readDocument` checks it on `/verify`. `DocumentSigner` runs where the organisation's key is.
 - M78 (ADR 37): `repeatedTrainings` groups certificates of the same training, `standings` says who
   is up to date, and `renewalsDue` feeds the inbox.
+- M79 (ADR 37): `yearlyReport` computes the French yearly report's frames E, F and G. Its rules
+  and codes live in `report.ts` and `specialities.ts`.
 
 ## Path to a backend (no domain refactor)
 

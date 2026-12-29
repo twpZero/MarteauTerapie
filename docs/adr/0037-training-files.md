@@ -34,6 +34,19 @@ all in the event log already, so nobody should have to collect it again.
 - Validity goes on the attestation, in the checkable link and in the Open Badges credential, not
   on the certificate of completion, whose model has no such line.
 
+### Yearly report (M79)
+
+- `yearlyReport` works out frames E, F and G of the French report (Cerfa 10443*17), following
+  notice 50199#17. Frames C and D are amounts and stay in the accounts.
+- **Who counts**: one line per person and per training. Signed certificates come first; registers
+  add those nobody certified, people who left included. A certificate across two accounting years
+  has its hours worked out again for each.
+- **Asked once**: a trainee's status, a trainer's contract, a training's speciality, aim and
+  subcontracting. Answers are kept by year, and a year without one takes the nearest before it.
+  They are sealed for the staff, as looking for a job is nobody else's business.
+- Nothing is guessed silently: what is missing shows, and the totals of F-1, F-3 and F-4 are
+  compared as the notice asks. Hours are rounded together, so that lines add up to their total.
+
 ## Consequences
 
 - A file is only as complete as the device's keys: records it can't open yet are counted in a
