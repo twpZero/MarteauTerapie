@@ -1,7 +1,7 @@
 # Roadmap
 
 Milestones are vertical slices: each ships working, tested features on GitHub Pages.
-M0 to M79 are done.
+M0 to M80 are done.
 
 | #   | Milestone           | Content                                                                                                                                                                    |
 | --- | ------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -85,6 +85,7 @@ M0 to M79 are done.
 | M77 | Checkable papers    | A QR code on certificates that anyone can check without an account, Open Badges download, RNCP or RS code                                                                  |
 | M78 | Renewals            | Trainings valid one to three years, reminders 60 days before, and a register of who is up to date                                                                          |
 | M79 | Yearly report       | Frames E, F and G of the French yearly training report, with the notice’s checks and the list of trainees                                                                  |
+| M80 | Before a training   | Programme and joining instructions from the sessions, to print or copy, with a calendar file and a disability contact                                                      |
 
 ## Carried over
 

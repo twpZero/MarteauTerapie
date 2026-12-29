@@ -666,6 +666,8 @@ See [ADR 14](adr/0014-skill-level-scale.md).
   is up to date, and `renewalsDue` feeds the inbox.
 - M79 (ADR 37): `yearlyReport` computes the French yearly report's frames E, F and G. Its rules
   and codes live in `report.ts` and `specialities.ts`.
+- M80 (ADR 37): `JoiningPage` prints a training's programme and joining instructions;
+  `calendar.ts` writes the iCalendar file.
 
 ## Path to a backend (no domain refactor)
 

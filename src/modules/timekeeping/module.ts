@@ -67,6 +67,7 @@ const PROVIDER_FIELDS: Record<keyof ProviderSettings, number> = {
   city: 100,
   signatory: 120,
   signatoryRole: 120,
+  accessibility: 200,
 };
 
 export function providerErrors(p: unknown): string[] {

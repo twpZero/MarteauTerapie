@@ -112,6 +112,11 @@ function Session({ session, runs }: { session: LiveSession; runs: boolean }) {
       </dl>
       <Completes session={session} />
       {session.description && <p>{session.description}</p>}
+      {!runs && !session.cancelled && (
+        <p>
+          <Link to={`/sessions/${session.id}/joining`}>{t('joining.mine')}</Link>
+        </p>
+      )}
       {!runs && <SignInCard session={session} />}
       {!runs && <CheckinCard session={session} />}
       <MeetingPanel session={session} />
@@ -126,6 +131,9 @@ function Session({ session, runs }: { session: LiveSession; runs: boolean }) {
           </Link>
           <Link className="button secondary" to={`/sessions/${session.id}/wrap-up`}>
             {t('wrapUp.open')}
+          </Link>
+          <Link className="button secondary" to={`/sessions/${session.id}/joining`}>
+            {t('joining.title')}
           </Link>
           <button type="button" className="secondary" onClick={() => setEditing(!editing)}>
             {t('sessions.edit')}

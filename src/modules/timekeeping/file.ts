@@ -11,11 +11,12 @@ import {
 } from '../classroom';
 import { sessionsAttended } from './queries';
 import { isAssessed, trainingResults } from './results';
+import { timekeepingOf } from './state';
 import { certificateParts, trainingPeople, trainingTime, type TrainingContent } from './trainings';
 
 /** What a training leaves behind, in the order it happens. */
 export const PIECES = {
-  before: ['aims', 'programme', 'placement'],
+  before: ['aims', 'programme', 'joining', 'placement'],
   during: ['register', 'sheets', 'online', 'followUp'],
   after: ['results', 'opinions', 'laterOpinions', 'certificates'],
 } as const;
@@ -89,6 +90,13 @@ export function trainingFile(
     !!s.description || !!s.focus?.length || !!(s.course && catalog.courses[s.course]);
   if (sessions.length) perSession('programme', sessions, described);
   else add('programme', content.courses.length, content.courses.length);
+  // Where to go, and whom to ask for an adapted training: the app doesn't send it
+  const { accessibility } = timekeepingOf(state, tenant).provider;
+  perSession(
+    'joining',
+    sessions.filter((s) => s.purpose !== 'reflection'),
+    (s) => !!accessibility && (!!s.location || s.meeting.kind !== 'none'),
+  );
   const placed = (u: string) => sessions.some((s) => !!placements[s.id]?.[u]?.before);
   perPerson('placement', sessions.length && aims ? came : [], placed);
 

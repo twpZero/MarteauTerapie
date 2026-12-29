@@ -80,6 +80,7 @@ const FIELDS = [
   'city',
   'signatory',
   'signatoryRole',
+  'accessibility',
 ] as const satisfies readonly (keyof ProviderSettings)[];
 
 /** The training provider's details, printed on certificates. */

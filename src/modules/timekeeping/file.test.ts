@@ -14,7 +14,14 @@ import {
 import { gamificationModule } from '../gamification';
 import { groupDrafts, groupsModule } from '../groups';
 import { acme } from '../testing/org';
-import { INDICATORS, timekeepingModule, trainingFile, type Piece, type PieceId } from '.';
+import {
+  INDICATORS,
+  timekeepingDrafts,
+  timekeepingModule,
+  trainingFile,
+  type Piece,
+  type PieceId,
+} from '.';
 
 const pressure = ecsfItemId('soft', 'Work under pressure');
 const HOUR = 3_600_000;
@@ -67,6 +74,15 @@ it('says what a training holds and what is missing', async () => {
   for (const id of ['register', 'sheets', 'opinions', 'certificates'] as const)
     expect(soon[id].of).toBe(0);
 
+  // Nobody can be told where to go, nor whom to ask for an adapted training, before both are known
+  expect(soon.joining).toMatchObject({ done: 0, of: 1, sessions: ['d0'] });
+  await run(timekeepingDrafts.provider('olga', 'acme', { accessibility: 'Jane, 01 23 45 67 89' }));
+  expect(pieces(START - DAY).joining.done).toBe(0);
+  await run(
+    c.update('tom', 'acme', 'd0', { ...slot, title: 'Day', focus: [pressure], location: 'Room 4' }),
+  );
+  expect(pieces(START - DAY).joining).toMatchObject({ done: 1, of: 1 });
+
   const over = START + 4 * HOUR;
   expect(pieces(over).register).toMatchObject({ done: 0, of: 1, sessions: ['d0'] });
   await run(c.mark('tom', 'acme', 'd0', { learner: 'sara', status: 'present' }));
@@ -93,5 +109,5 @@ it('says what a training holds and what is missing', async () => {
 it('names only indicators that apply to training actions', () => {
   // 14, 15, 20, 29 and 33 are for apprenticeships only
   const numbers = Object.values(INDICATORS).flat();
-  expect(new Set(numbers)).toEqual(new Set([5, 6, 8, 10, 11, 12, 19, 30]));
+  expect(new Set(numbers)).toEqual(new Set([5, 6, 8, 9, 10, 11, 12, 19, 30]));
 });

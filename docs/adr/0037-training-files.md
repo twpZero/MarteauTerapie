@@ -47,6 +47,20 @@ all in the event log already, so nobody should have to collect it again.
 - Nothing is guessed silently: what is missing shows, and the totals of F-1, F-3 and F-4 are
   compared as the notice asks. Hours are rounded together, so that lines add up to their total.
 
+### Programme and joining instructions (M80)
+
+- `/sessions/<id>/joining` prints both for a whole training, from any of its sessions. The
+  programme is the same document as in the training file. Nothing is typed again.
+- Everyone's sheet lists the sessions they are invited to, so a one-to-one stays private. A
+  learner opens their own. The text to paste into an email names nobody and leaves out
+  one-to-ones and catch-ups, unless one person is chosen.
+- The calendar file (iCalendar, RFC 5545) is made in the browser. A session keeps its id in it.
+- The app sends no email, so it can't tell that instructions were received. The training file
+  only says they are ready: a place or a link, and a disability contact.
+- The disability contact belongs to the provider's details. It is asked for where it is first
+  missed.
+- Indicator 9 goes with the programme and the joining instructions.
+
 ## Consequences
 
 - A file is only as complete as the device's keys: records it can't open yet are counted in a

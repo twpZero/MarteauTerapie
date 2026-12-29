@@ -2152,6 +2152,9 @@ input.narrow {
   padding: 0.4rem 0;
   break-inside: avoid;
 }
+.joining-link {
+  overflow-wrap: anywhere;
+}
 .file-person {
   break-inside: avoid;
 }
