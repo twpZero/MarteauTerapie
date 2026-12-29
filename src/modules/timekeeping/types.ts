@@ -38,6 +38,8 @@ export interface ProviderSettings {
   city?: string;
   signatory?: string;
   signatoryRole?: string;
+  /** Whom people with a disability can ask to adapt a training: name, phone, email */
+  accessibility?: string;
 }
 
 export const MODALITIES = ['distance', 'inPerson', 'mixed'] as const;

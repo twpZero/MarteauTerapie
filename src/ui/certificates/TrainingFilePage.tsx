@@ -1,6 +1,5 @@
 import { useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
-import { catalogOf } from '@/modules/catalog';
 import { MIN_OPINIONS, OPINIONS, opinionsOf, type OpinionWhen } from '@/modules/checkin';
 import {
   classroomOf,
@@ -28,7 +27,7 @@ import {
 import { useRatingLabel } from '../assessment/ratingLabel';
 import { SheetDocument, useSignatureLabel } from '../classroom/signin/SheetDocument';
 import { useHalfLabel } from '../classroom/signin/half';
-import { formatSlot, localParts } from '../classroom/time';
+import { localParts } from '../classroom/time';
 import { downloadText, fileSlug, toCsv } from '../common/csv';
 import { NotFound } from '../common/NotFound';
 import { useFramework, useLocalized } from '../competency/common';
@@ -42,6 +41,7 @@ import { useLockedRecords, useStatsScope } from '../stats/useStats';
 import { useTimeRights } from '../time/parts';
 import { decimalHours, duration, longDay } from '../time/period';
 import { useReaderState } from '../translate/useReading';
+import { ProgrammeDocument } from './ProgrammeDocument';
 import { seesSession } from './start';
 
 /**
@@ -157,7 +157,7 @@ function TrainingFileView({ title, content }: { title: string; content: Training
         ))}
         <p className="certificate__small">{t('file.indicators')}</p>
       </article>
-      <Programme sessions={file.sessions} content={content} />
+      <ProgrammeDocument title={title} sessions={file.sessions} content={content} />
       {held.map((s) => (
         <SheetDocument key={s.id} session={s} />
       ))}
@@ -173,6 +173,8 @@ function fixOf(piece: Piece, content: TrainingContent): string | undefined {
     case 'aims':
     case 'programme':
       return session ? `/sessions/${session}` : `/courses/${content.courses[0]}`;
+    case 'joining':
+      return session && `/sessions/${session}/joining`;
     case 'register':
     case 'results':
     case 'followUp':
@@ -232,68 +234,6 @@ function PieceLine({
         </Link>
       )}
     </li>
-  );
-}
-
-function Programme({ sessions, content }: { sessions: LiveSession[]; content: TrainingContent }) {
-  const { t, locale } = useI18n();
-  const { tenantId } = useOrg();
-  const official = useOfficialName();
-  const framework = useFramework();
-  const loc = useLocalized();
-  const { skills, courses } = useReaderState((r) => ({
-    skills: trainingResults(r.state, tenantId, '', content, (id) =>
-      loc.name(framework.competencies[id], id),
-    ).skills,
-    courses: content.courses.map((id) => catalogOf(r.state).courses[id]?.title ?? id),
-  }));
-  return (
-    <article className="certificate" aria-label={t('file.piece.programme')}>
-      <h1>{t('file.piece.programme')}</h1>
-      <h2>{t('attest.aims')}</h2>
-      {skills.length ? (
-        <ul>
-          {skills.map((s) => (
-            <li key={s.id}>{s.title}</li>
-          ))}
-        </ul>
-      ) : (
-        <p>{t('file.noAims')}</p>
-      )}
-      {courses.length > 0 && (
-        <>
-          <h2>{t('file.courses')}</h2>
-          <ul>
-            {courses.map((c, i) => (
-              <li key={i}>{c}</li>
-            ))}
-          </ul>
-        </>
-      )}
-      {sessions.length > 0 && (
-        <>
-          <h2>{t('sessions.title')}</h2>
-          <ul className="plain">
-            {sessions.map((s) => (
-              <li key={s.id} className="file-session">
-                <strong>{s.title}</strong>
-                {s.purpose && ` · ${t(`sessions.purpose.${s.purpose}`)}`}
-                <span className="certificate__small file-piece__who">
-                  {[
-                    formatSlot(s.start, s.end, locale),
-                    s.location,
-                    s.teachers.map(official).join(', '),
-                  ]
-                    .filter(Boolean)
-                    .join(' · ')}
-                </span>
-                {s.description && <span className="file-piece__who">{s.description}</span>}
-              </li>
-            ))}
-          </ul>
-        </>
-      )}
-    </article>
   );
 }
 

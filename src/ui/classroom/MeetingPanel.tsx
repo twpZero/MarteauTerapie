@@ -4,9 +4,8 @@ import { useI18n } from '../i18n/I18nProvider';
 import { useRuntimeState } from '../runtime/RuntimeProvider';
 import { useOrg } from '../session/RequireOrg';
 import { useSession } from '../session/SessionProvider';
+import { jitsiUrl } from './meeting';
 import type { VideoCall } from './video';
-
-const PUBLIC_JITSI = 'https://meet.jit.si';
 
 /** How to join: built-in room, Jitsi (embedded on the organisation's server) or a link. */
 export function MeetingPanel({ session }: { session: LiveSession }) {
@@ -32,7 +31,7 @@ export function MeetingPanel({ session }: { session: LiveSession }) {
   }
 
   if (meeting.kind === 'jitsi') {
-    const url = `${server ?? PUBLIC_JITSI}/${meeting.room}`;
+    const url = jitsiUrl(meeting.room, server);
     return (
       <section className="card stack" aria-labelledby="meeting-title">
         <h2 id="meeting-title">{t('meeting.title')}</h2>

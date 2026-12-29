@@ -11,8 +11,10 @@ import type { PieceId } from './file';
 export const INDICATORS: Partial<Record<PieceId, readonly number[]>> = {
   // 5: operational objectives that can be assessed
   aims: [5],
-  // 6: contents and how the training is run, suited to its objectives
-  programme: [6],
+  // 6: contents and how the training is run, suited to its objectives;
+  // 9: informing people about how the training goes
+  programme: [6, 9],
+  joining: [9],
   // 8: placement and assessment of prior learning on entry
   placement: [8],
   // 10: support and follow-up adapted to people; 12: preventing people from dropping out

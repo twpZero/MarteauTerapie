@@ -165,6 +165,9 @@ const TrainingFilePage = lazy(() =>
 const YearlyReportPage = lazy(() =>
   import('@/ui/certificates/YearlyReportPage').then((m) => ({ default: m.YearlyReportPage })),
 );
+const JoiningPage = lazy(() =>
+  import('@/ui/classroom/JoiningPage').then((m) => ({ default: m.JoiningPage })),
+);
 const RegisterPage = lazy(() =>
   import('@/ui/certificates/RegisterPage').then((m) => ({ default: m.RegisterPage })),
 );
@@ -274,6 +277,7 @@ const routes = [
       { path: 'sessions', element: org(<SessionsPage />) },
       { path: 'sessions/:sessionId', element: org(<SessionPage />) },
       { path: 'sessions/:sessionId/live', element: org(<LiveSessionPage />) },
+      { path: 'sessions/:sessionId/joining', element: org(<JoiningPage />) },
       { path: 'sessions/:sessionId/wrap-up', element: org(<WrapUpPage />) },
       { path: 'sessions/:sessionId/sign-in', element: org(<SignInPage />) },
       { path: 'sessions/:sessionId/sheet', element: org(<SheetPage />) },
