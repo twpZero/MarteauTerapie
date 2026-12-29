@@ -11,6 +11,7 @@ import { Onboarding } from '../session/Onboarding';
 import { useSession } from '../session/SessionProvider';
 import { SyncChip } from '../sync/SyncChip';
 import { CredentialSigner } from '../credentials/CredentialSigner';
+import { DocumentSigner } from '../credentials/DocumentSigner';
 import { PresenceConfirmer } from '../classroom/signin/PresenceConfirmer';
 import { SpaceIcon } from './icons';
 import { placeOf, useSpaces } from './spaces';
@@ -129,6 +130,7 @@ export function Shell() {
           <Onboarding />
         )}
         {user && tenant && <CredentialSigner tenantId={tenant.id} userId={user.id} />}
+        {user && tenant && <DocumentSigner tenantId={tenant.id} userId={user.id} />}
         {user && tenant && <PresenceConfirmer tenantId={tenant.id} userId={user.id} />}
       </main>
     </div>

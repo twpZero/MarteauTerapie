@@ -660,6 +660,8 @@ See [ADR 14](adr/0014-skill-level-scale.md).
   feeds the trainer's inbox.
 - M76 (ADR 37): `trainingFile` works out a training's evidence and gaps, `INDICATORS` the
   Qualiopi numbers each piece can support. Employer files filter names before rendering.
+- M77 (ADR 38): `signDocument` puts a certificate's facts in a signed link behind its QR code,
+  `readDocument` checks it on `/verify`. `DocumentSigner` runs where the organisation's key is.
 
 ## Path to a backend (no domain refactor)
 

@@ -5,5 +5,7 @@ export * from './drafts';
 export * from './credential';
 export * from './achievements';
 export * from './ids';
+export * from './documentToken';
+export * from './training';
 export { didKey, publicKeyOfDid, verificationMethod } from './didKey';
 export { credentialsModule } from './module';

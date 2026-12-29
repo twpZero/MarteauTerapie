@@ -106,6 +106,17 @@ export interface CertificatePayload {
   results?: TrainingResults;
   /** The day they left the training before its end, if they did. */
   left?: string;
+  /** The certification the training prepares for, in the French registers: RNCP37989, RS5801. */
+  certification?: string;
+}
+
+/** Makes a signed certificate checkable outside the app, with the organisation's key. */
+export interface ProofPayload {
+  certificate: string;
+  /** What it says, signed: the link behind its QR code. */
+  token: string;
+  /** The same as an Open Badges credential, for the person to keep. */
+  credential: Record<string, unknown>;
 }
 
 /** Withdraws a certificate signed by mistake. Private, like the certificate. */
@@ -122,6 +133,7 @@ export interface Certificate extends CertificatePayload {
   revoked?: { by: string; at: string; reason: string };
   /** The certificate that corrects this one. */
   replacedBy?: string;
+  proof?: Pick<ProofPayload, 'token' | 'credential'>;
 }
 
 /**
@@ -139,6 +151,7 @@ export interface RequestPayload {
   to?: string;
   monthly?: boolean;
   nature?: Nature;
+  certification?: string;
   people: { learner: string; employer?: string }[];
 }
 

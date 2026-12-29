@@ -52,3 +52,21 @@ export async function verifyEvent(
     return false;
   }
 }
+
+/** Signs a text that travels on its own, outside the event log. */
+export async function signText(text: string, identity: SigningIdentity): Promise<string> {
+  const bytes = utf8.encode(text) as Uint8Array<ArrayBuffer>;
+  return toBase64Url(new Uint8Array(await crypto.subtle.sign(ALGO, identity.privateKey, bytes)));
+}
+
+export async function verifyText(text: string, sig: string, publicKey: string): Promise<boolean> {
+  try {
+    const key = await crypto.subtle.importKey('raw', fromBase64Url(publicKey), ALGO, false, [
+      'verify',
+    ]);
+    const bytes = utf8.encode(text) as Uint8Array<ArrayBuffer>;
+    return await crypto.subtle.verify(ALGO, key, fromBase64Url(sig), bytes);
+  } catch {
+    return false;
+  }
+}

@@ -13,6 +13,8 @@ export {
   timeErrors,
   providerErrors,
   certificateErrors,
+  isCertification,
+  proofErrors,
   revocationErrors,
   requestErrors,
   resultsErrors,

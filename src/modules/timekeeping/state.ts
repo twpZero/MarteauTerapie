@@ -4,6 +4,7 @@ import {
   type Certificate,
   type CertificatePayload,
   type ProviderSettings,
+  type ProofPayload,
   type RequestPayload,
   type RevocationPayload,
   type TimekeepingState,
@@ -82,6 +83,15 @@ export const timekeepingProjection = defineProjection<TimekeepingState>({
           if (!c || c.learner !== e.object.id || c.revoked) return t;
           const revoked = { by: e.actor, at: e.time, reason: p.reason.trim() };
           return { ...t, certificates: { ...t.certificates, [c.id]: { ...c, revoked } } };
+        });
+      }
+      case 'timekeeping.certificate.proved': {
+        const { certificate, token, credential } = e.payload as ProofPayload;
+        return update(s, tenant, (t) => {
+          const c = t.certificates[certificate];
+          if (!c || c.learner !== e.object.id) return t;
+          const proof = { token, credential };
+          return { ...t, certificates: { ...t.certificates, [c.id]: { ...c, proof } } };
         });
       }
       case 'timekeeping.request.sent': {

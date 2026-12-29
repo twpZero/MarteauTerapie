@@ -1,5 +1,10 @@
 import type { SigningIdentity } from '@/core';
-import { didKey, type buildCredential, type SignedCredential } from '@/modules/credentials';
+import {
+  didKey,
+  type buildCredential,
+  type buildTrainingCredential,
+  type SignedCredential,
+} from '@/modules/credentials';
 
 export type CheckFailure =
   'no-proof' | 'unsupported' | 'bad-key' | 'bad-signature' | 'invalid' | 'not-issuer';
@@ -9,7 +14,7 @@ export type Check = { ok: true } | { ok: false; reason: CheckFailure };
 const load = () => import('@/modules/credentials/proof');
 
 export async function signCredential(
-  unsigned: ReturnType<typeof buildCredential>,
+  unsigned: ReturnType<typeof buildCredential> | ReturnType<typeof buildTrainingCredential>,
   key: SigningIdentity,
 ): Promise<SignedCredential> {
   const { sign, webCryptoSigner } = await load();
