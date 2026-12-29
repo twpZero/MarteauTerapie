@@ -128,7 +128,11 @@ export const timekeepingProjection = defineProjection<TimekeepingState>({
           const answers = {
             people: { ...old?.people, ...p.people },
             trainers: { ...old?.trainers, ...p.trainers },
-            trainings: { ...old?.trainings, ...p.trainings },
+            // One question at a time: two answers given in a row both stay
+            trainings: Object.entries(p.trainings ?? {}).reduce(
+              (all, [key, said]) => ({ ...all, [key]: { ...all[key], ...said } }),
+              old?.trainings ?? {},
+            ),
           };
           const report = {
             ...t.report,

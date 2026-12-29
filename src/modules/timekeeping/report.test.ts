@@ -105,11 +105,17 @@ it('counts the example of the notice: 12 trainees for 6 hours are 72 hours', asy
   await run(c.schedule('olga', 'acme', 's2', session('2027-01-11', 2, { learners: ['p1'] })));
   await run(c.mark('olga', 'acme', 's2', { learner: 'p1', status: 'present' }));
   expect(report(2027).missing).toEqual({ trainers: 0, trainees: 0, trainings: 0 });
+  // One answer changed a year keeps the others from the year before
+  await run(d.report('olga', 'acme', 2027, { trainings: { drill: { level: '4' } } }));
+  expect(report(2027).trainings[0]).toMatchObject({
+    speciality: '326',
+    objective: 'rncp',
+    level: '4',
+  });
+  expect(report().trainings[0]).toMatchObject({ level: '5' });
   // Subcontracted work: part of F, or in G alone
   const partner = (to: 'to' | 'from') =>
-    run(
-      d.report('olga', 'acme', 2026, { trainings: { drill: { speciality: '326', partner: to } } }),
-    );
+    run(d.report('olga', 'acme', 2026, { trainings: { drill: { partner: to } } }));
   await partner('to');
   expect(report()).toMatchObject({ total: { hours: 72 }, f2: { people: 12, hours: 72 } });
   await partner('from');
